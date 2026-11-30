@@ -117,72 +117,56 @@ function getClassroomBody(result, userId, role, resetMeetingRights, showClassCan
 				}
 			}
 		}
+		var statusModalCall = 'meetingResultModal('+v.meetingId+','+userId+',\''+v.meetingResult+'\',\''+v.meetingCurStatus+'\',\''+role+'\',\''+showClassCancelOption+'\',\''+v.meetingType+'\')';
 		updateClassroomSessionContent='';
 		resetClassroomSessionContent='';
 		meetingResultContent='';
 		if(v.meetingResult!=''){
-			meetingResultContent='<strong>'+(v.meetingResult=="Reschedule Session"?'Reschedule Class':v.meetingResult)+'</strong><br/>'+classStatusInfoHtml(v);
+			meetingResultContent=mcStatusBadge(v.meetingResult)+classStatusInfoHtml(v);
 			if(v.meetingResult != "Cancelled"){
-				updateClassroomSessionContent='<a id="updateStatus'+v.meetingId+'" href="javascript:void(0);" onclick="meetingResultModal('+v.meetingId+','+userId+',\''+v.meetingResult+'\',\''+v.meetingCurStatus+'\',\''+role+'\',\''+showClassCancelOption+'\',\''+v.meetingType+'\')">Change</a>';
+				updateClassroomSessionContent=mcStatusButton('updateStatus'+v.meetingId, statusModalCall, 'Change', 'fa-pencil-alt', 'btn-outline-primary');
 				if(resetMeetingRights=='Y'){
-					resetClassroomSessionContent='<a id="resetClass'+v.meetingId+'" href="javascript:void(0);" onclick="submitMeetingForStudentSessionSlots(\''+v.meetingId+'\',\'SCHOOL\',\'RESET\',\''+roleAndModule.moduleId+'\', \'STUDENT_DOUBT_SESSION\',\''+role+'\');">Reset Class</a>';
+					resetClassroomSessionContent=mcStatusButton('resetClass'+v.meetingId, 'submitMeetingForStudentSessionSlots(\''+v.meetingId+'\',\'SCHOOL\',\'RESET\',\''+roleAndModule.moduleId+'\', \'STUDENT_DOUBT_SESSION\',\''+role+'\');', 'Reset Class', 'fa-undo', 'btn-outline-danger');
 				}
 			}
-			
 		}else{
-			updateClassroomSessionContent='<a id="updateStatus'+v.meetingId+'" href="javascript:void(0);" onclick="meetingResultModal('+v.meetingId+','+userId+',\''+v.meetingResult+'\',\''+v.meetingCurStatus+'\',\''+role+'\',\''+showClassCancelOption+'\',\''+v.meetingType+'\')">Update Class Status</a>';
+			updateClassroomSessionContent=mcStatusButton('updateStatus'+v.meetingId, statusModalCall, 'Update Class Status', 'fa-edit', 'btn-primary');
 		}
-		markSession='';
+		// Which links a row gets is unchanged; they are collected as buttons instead of being joined with " | " and <br/>.
+		var statusText='';
+		var statusActions=[];
 		if(meetingResultContent=='' || 'TEACHER'!=role){
 			isUpdate = false;
 			if (v.bookedDate=='N/A') {
-				markSession=v.bookedDate;
+				statusText=v.bookedDate;
 			}else{
 				if(v.meetingResult!=''){
+					statusText=meetingResultContent;
 					if (v.revokeChangedStatus=='Y') {
-						markSession += meetingResultContent;
 						if ('ADMIN'==role || 'SUPER_ADMIN' == role || 'SCHOOL' == role || 'DIRECTOR' == role || 'SCHOOL_ADMIN' == role ) {
-							if(v.meetingResult != "Cancelled"){
-								markSession+=' | ';
-							}
-							markSession+=updateClassroomSessionContent;
-							if(resetClassroomSessionContent!=''){
-								markSession+=' | ';
-								markSession+=resetClassroomSessionContent;
-							}
-						} else if(resetClassroomSessionContent!=''){
-							// Reset depends only on the RESET-MEETING-RIGHTS email list, not on the role.
-							markSession+=resetClassroomSessionContent;
+							statusActions.push(updateClassroomSessionContent);
 						}
+						// Reset depends only on the RESET-MEETING-RIGHTS email list, not on the role.
+						statusActions.push(resetClassroomSessionContent);
 						isUpdate = true;
 					}else{
 						if ('ADMIN'==role || 'SUPER_ADMIN' == role || 'SCHOOL' == role || 'DIRECTOR' == role || 'SCHOOL_ADMIN' == role ) {
-							if (v.meetingResult!='') {
-								markSession += meetingResultContent+' | ';
-							}
-							markSession+=updateClassroomSessionContent;
+							statusActions.push(updateClassroomSessionContent);
 							isUpdate = true;
-							if(resetClassroomSessionContent!=''){
-								markSession+=' | ';
-								markSession+=resetClassroomSessionContent;
-							}
 						} else {
 							if (v.isStatusUpdate == 1 && !isUpdate) {
-								markSession+=updateClassroomSessionContent+'<br/>';
+								statusActions.push(updateClassroomSessionContent);
 								isUpdate = true;
-							} else {
-								markSession += meetingResultContent;
-								if (roleAndModule.updated=='Y' && !isUpdate) {
-									markSession+=updateClassroomSessionContent+'<br/>';
-									isUpdate = true;
-								}
+							} else if (roleAndModule.updated=='Y' && !isUpdate) {
+								statusActions.push(updateClassroomSessionContent);
+								isUpdate = true;
 							}
 							if ((v.meetingCurStatus=='F' || v.meetingCurStatus=='E') && roleAndModule.updated=='Y' && !isUpdate) {
-								markSession+=updateClassroomSessionContent+'<br/>';
+								statusActions.push(updateClassroomSessionContent);
 								isUpdate = true;
 							}
 							if (v.externalMeetingUrl!='' && roleAndModule.updated=='Y' && v.mailSendStatus=='Y' && !isUpdate) {
-								markSession+=updateClassroomSessionContent
+								statusActions.push(updateClassroomSessionContent);
 								isUpdate = true;
 							}
 							if(resetClassroomSessionContent!=''){
@@ -190,36 +174,21 @@ function getClassroomBody(result, userId, role, resetMeetingRights, showClassCan
 								markSession+=(isUpdate && !/<br\/>$/.test(markSession) ? ' | ' : '')+resetClassroomSessionContent;
 							}
 						}
+						// Reset depends only on the RESET-MEETING-RIGHTS email list, not on the role.
+						statusActions.push(resetClassroomSessionContent);
 					}
 				}else{
-					// if ('ADMIN'==role || 'SUPER_ADMIN' == role || 'SCHOOL' == role || 'DIRECTOR' == role || 'SCHOOL_ADMIN' == role ) {
-					// 	markSession+=updateClassroomSessionContent;
-					// 	isUpdate = true;
-					// } else {
-					// 	if (markSession==''){
-					// 		if ( v.mailSendStatus=='Y' && v.externalMeetingUrl!='' && roleAndModule.updated=='Y') {
-					// 			markSession+=updateClassroomSessionContent;
-					// 			isUpdate = true;
-					// 		}
-					// 		if ((v.meetingCurStatus=='E' || v.meetingCurStatus=='F') && roleAndModule.updated=='Y' && !isUpdate) {
-					// 			markSession+=updateClassroomSessionContent;
-					// 			isUpdate = true;
-					// 		}
-					// 	}
-					// }
-					markSession+=updateClassroomSessionContent;
+					statusActions.push(updateClassroomSessionContent);
 					isUpdate = true;
-					if(resetClassroomSessionContent!=''){
-						if(v.meetingResult != "Cancelled"){
-							markSession+=' | ';
-						}
-						markSession+=resetClassroomSessionContent;
-					}
 				}
 			}
 		}else{
-			markSession += meetingResultContent;
+			statusText=meetingResultContent;
 		}
+		if(role!='TEACHER' && role!='STUDENT' && role!='PARENT'){
+			statusActions.push(mcStatusButton('', 'showClassHistory(\'class\', '+v.meetingId+')', 'History', 'fa-history', 'btn-outline-secondary'));
+		}
+		markSession=mcStatusCellHtml(statusText, statusActions);
 
 		action='';
 		if(v.externalMeetingUrl!=''){
@@ -269,7 +238,7 @@ function getClassroomBody(result, userId, role, resetMeetingRights, showClassCan
 					+'<td class="joinView'+v.meetingId+'">'+joinClass+'</td>';
 				}
 				var classDateTime = v.adminTimezone.split("-")
-				html+='<td class="markSession'+v.meetingId+'" data-showClassCancelOption="'+showClassCancelOption+'" data-start-dateTime="'+classDateTime[0]+'" data-minutes-to-start="'+v.minutesToStart+'" data-loaded-at="'+Date.now()+'" data-meeting-type="'+v.meetingType+'">'+markSession+(role!='TEACHER' && role!='STUDENT' && role!='PARENT' ? '<br/><a href="javascript:void(0);" onclick="showClassHistory(\'class\', '+v.meetingId+')"><i class="fa fa-history"></i> History</a>' : '')+'</td>';
+				html+='<td class="markSession'+v.meetingId+'" data-showClassCancelOption="'+showClassCancelOption+'" data-start-dateTime="'+classDateTime[0]+'" data-minutes-to-start="'+v.minutesToStart+'" data-loaded-at="'+Date.now()+'" data-meeting-type="'+v.meetingType+'">'+markSession+'</td>';
 				// if('TEACHER'!=role){
 				// 	html+='<td>'+v.classStatus+'</td>';
 				// }
@@ -868,6 +837,53 @@ function dataExtraPagging(datalimit, moduleId){
 	return html;
 }
 
+
+/** One action in the Manage Classes status cell (Update Class Status, Change, Reset Class, History) as a small button. */
+function mcStatusButton(id, onclickJs, label, icon, styleClass) {
+	return '<a ' + (id ? 'id="' + id + '" ' : '') + 'href="javascript:void(0);" class="btn btn-sm mc-status-btn ' + styleClass + '" onclick="' + onclickJs + '">'
+		+ '<i class="fa ' + icon + '" aria-hidden="true"></i><span>' + label + '</span></a>';
+}
+
+/** The class result (Completed, Missed by Student, ...) as a tinted chip, so it reads as the column's value, not as a heading. */
+function mcStatusBadge(result) {
+	var slug = {
+		'Completed': 'completed', 'Missed by Student': 'missed-student', 'Missed by Teacher': 'missed-teacher',
+		'Reschedule Session': 'reschedule', 'Reschedule Class': 'reschedule', 'Cancelled': 'cancelled'
+	}[result] || 'other';
+	var label = (result == 'Reschedule Session' ? 'Reschedule Class' : result);
+	return '<span class="mc-status-badge mc-status-badge-' + slug + '">' + label + '</span>';
+}
+
+/** Status cell: the status (with who/when/reason) on top, then the action buttons in one wrapping row. Empty actions are skipped. */
+function mcStatusCellHtml(statusHtml, actions) {
+	addManageClassesStatusCss();
+	var buttons = (actions || []).filter(function (a) { return a; });
+	return '<div class="mc-status-cell">'
+		+ (statusHtml ? '<div class="mc-status-result">' + statusHtml + '</div>' : '')
+		+ (buttons.length ? '<div class="mc-status-actions">' + buttons.join('') + '</div>' : '')
+		+ '</div>';
+}
+
+function addManageClassesStatusCss() {
+	if ($('#manageClassesStatusCss').length > 0) {
+		return;
+	}
+	$('head').append('<style id="manageClassesStatusCss">'
+		+ '.mc-status-cell{display:inline-flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:180px;vertical-align:top;}'
+		+ '.mc-status-result{line-height:1.35;}'
+		+ '.mc-status-badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.5;background:#e5e7eb;color:#374151;}'
+		+ '.mc-status-result .mc-status-badge + small{margin-top:4px;}'
+		+ '.mc-status-badge-completed{background:#ede9fe;color:#5b21b6;}'
+		+ '.mc-status-badge-reschedule{background:#ffedd5;color:#9a3412;}'
+		+ '.mc-status-badge-missed-student{background:#e5e7eb;color:#111827;}'
+		+ '.mc-status-badge-missed-teacher{background:#fce7f3;color:#9d174d;}'
+		+ '.mc-status-badge-cancelled{background:#fee2e2;color:#991b1b;}'
+		+ '.mc-status-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}'
+		+ '.mc-status-actions .mc-status-btn{display:inline-flex;align-items:center;gap:5px;margin:0;padding:3px 10px;font-size:12px;font-weight:500;line-height:1.5;border-radius:6px;white-space:nowrap;text-decoration:none;}'
+		+ '.mc-status-actions .mc-status-btn i{font-size:12px;line-height:1;}'
+		+ 'td.dtr-control + td .mc-status-cell, li .dtr-data .mc-status-cell{margin-top:4px;}'
+	+ '</style>');
+}
 
 function classStatusInfoHtml(v) {
 	if (!v || !v.statusBy) {

@@ -483,13 +483,16 @@ function submitMeetingForStudentSessionSlots(formId, moduleId, controllType, rol
 							meetingResult ="Reschedule Class";
 						}
 						var statusCell = $('.markSession' + meetingId);
-						var changeClassroomSessionContent = '<a id="updateStatus' + meetingId + '" href="javascript:void(0);" onclick="meetingResultModal(' + meetingId + ',' + userId + ',\'' + meetingResult + '\',\'' + meetingCurStatus + '\',\'' + role + '\',\'' + statusCell.attr('data-showClassCancelOption') + '\',\'' + statusCell.attr('data-meeting-type') + '\')">Change</a>';
-						meetingResult = '<strong>' + meetingResult + '</strong><br/>';
-						if ('TEACHER' != role) {
-							meetingResult += ' | ';
-							meetingResult += changeClassroomSessionContent;
+						// Same look as the table (mcStatusCellHtml in manageClassesContent.js): status, then the buttons.
+						var savedResult = $('#updateMeetingResultForm #meetingResult').val();
+						var savedActions = [];
+						if ('TEACHER' != role && savedResult != 'Cancelled') {
+							savedActions.push(mcStatusButton('updateStatus' + meetingId, 'meetingResultModal(' + meetingId + ',' + userId + ',\'' + savedResult + '\',\'' + meetingCurStatus + '\',\'' + role + '\',\'' + statusCell.attr('data-showClassCancelOption') + '\',\'' + statusCell.attr('data-meeting-type') + '\')', 'Change', 'fa-pencil-alt', 'btn-outline-primary'));
 						}
-						$('.markSession' + meetingId).html(meetingResult);
+						if ('TEACHER' != role && 'STUDENT' != role && 'PARENT' != role) {
+							savedActions.push(mcStatusButton('', 'showClassHistory(\'class\', ' + meetingId + ')', 'History', 'fa-history', 'btn-outline-secondary'));
+						}
+						statusCell.html(mcStatusCellHtml(mcStatusBadge(savedResult), savedActions));
 
 						$('#updateMeetingResultModal').modal('toggle');
 						$('#' + formId)[0].reset();
