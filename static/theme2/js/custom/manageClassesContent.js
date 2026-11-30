@@ -150,6 +150,9 @@ function getClassroomBody(result, userId, role, resetMeetingRights, showClassCan
 								markSession+=' | ';
 								markSession+=resetClassroomSessionContent;
 							}
+						} else if(resetClassroomSessionContent!=''){
+							// Reset depends only on the RESET-MEETING-RIGHTS email list, not on the role.
+							markSession+=resetClassroomSessionContent;
 						}
 						isUpdate = true;
 					}else{
@@ -181,6 +184,10 @@ function getClassroomBody(result, userId, role, resetMeetingRights, showClassCan
 							if (v.externalMeetingUrl!='' && roleAndModule.updated=='Y' && v.mailSendStatus=='Y' && !isUpdate) {
 								markSession+=updateClassroomSessionContent
 								isUpdate = true;
+							}
+							if(resetClassroomSessionContent!=''){
+								// Reset depends only on the RESET-MEETING-RIGHTS email list, not on the role.
+								markSession+=(isUpdate && !/<br\/>$/.test(markSession) ? ' | ' : '')+resetClassroomSessionContent;
 							}
 						}
 					}

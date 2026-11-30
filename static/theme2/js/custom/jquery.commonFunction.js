@@ -7181,6 +7181,22 @@ function viewTeacherProfileInline(userId, tableId, moduleId, subPage) {
   callForDashboardData('formIdIfAny','profile-view-content/' + SCHOOL_UUID + '?userId=' + userId + '&moduleId=' + (moduleId || 0) + '&actionType=1a', '', subPage);
 }
 
+// Opens the teacher's full (standalone) profile page from the verification details
+// modal, in a new tab, landing on the "Teacher Verification" tab. We reuse the same
+// complete profile page that "Manage User > View Profile" opens (ProfileView.jsp,
+// which already ships the edit modal and main.js helpers) instead of the inline
+// dashboard fragment, which lacks both.
+function editTeacherVerificationProfile(userId, moduleId) {
+  if ($("#verificationModal").length) {
+    $("#verificationModal").modal("hide");
+  }
+  var mod = (moduleId !== undefined && moduleId !== null && moduleId !== '') ? moduleId
+    : ((typeof ROLE_MODULE !== 'undefined' && ROLE_MODULE && ROLE_MODULE.moduleId) ? ROLE_MODULE.moduleId : 0);
+  var payload = encode(JSON.stringify({ userId: userId, moduleId: mod, actionType: '1a' }));
+  var url = BASE_URL + CONTEXT_PATH + SCHOOL_UUID + '/dashboard/profile-view-content?payload=' + payload + '#tab-eg10-6';
+  window.open(url, '_blank');
+}
+
 function backToTeacherList() {
   showAndHideDashboardAndAdditionalContent('main');
   backToMain(TEACHER_BACK_TABLE_ID, '');

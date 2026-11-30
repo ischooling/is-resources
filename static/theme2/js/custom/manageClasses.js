@@ -677,7 +677,9 @@ function toggleMeetingReason() {
 	var meetingId = $('#updateMeetingResultForm #meetingId').val();
 	var minutes = getMinutesToClassStart(meetingId);
 	var classType = $('#updateMeetingResultForm').attr('data-class-type');
-	if (result == 'Cancelled' && minutes !== null && minutes > 0 && minutes < CLASS_CANCEL_CUTOFF_HOURS * 60 && (classType == '' || classType == 'STUDENT_DOUBT_SESSION' || classType === undefined)) {
+	// A teacher's cancel always gives the class back (only an admin's late cancel keeps it), so no warning for teachers.
+	var byTeacher = $('#updateMeetingResultForm').attr('data-by-teacher') == 'Y';
+	if (result == 'Cancelled' && !byTeacher && minutes !== null && minutes > 0 && minutes < CLASS_CANCEL_CUTOFF_HOURS * 60 && (classType == '' || classType == 'STUDENT_DOUBT_SESSION' || classType === undefined)) {
 		$('#updateMeetingResultForm #meetingResult').after('<p class="late-cancel-note mt-2 mb-0 p-2 rounded font-weight-bold" style="background:#fff3cd;color:#212529">This class is within ' + CLASS_CANCEL_CUTOFF_HOURS + ' hours of its start. Cancelling now will not return the class to the student.</p>');
 	}
 }
@@ -691,13 +693,15 @@ function meetingResultModal(meetingId, userId, meetingresult, meetingCurStatus, 
 	$('#updateMeetingResultForm').attr('data-class-type', classType || '');
 
 	var isTeacher = 'TEACHER' == role;
+	$('#updateMeetingResultForm').attr('data-by-teacher', isTeacher ? 'Y' : 'N');
 	var isPTM = (classType == 'PTM' || classType == 'Parent Teacher Meeting');
 	var cancelOnly = isPTM || classType == 'CUSTOM' || classType == 'DEMO_TRANSLATION';
 	var minutesToStart = getMinutesToClassStart(meetingId);
 	var started = minutesToStart !== null && minutesToStart <= 0;
 	var canCancel = minutesToStart === null || minutesToStart > 0;
 	if (isTeacher) {
-		canCancel = canCancel && (isPTM || classType == 'CUSTOM');
+		// showClassCancelOption is Y for a teacher when SETTINGS TEACHER-CLASS-CANCEL-RIGHTS is Y.
+		canCancel = canCancel && (isPTM || classType == 'CUSTOM' || showClassCancelOption == 'Y');
 	} else {
 		canCancel = canCancel && showClassCancelOption == 'Y';
 	}
