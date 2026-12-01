@@ -603,8 +603,11 @@ function meetingSlotModalForScheduleClass(formId,moduleId){
 
 function showHideMeetingCreationForm(data, moduleId){
 	$('#classroomSessionFilter #standardId').val('');
-	$('#classroomSessionFilter #studentName').val('');
-	$('#classroomSessionFilter #subjectIds').val('');
+	$('#classroomSessionFilter #batchId').html('<option value="0" selected>Select</option>');
+	$('#classroomSessionFilter #batchIdDiv').toggle(data=="PTM");
+	// drop the old student/course options too: the list differs by type (PTM adds batch students) and reloads on grade pick
+	$('#classroomSessionFilter #studentName').html('');
+	$('#classroomSessionFilter #subjectIds').html('');
 	$('#classroomSessionFilter #meetingSubject').val('');
 	$('#classroomSessionFilter #duration').val('50');
 	$("#studentName").val(null).trigger('change');
@@ -741,6 +744,15 @@ function getScheduleSessionFilter(roleAndModule, schoolId, userId, role){
 						+getScheduleSelect('standardId', 'standardId', '<option value="" selected disabled hidden></option>'+getStandardContent(schoolId,false,false), 'onchange="return getTeacherAssignedStudent(this.value,'+userId+');" style="color:#000 !important;padding-left:16px !important;line-height:18px !important;"')
 					+'</div>'
 				+'</div>';
+				if(role=='TEACHER'){
+					// Batch filter (PTM only): Select (0) = one-to-one + batch students of the grade; a batch = only that batch's students
+					html+=getScheduleCustomField(
+						'col-lg-3 col-md-4 col-sm-3 col-12',
+						'Batch',
+						getScheduleSelect('batchId', 'batchId', '<option value="0" selected>Select</option>', 'onchange="return getTeacherAssignedStudent($(\'#classroomSessionFilter #standardId\').val(),'+userId+', this.value);"'),
+						'id="batchIdDiv" style="display:none;"'
+					);
+				}
 					
 					if(role!='TEACHER'){
 						html+=getScheduleCustomField(

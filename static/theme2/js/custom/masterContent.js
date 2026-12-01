@@ -919,10 +919,44 @@ function getLearningProgramContentFromServer(schoolId,formId,elementId){
 	});
 }
 
-function getTeacherAssignedStudent(standardId, userId){
-	if(standardId=='' || standardId=='0' || standardId=='undefined'){
+function getTeacherAssignedBatch(standardId, userId){
+	var dropdown = $('#classroomSessionFilter #batchId');
+	dropdown.html('<option value="0" selected>Select</option>');
+	if(dropdown.length==0 || $('#classroomSessionFilter #meetingFor').val()!='PTM'){
+		return;
+	}
+	$.ajax({
+		type : "POST",
+		contentType : APPLICATION_JSON_VALUE,
+		url : getURLForCommon('masters'),
+		data : JSON.stringify(getRequestForMaster('formId','TEACHER_ASSIGNED_BATCH_LIST', userId, standardId)),
+		dataType : 'json',
+		cache : false,
+		timeout : 600000,
+		async : false,
+		success : function(data) {
+			if (data['status'] == '0' || data['status'] == '2') {
+				return;
+			}
+			var result = data['mastersData']['studentsList'] || [];
+			$.each(result, function(k, v) {
+				dropdown.append($('<option>').val(v.key).text(v.value));
+			});
+		}
+	});
+}
+
+// batchId undefined = called from the Grade dropdown (reload the batches, show all students)
+function getTeacherAssignedStudent(standardId, userId, batchId){
+	if(standardId=='' || standardId=='0' || standardId=='undefined' || standardId==null){
 		return false;
 	}
+	if(batchId===undefined){
+		getTeacherAssignedBatch(standardId, userId);
+		batchId = 0;
+	}
+	// batch students only for PTM for now (ODM / Recurring / Custom stay one-to-one)
+	var includeBatch = $('#classroomSessionFilter #meetingFor').val()=='PTM' ? 'Y' : 'N';
 	$('#classroomSessionFilter #studentName').html('');
 	$('#classroomSessionFilter #meetingSubject').val('');
 	$('#classroomSessionFilter #subjectIds').html('');
@@ -943,7 +977,7 @@ function getTeacherAssignedStudent(standardId, userId){
 		type : "POST",
 		contentType : APPLICATION_JSON_VALUE,
 		url : getURLForCommon('masters'),
-		data : JSON.stringify(getRequestForMaster('formId','TEACHER_ASSIGNED_STUDENT_LIST', userId, standardId)),
+		data : JSON.stringify(getRequestForMaster('formId','TEACHER_ASSIGNED_STUDENT_LIST', userId, standardId, batchId || 0, includeBatch)),
 		dataType : 'json',
 		cache : false,
 		timeout : 600000,
