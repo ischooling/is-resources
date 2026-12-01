@@ -183,6 +183,11 @@
 			templateAccess: USER_IS_CHAT.templateAccess === true,
 			available: true
 		};
+		// the portal's signature for this email (when IS_CHAT_SSO_KEY is set), so the token cannot be made for someone else
+		if (USER_IS_CHAT.sig) {
+			userData.exp = USER_IS_CHAT.exp;
+			userData.sig = USER_IS_CHAT.sig;
+		}
 		var token = btoa(unescape(encodeURIComponent(JSON.stringify(userData))));
 		var url = IS_CHAT_URL + '/sso?token=' + token + '&widget=true';
 		if (USER_IS_CHAT.templateAccess === true) {

@@ -77,9 +77,9 @@ var SpecialHelp = (function ($) {
 		});
 	}
 
-	function statusHtml(state, by) {
+	function statusHtml(state, by, canAct) {
 		var html = '<span class="badge ' + BADGE[state] + '">' + LABEL[state] + '</span>';
-		if (state !== 'N') {
+		if (state !== 'N' && canAct) {
 			html += ' <button type="button" class="btn btn-sm btn-link p-0 sh-view" title="View request" aria-label="View request">View</button>';
 		}
 		if (state === 'Y' && by) {
@@ -88,16 +88,27 @@ var SpecialHelp = (function ($) {
 		return html;
 	}
 
-	function actionHtml(state) {
+	function actionHtml(state, canAct) {
+		if (!canAct) {
+			return 'NA';
+		}
 		return state === 'Y'
 			? '<button type="button" class="btn btn-sm btn-outline-primary sh-settings">Special help settings</button> <button type="button" class="btn btn-sm btn-outline-danger sh-off">Turn off</button>'
 			: '<button type="button" class="btn btn-sm btn-primary sh-enable">Enable Special help</button>';
 	}
 
+	// The server sets data-sh-allowed="false" on a row whose student this teacher may not manage (a mapping on an old
+	// enrolment, or a batch that has ended). Those rows show the status and "NA" for the action, so no button answers
+	// "Unauthorized".
+	function canActOn($status) {
+		return $status.attr('data-sh-allowed') !== 'false';
+	}
+
 	function paintRow($status, state, by) {
+		var canAct = canActOn($status);
 		$status.attr('data-sh-state', state).attr('data-sh-by', by || '');
-		$status.html(statusHtml(state, by));
-		$status.closest('tr').find('.sh-action').html(actionHtml(state));
+		$status.html(statusHtml(state, by, canAct));
+		$status.closest('tr').find('.sh-action').html(actionHtml(state, canAct));
 	}
 
 	function renderAll() {
@@ -121,6 +132,54 @@ var SpecialHelp = (function ($) {
 		});
 	}
 
+	function closeModal() {
+		var $modal = $('#shModal');
+		if ($modal.length) { $modal.modal('hide'); }
+	}
+
+	/**
+	 * A failed call. "Not your student" (E004) only happens when the student's teacher changed after this page loaded:
+	 * no popup, the dialog (if open) closes and the student's rows lose their buttons. Any other failure is a real error
+	 * and is shown.
+	 */
+	function showRefusal(userId, response) {
+		if (response && response.statusCode === 'E004') {
+			closeModal();
+			$('.sh-status[data-sh-user="' + userId + '"]').not('.sh-dup').each(function () {
+				var $status = $(this).attr('data-sh-allowed', 'false');
+				paintRow($status, $status.attr('data-sh-state') || 'N', $status.attr('data-sh-by'));
+			});
+			return;
+		}
+		openModal('Special help', '<p class="text-danger">' + esc((response && response.message) || 'Something went wrong, please try again.') + '</p>', [closeButton()]);
+	}
+
+	/**
+	 * Special help was already turned on or off by someone else (another teacher, or the admin) after this page loaded
+	 * (E005, or E008 when saving settings after it was turned off). The rows are repainted to the student's current
+	 * state (e.g. "On, Enabled by <teacher>" with Settings and Turn off instead of Enable) and a short note says so.
+	 */
+	function showCurrentState(userId, name) {
+		post('details', { studentUserId: userId }).done(function (response) {
+			if (response.status !== '1') { showRefusal(userId, response); return; }
+			var details = response.details;
+			repaintStudent(userId, details);
+			var who = (name || '').split(' ')[0] || 'this student';
+			var note = details.specialHelp === 'Y'
+				? 'Special help is already on for ' + esc(who) + (details.enabledBy ? ', turned on by ' + esc(details.enabledBy) : '') + '.'
+				: 'Special help is already off for ' + esc(who) + '.';
+			openModal('Special help', '<p>' + note + '</p>', [closeButton()]);
+		});
+	}
+
+	/** A failed save inside a dialog: a refusal closes it, a change made by someone else replaces it; anything else is shown in it. */
+	function dialogFail($modal, $button, userId, name, result) {
+		if (result && result.statusCode === 'E004') { showRefusal(userId, result); return; }
+		if (result && (result.statusCode === 'E005' || result.statusCode === 'E008')) { showCurrentState(userId, name); return; }
+		failMessage($modal, result);
+		$button.prop('disabled', false);
+	}
+
 	function requestRows(details) {
 		return '<dl class="row mb-0 small">'
 			+ '<dt class="col-4">Requested on</dt><dd class="col-8">' + esc(details.requestedAt || 'No request from the student') + '</dd>'
@@ -133,12 +192,12 @@ var SpecialHelp = (function ($) {
 
 	function openView(userId, name) {
 		post('details', { studentUserId: userId }).done(function (response) {
-			if (response.status !== '1') { openModal('Special help', '<p class="text-danger">' + esc(response.message) + '</p>', [closeButton()]); return; }
+			if (response.status !== '1') { showRefusal(userId, response); return; }
 			openModal('Special help request - ' + name, requestRows(response.details), [closeButton()]);
 		});
 	}
 
-	function openTurnOff(userId, onCancel, onDone) {
+	function openTurnOff(userId, onCancel, onDone, name) {
 		openModal('Turn off Special help?', '<p>The student will be told it has been turned off. Their saved settings are kept but stop applying.</p><div class="form-group"><label for="shOffReason">Reason (required, saved in the change log)</label><textarea class="form-control" id="shOffReason" maxlength="500" rows="3"></textarea></div>', [
 			{ label: 'Cancel', cls: 'btn-outline-secondary', onClick: function ($m) { $m.modal('hide'); onCancel(); } },
 			{ label: 'Turn off', cls: 'btn-danger', onClick: function ($m, $btn) {
@@ -146,7 +205,9 @@ var SpecialHelp = (function ($) {
 				if (!reason) { $m.find('.sh-msg').text('Please give a reason.'); return; }
 				$btn.prop('disabled', true);
 				post('disable', { studentUserId: userId, reason: reason }).done(function (result) {
-					if (result.status === '1') { $m.modal('hide'); onDone(result); } else { failMessage($m, result); $btn.prop('disabled', false); }
+					if (result.status === '1') { $m.modal('hide'); onDone(result); return; }
+					if (result.statusCode === 'E004' || result.statusCode === 'E005') { onCancel(); }
+					dialogFail($m, $btn, userId, name, result);
 				}).fail(function () { failMessage($m); $btn.prop('disabled', false); });
 			} }
 		]);
@@ -154,8 +215,9 @@ var SpecialHelp = (function ($) {
 
 	function openEnable(userId, name) {
 		post('details', { studentUserId: userId }).done(function (response) {
-			if (response.status !== '1') { openModal('Special help', '<p class="text-danger">' + esc(response.message) + '</p>', [closeButton()]); return; }
+			if (response.status !== '1') { showRefusal(userId, response); return; }
 			var details = response.details;
+			if (details.specialHelp === 'Y') { showCurrentState(userId, name); return; }
 			var first = (name || '').split(' ')[0];
 			var intro = details.specialHelp === 'R' ? requestRows(details) : '<p class="mb-2">No request from the student - you are enabling this proactively.</p>';
 			var body = '<p>This unlocks colour, reading and dyslexia settings in ' + esc(first) + '\'s Make it yours panel. ' + esc(first) + ' will be notified.</p>'
@@ -165,7 +227,7 @@ var SpecialHelp = (function ($) {
 				{ label: 'Enable Special help', cls: 'btn-success', onClick: function ($m, $btn) {
 					$btn.prop('disabled', true);
 					post('enable', { studentUserId: userId, condition: readCondition('shEnable') }).done(function (result) {
-						if (result.status === '1') { repaintStudent(userId, result.details); $m.modal('hide'); } else { failMessage($m, result); $btn.prop('disabled', false); }
+						if (result.status === '1') { repaintStudent(userId, result.details); $m.modal('hide'); } else { dialogFail($m, $btn, userId, name, result); }
 					}).fail(function () { failMessage($m); $btn.prop('disabled', false); });
 				} }
 			]);
@@ -261,14 +323,14 @@ var SpecialHelp = (function ($) {
 	function openSettings(userId, name) {
 		var first = (name || '').split(' ')[0];
 		post('settings', { studentUserId: userId }).done(function (response) {
-			if (response.status !== '1') { openModal('Special help', '<p class="text-danger">' + esc(response.message) + '</p>', [closeButton()]); return; }
+			if (response.status !== '1') { showRefusal(userId, response); return; }
 			var body = '<p class="small text-muted">Set these on ' + esc(first) + '\'s behalf. ' + esc(first) + ' can change them later from Make it yours.</p>' + settingsControlsHtml(response.details.settings);
 			openModal('Special help for ' + name, body, [
 				{ label: 'Close', cls: 'btn-outline-secondary', onClick: function ($m) { $m.modal('hide'); } },
 				{ label: 'Save settings', cls: 'btn-success', onClick: function ($m, $btn) {
 					$btn.prop('disabled', true);
 					post('settings/save', { studentUserId: userId, settings: collectSettings() }).done(function (result) {
-						if (result.status === '1') { $m.modal('hide'); } else { failMessage($m, result); $btn.prop('disabled', false); }
+						if (result.status === '1') { $m.modal('hide'); } else { dialogFail($m, $btn, userId, name, result); }
 					}).fail(function () { failMessage($m); $btn.prop('disabled', false); });
 				} }
 			]);
@@ -362,7 +424,7 @@ var SpecialHelp = (function ($) {
 	$(document).on('click.specialHelp', '.sh-off', function () {
 		var $status = $(this).closest('tr').find('.sh-status');
 		var userId = $status.attr('data-sh-user');
-		openTurnOff(userId, function () {}, function (result) { repaintStudent(userId, result.details); });
+		openTurnOff(userId, function () {}, function (result) { repaintStudent(userId, result.details); }, $status.attr('data-sh-name'));
 	});
 	$(document).on('click.specialHelp', '.sh-settings', function () {
 		var $status = $(this).closest('tr').find('.sh-status');

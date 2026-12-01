@@ -240,6 +240,7 @@ const contentHandlers = {
     'manage-login-highlights': () => renderLoginHighlightsDashboard('Login Highlights', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
     'financial-cost': () => renderFinancialCost('Cost Distribution', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
     'lead-analytics': () => renderLeadAnalytics('Lead Analytics', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
+    'workflow-ai': () => renderWorkflowAi('Workflow & AI', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
     'event-discount': () => initEventDiscount(),
     'user-screening-profiles': () => initUserScreeningProfiles(),
     'teacher-home': () => { CALENDAR_EVENT = false; rendereTeacherHomeContent();},

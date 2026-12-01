@@ -292,6 +292,10 @@ function sedRenderReadiness(o) {
     rows.push({ name: 'Contact', note: 'student & parent phone', segs: [
         { n: o.contactValid, label: 'valid', color: SED_COLORS.good, metric: 'contactValid' },
         { n: o.contactInvalid, label: 'invalid', color: SED_COLORS.crit, metric: 'contactInvalid' } ] });
+    // Repeat booking: ek hi subject 3+ baar ek week me aur 2+ ek hi din - student slot bhar raha hai
+    rows.push({ name: 'Class Booking', note: 'same course 3+ in a week, 2+ on one day', segs: [
+        { n: o.repeatBookingOk, label: 'spread out', color: SED_COLORS.good, metric: 'repeatBookingOk' },
+        { n: o.repeatBooking, label: 'repeat booking', color: SED_COLORS.crit, metric: 'repeatBooking' } ] });
     var html = '<div class="form-row">';
     for (var r = 0; r < rows.length; r++) {
         var row = rows[r], parts = [], vtxt = [];

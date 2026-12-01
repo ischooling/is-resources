@@ -882,7 +882,7 @@ function getSchoolSettingData(tabCode) {
 	$("#schoolSettingForm .ss-nav-link[data-tab]").find(".ss-nav-icon").css({background: "", color: ""});
 	$('#schoolSettingForm .ss-nav-link[data-tab="' + activeMainTabCode + '"]').find(".ss-nav-icon").css({background: "#e5f6ec", color: "#27ae60"});
 	$("#errMsg").text("");
-	$("#paymentGatewayInfoDiv, #lmsSchoolMappingInfoDiv, #lmsRoleMappingInfoDiv, #cycleIntakeInfoDiv, #standardFeeInfoDiv, #settingAllData, #apiCallDetailsDiv, #LogDiv, #templateDiv, #sessionDiv, #TechnicalDiv, #SchoolSettingsDiv, #IntegrationMainDiv, #IntegrationPaymentGatewayDiv, #SchoolFeedbackDiv, #GlacierDiv").hide();
+	$("#paymentGatewayInfoDiv, #lmsSchoolMappingInfoDiv, #lmsRoleMappingInfoDiv, #cycleIntakeInfoDiv, #standardFeeInfoDiv, #settingAllData, #apiCallDetailsDiv, #LogDiv, #templateDiv, #sessionDiv, #TechnicalDiv, #SchoolSettingsDiv, #IntegrationMainDiv, #IntegrationPaymentGatewayDiv, #SchoolFeedbackDiv, #SchoolWorkflowDiv, #GlacierDiv").hide();
 
 	if (tabCode == "PG") {
 		$("#IntegrationMainDiv").show();
@@ -928,6 +928,9 @@ function getSchoolSettingData(tabCode) {
 	} else if (tabCode == "FB") {
 		$("#IntegrationMainDiv").show();
 		openSchoolSettingsIntegrationSubTab("FB");
+	} else if (tabCode == "WF") {
+		$("#IntegrationMainDiv").show();
+		openSchoolSettingsIntegrationSubTab("WF");
 	} else if (tabCode == "IPG") {
 		$("#IntegrationMainDiv").show();
 		openSchoolSettingsIntegrationSubTab("IPG");
@@ -945,7 +948,7 @@ function getSchoolSettingMainTabCode(tabCode) {
 	if (tabCode == "OFFICE" || tabCode == "SL" || tabCode == "SM") {
 		return "SS";
 	}
-	if (tabCode == "FB" || tabCode == "IPG" || tabCode == "PG") {
+	if (tabCode == "FB" || tabCode == "WF" || tabCode == "IPG" || tabCode == "PG") {
 		return "INTEGRATION";
 	}
 	return tabCode;
@@ -1053,15 +1056,18 @@ function openSchoolSettingsSubTab(tabCode) {
 }
 
 function openSchoolSettingsIntegrationSubTab(tabCode) {
-	var activeSubTabCode = tabCode == "FB" ? "FB" : "IPG";
-	$("#schoolIntegrationPgTabBtn, #schoolFeedbackTabBtn").removeClass("active");
+	var activeSubTabCode = tabCode == "FB" || tabCode == "WF" ? tabCode : "IPG";
+	$("#schoolIntegrationPgTabBtn, #schoolFeedbackTabBtn, #schoolWorkflowTabBtn").removeClass("active");
 	if (activeSubTabCode == "IPG") {
 		$("#schoolIntegrationPgTabBtn").addClass("active");
 	}
 	if (activeSubTabCode == "FB") {
 		$("#schoolFeedbackTabBtn").addClass("active");
 	}
-	$("#IntegrationPaymentGatewayDiv, #SchoolFeedbackDiv").hide();
+	if (activeSubTabCode == "WF") {
+		$("#schoolWorkflowTabBtn").addClass("active");
+	}
+	$("#IntegrationPaymentGatewayDiv, #SchoolFeedbackDiv, #SchoolWorkflowDiv").hide();
 	if (activeSubTabCode == "IPG") {
 		$("#IntegrationPaymentGatewayDiv").show();
 		if ($("#paymentGatewayInfoDiv").length) {
@@ -1073,6 +1079,517 @@ function openSchoolSettingsIntegrationSubTab(tabCode) {
 		$("#SchoolFeedbackDiv").show();
 		getSchoolSettingFeedbackDetails();
 	}
+	if (activeSubTabCode == "WF") {
+		$("#SchoolWorkflowDiv").show();
+		getSchoolSettingWorkflowLinkDetails();
+		getSchoolSettingWorkflowUsersDetails();
+		getSchoolSettingWorkflowMessagesDetails();
+	}
+}
+
+// ── Integration › Workflow ──────────────────────────────────────────────
+
+async function getSchoolSettingWorkflowDetails() {
+	var responseData;
+	try {
+		responseData = await callCommonAjax({
+			method: "POST",
+			url: getURLForHTML('dashboard', 'school-setting-workflow-data'),
+			body: {},
+			dataType: "json",
+			global: true,
+			showMessage: false,
+			onFaildResolved: true,
+			onSuccessResolved: true
+		});
+	} catch (error) {
+		renderSchoolSettingWorkflowFields({});
+		return;
+	}
+	if (!responseData || responseData.status != "1" || !responseData.details) {
+		renderSchoolSettingWorkflowFields({});
+		return;
+	}
+	renderSchoolSettingWorkflowFields(responseData.details);
+}
+
+function renderSchoolSettingWorkflowFields(details) {
+	var settings = details && typeof details === "object" ? details : {};
+	$("#workflowEnabled").prop("checked", settings.enabled === true);
+	$("#workflowBaseUrl").val(settings.baseUrl || "");
+	$("#workflowApiKey").val("");
+	if (settings.apiKeySet) {
+		$("#workflowApiKey").attr("placeholder", "Saved " + (settings.apiKeyHint || "") + " (leave blank to keep)");
+		$("#workflowApiKeyHint").text("A key is saved. Enter a new one only to replace it.");
+	} else {
+		$("#workflowApiKey").attr("placeholder", "wsms_…");
+		$("#workflowApiKeyHint").text("Create the key in Workflow › Settings › Integrations › SMS lead API.");
+	}
+}
+
+function getSchoolSettingWorkflowRequest() {
+	return {
+		enabled: $("#workflowEnabled").is(":checked"),
+		baseUrl: $.trim($("#workflowBaseUrl").val() || ""),
+		apiKey: $.trim($("#workflowApiKey").val() || "")
+	};
+}
+
+async function saveSchoolSettingWorkflowData() {
+	var data = await callCommonAjax({
+		method: "POST",
+		url: getURLForHTML('dashboard', 'save-school-setting-workflow-data'),
+		body: getSchoolSettingWorkflowRequest(),
+		dataType: "json",
+		global: true,
+		showMessage: false,
+		onFaildResolved: true,
+		onSuccessResolved: true
+	});
+	if (!data || data['status'] != '1') {
+		showMessageTheme2(0, (data && data['message']) || 'Could not save the Workflow settings', '', true);
+		return false;
+	}
+	showMessageTheme2(1, data['message'], '', true);
+	renderSchoolSettingWorkflowFields(data.details);
+	return false;
+}
+
+async function testSchoolSettingWorkflowConnection() {
+	var data = await callCommonAjax({
+		method: "POST",
+		url: getURLForHTML('dashboard', 'test-school-setting-workflow'),
+		body: getSchoolSettingWorkflowRequest(),
+		dataType: "json",
+		global: true,
+		showMessage: false,
+		onFaildResolved: true,
+		onSuccessResolved: true
+	});
+	if (!data || data['status'] != '1') {
+		showMessageTheme2(0, (data && data['message']) || 'Could not reach Workflow', '', true);
+		return false;
+	}
+	showMessageTheme2(1, data['message'], '', true);
+	return false;
+}
+
+// ── School Settings › Workflow › School events ──
+
+async function getSchoolSettingWorkflowEventsDetails() {
+	var responseData;
+	try {
+		responseData = await callCommonAjax({
+			method: "POST",
+			url: getURLForHTML('dashboard', 'school-setting-workflow-events-data'),
+			body: {},
+			dataType: "json",
+			global: true,
+			showMessage: false,
+			onFaildResolved: true,
+			onSuccessResolved: true
+		});
+	} catch (error) {
+		renderSchoolSettingWorkflowEventsFields({});
+		return;
+	}
+	if (!responseData || responseData.status != "1" || !responseData.details) {
+		renderSchoolSettingWorkflowEventsFields({});
+		return;
+	}
+	renderSchoolSettingWorkflowEventsFields(responseData.details);
+}
+
+function renderSchoolSettingWorkflowEventsFields(details) {
+	var settings = details && typeof details === "object" ? details : {};
+	$("#workflowEventsEnabled").prop("checked", settings.enabled === true);
+	$("#workflowEventsBaseUrl").val(settings.baseUrl || "");
+	$("#workflowEventsKey").val("").attr("type", "password");
+	if (settings.keySet) {
+		$("#workflowEventsKey").attr("placeholder", "Saved " + (settings.keyHint || "") + " (leave blank to keep)");
+		$("#workflowEventsKeyHint").text("A key is saved. Enter or generate a new one only to replace it.");
+	} else if (settings.serverKeySet) {
+		$("#workflowEventsKey").attr("placeholder", "Set in the server settings (leave blank to keep)");
+		$("#workflowEventsKeyHint").text("The key from this server's settings is used. Save a key here to manage it on this page.");
+	} else {
+		$("#workflowEventsKey").attr("placeholder", "Generate or paste the key");
+		$("#workflowEventsKeyHint").text("The same value goes into Workflow's WORKFLOW_IS_REST_INTERNAL_KEY.");
+	}
+	var select = $("#workflowEventsServiceUser");
+	select.empty().append($("<option>").val("0").text("Select an admin"));
+	(settings.admins || []).forEach(function (admin) {
+		var label = (admin.name || ("User " + admin.id)) + (admin.email ? " (" + admin.email + ")" : "");
+		select.append($("<option>").val(String(admin.id)).text(label));
+	});
+	select.val(String(settings.serviceUserId || 0));
+}
+
+// ── School Settings › Workflow: one link (URL + key), two switches ──
+
+async function getSchoolSettingWorkflowLinkDetails() {
+	var data = await callCommonAjax({
+		method: "POST",
+		url: getURLForHTML('dashboard', 'school-setting-workflow-link-data'),
+		body: {},
+		dataType: "json",
+		global: false,
+		showMessage: false,
+		onFaildResolved: true,
+		onSuccessResolved: true
+	});
+	renderSchoolSettingWorkflowLinkFields(data && data['status'] == '1' ? data.details : {});
+}
+
+function renderSchoolSettingWorkflowLinkFields(details) {
+	var settings = details || {};
+	$("#workflowLinkLeads").prop("checked", settings.leadsEnabled === true);
+	$("#workflowLinkEvents").prop("checked", settings.enabled === true);
+	$("#workflowLinkUrl").val(settings.baseUrl || "");
+	$("#workflowLinkKey").val("").attr("type", "password");
+	$("#workflowLinkKey").data("revealed", false);
+	$("#workflowLinkKeyEye").removeClass("fa-eye-slash").addClass("fa-eye");
+	if (settings.keySet) {
+		$("#workflowLinkKey").attr("placeholder", "Saved " + (settings.keyHint || "") + " (leave blank to keep)");
+		$("#workflowLinkKeyHint").text("The key from Workflow is saved. Paste a new one only to replace it; the eye shows it.");
+	} else {
+		$("#workflowLinkKey").attr("placeholder", "Paste the key from Workflow");
+		$("#workflowLinkKeyHint").text("Paste the key from Workflow › Settings › Integrations › SMS lead API.");
+	}
+	var select = $("#workflowEventsServiceUser");
+	select.empty().append($("<option>").val("0").text("Select an admin"));
+	(settings.admins || []).forEach(function (admin) {
+		var label = (admin.name || ("User " + admin.id)) + (admin.email ? " (" + admin.email + ")" : "");
+		select.append($("<option>").val(String(admin.id)).text(label));
+	});
+	select.val(String(settings.serviceUserId || 0));
+}
+
+/** The eye: shows the typed key, or the saved one (read from the server), and hides it again. */
+async function toggleSchoolSettingWorkflowLinkKey() {
+	var input = $("#workflowLinkKey");
+	if (input.attr("type") === "text") {
+		if (input.data("revealed")) input.val("").data("revealed", false);
+		input.attr("type", "password");
+		$("#workflowLinkKeyEye").removeClass("fa-eye-slash").addClass("fa-eye");
+		return;
+	}
+	if (!$.trim(input.val() || "")) {
+		var data = await callCommonAjax({
+			method: "POST",
+			url: getURLForHTML('dashboard', 'reveal-school-setting-workflow-key'),
+			body: {},
+			dataType: "json",
+			global: false,
+			showMessage: false,
+			onFaildResolved: true,
+			onSuccessResolved: true
+		});
+		if (!data || data['status'] != '1' || !data.key) {
+			showMessageTheme2(0, 'No Workflow key is saved yet', '', true);
+			return;
+		}
+		input.val(data.key).data("revealed", data.key);
+	}
+	input.attr("type", "text");
+	$("#workflowLinkKeyEye").removeClass("fa-eye").addClass("fa-eye-slash");
+}
+
+function getSchoolSettingWorkflowLinkRequest() {
+	return {
+		leadsEnabled: $("#workflowLinkLeads").is(":checked"),
+		eventsEnabled: $("#workflowLinkEvents").is(":checked"),
+		baseUrl: $.trim($("#workflowLinkUrl").val() || ""),
+		// the shown saved key is not a new one; a key typed or pasted over it is
+		key: (function () {
+			var typed = $.trim($("#workflowLinkKey").val() || "");
+			return typed === $("#workflowLinkKey").data("revealed") ? "" : typed;
+		})(),
+		serviceUserId: parseInt($("#workflowEventsServiceUser").val() || "0", 10) || 0
+	};
+}
+
+async function saveSchoolSettingWorkflowLinkData() {
+	var data = await callCommonAjax({
+		method: "POST",
+		url: getURLForHTML('dashboard', 'save-school-setting-workflow-link-data'),
+		body: getSchoolSettingWorkflowLinkRequest(),
+		dataType: "json",
+		global: true,
+		showMessage: false,
+		onFaildResolved: true,
+		onSuccessResolved: true
+	});
+	if (!data || data['status'] != '1') {
+		showMessageTheme2(0, (data && data['message']) || 'Could not save the Workflow settings', '', true);
+		return false;
+	}
+	showMessageTheme2(1, data['message'], '', true);
+	renderSchoolSettingWorkflowLinkFields(data.details);
+	return false;
+}
+
+async function testSchoolSettingWorkflowLinkConnection() {
+	var data = await callCommonAjax({
+		method: "POST",
+		url: getURLForHTML('dashboard', 'test-school-setting-workflow-link'),
+		body: getSchoolSettingWorkflowLinkRequest(),
+		dataType: "json",
+		global: true,
+		showMessage: false,
+		onFaildResolved: true,
+		onSuccessResolved: true
+	});
+	if (!data || data['status'] != '1') {
+		showMessageTheme2(0, (data && data['message']) || 'Could not reach Workflow', '', true);
+		return false;
+	}
+	showMessageTheme2(1, data['message'], '', true);
+	return false;
+}
+
+// ── School Settings › Workflow › Workflow users ──
+
+async function getSchoolSettingWorkflowUsersDetails() {
+	var data = await callCommonAjax({
+		method: "POST",
+		url: getURLForHTML('dashboard', 'school-setting-workflow-users-data'),
+		body: {},
+		dataType: "json",
+		global: false,
+		showMessage: false,
+		onFaildResolved: true,
+		onSuccessResolved: true
+	});
+	renderSchoolSettingWorkflowUsersFields(data && data['status'] == '1' ? data.details : {});
+}
+
+// all admin / staff users (for the suggestions) and the picked ones {id: role}, in pick order
+var WORKFLOW_USERS_ALL = [];
+var WORKFLOW_USERS_PICKED = [];
+
+function workflowUserLabel(user) {
+	return (user.name || ("User " + user.id)) + (user.email ? " (" + user.email + ")" : "") + (user.type === "staff" ? " · staff" : " · admin");
+}
+
+function renderSchoolSettingWorkflowUsersFields(details) {
+	var settings = details || {};
+	var roles = settings.roles || {};
+	WORKFLOW_USERS_ALL = settings.users || [];
+	WORKFLOW_USERS_PICKED = (settings.userIds || []).map(function (id) { return { id: String(id), role: roles[id] || roles[String(id)] || "director" }; });
+	$("#workflowUsersAppUrl").val(settings.appUrl || "");
+	$("#workflowUsersSearch").val("");
+	$("#workflowUsersSuggest").hide().empty();
+	renderSchoolSettingWorkflowUsersPicked();
+	// close the suggestions when clicking elsewhere
+	$(document).off("mousedown.workflowUsers").on("mousedown.workflowUsers", function (event) {
+		if (!$(event.target).closest("#workflowUsersSearch, #workflowUsersSuggest").length) $("#workflowUsersSuggest").hide();
+	});
+}
+
+/** The picked users: name, role (Director / Admin / Monitor) and remove. */
+function renderSchoolSettingWorkflowUsersPicked() {
+	var box = $("#workflowUsersPicked").empty();
+	if (!WORKFLOW_USERS_PICKED.length) {
+		box.append($("<div>").addClass("text-muted small p-2").text("No users yet — search above and pick the ones who may use Workflow."));
+	}
+	WORKFLOW_USERS_PICKED.forEach(function (picked) {
+		var user = WORKFLOW_USERS_ALL.find(function (u) { return String(u.id) === picked.id; }) || { id: picked.id, name: "User " + picked.id + " (no longer an active admin / staff)" };
+		var row = $("<div>").addClass("d-flex align-items-center justify-content-between py-1 border-bottom");
+		var role = $("<select>").addClass("form-control form-control-sm ml-2").css("width", "120px").attr("aria-label", "Workflow role")
+			.append($("<option>").val("admin").text("Admin"), $("<option>").val("director").text("Director"), $("<option>").val("monitor").text("Monitor"))
+			.val(picked.role).on("change", function () { picked.role = $(this).val(); });
+		var remove = $("<button>").attr({ type: "button", title: "Remove" }).addClass("btn btn-sm btn-link text-danger ml-1").html("&times;")
+			.on("click", function () {
+				WORKFLOW_USERS_PICKED = WORKFLOW_USERS_PICKED.filter(function (p) { return p.id !== picked.id; });
+				renderSchoolSettingWorkflowUsersPicked();
+			});
+		row.append($("<span>").text(workflowUserLabel(user)), $("<span>").addClass("d-flex align-items-center").append(role, remove));
+		box.append(row);
+	});
+	var count = WORKFLOW_USERS_PICKED.length;
+	$("#workflowUsersCount").text(count + " user" + (count === 1 ? "" : "s") + " picked — Save to push them to Workflow");
+}
+
+/** Suggestions while typing: admins / staff matching the name or email, not picked yet (up to 10). */
+function suggestSchoolSettingWorkflowUsers() {
+	var query = $.trim($("#workflowUsersSearch").val() || "").toLowerCase();
+	var box = $("#workflowUsersSuggest").empty();
+	if (!query) { box.hide(); return; }
+	var pickedIds = WORKFLOW_USERS_PICKED.map(function (p) { return p.id; });
+	var matches = WORKFLOW_USERS_ALL.filter(function (user) {
+		return pickedIds.indexOf(String(user.id)) < 0 && workflowUserLabel(user).toLowerCase().indexOf(query) >= 0;
+	}).slice(0, 10);
+	if (!matches.length) {
+		box.append($("<div>").addClass("list-group-item small text-muted").text("No admin or staff user matches"));
+	}
+	matches.forEach(function (user) {
+		box.append($("<button>").attr("type", "button").addClass("list-group-item list-group-item-action small").text(workflowUserLabel(user))
+			.on("mousedown", function (event) {
+				event.preventDefault();
+				WORKFLOW_USERS_PICKED.push({ id: String(user.id), role: "admin" });
+				renderSchoolSettingWorkflowUsersPicked();
+				$("#workflowUsersSearch").val("").focus();
+				box.hide().empty();
+			}));
+	});
+	box.show();
+}
+
+async function saveSchoolSettingWorkflowUsersData() {
+	var users = WORKFLOW_USERS_PICKED.map(function (picked) { return { id: parseInt(picked.id, 10), role: picked.role || "admin" }; });
+	var data = await callCommonAjax({
+		method: "POST",
+		url: getURLForHTML('dashboard', 'save-school-setting-workflow-users-data'),
+		body: { users: users, appUrl: $.trim($("#workflowUsersAppUrl").val() || "") },
+		dataType: "json",
+		global: true,
+		showMessage: false,
+		onFaildResolved: true,
+		onSuccessResolved: true
+	});
+	if (!data || data['status'] != '1') {
+		showMessageTheme2(0, (data && data['message']) || 'Could not save the Workflow users', '', true);
+		if (data && data.details) renderSchoolSettingWorkflowUsersFields(data.details);
+		return false;
+	}
+	showMessageTheme2(1, data['message'], '', true);
+	renderSchoolSettingWorkflowUsersFields(data.details);
+	return false;
+}
+
+// ── School Settings › Workflow › Workflow messages ──
+
+async function getSchoolSettingWorkflowMessagesDetails() {
+	var data = await callCommonAjax({
+		method: "POST",
+		url: getURLForHTML('dashboard', 'school-setting-workflow-messages-data'),
+		body: {},
+		dataType: "json",
+		global: false,
+		showMessage: false,
+		onFaildResolved: true,
+		onSuccessResolved: true
+	});
+	renderSchoolSettingWorkflowMessages(data && data['status'] == '1' ? data.details : {});
+}
+
+function workflowMessagesText(value) {
+	return $("<div>").text(value == null ? "" : String(value)).html();
+}
+
+function renderSchoolSettingWorkflowMessages(details) {
+	var settings = details || {};
+	var on = settings.flowsReplace !== false;
+	$("#workflowMessagesReplace").prop("checked", on);
+	if (settings.problem) {
+		$("#workflowMessagesProblem").text("Workflow could not be read: " + settings.problem + ". Until it can, SMS sends every message itself.").show();
+	} else {
+		$("#workflowMessagesProblem").hide();
+	}
+	var rows = "";
+	$.each(settings.events || [], function (index, row) {
+		var flows = row.flows || [];
+		var status;
+		if (!flows.length) {
+			status = '<span class="badge badge-secondary">No flow on</span> <small class="text-muted">SMS sends</small>';
+		} else if (on) {
+			status = '<span class="badge badge-success">Flow on</span> <small class="text-muted">Workflow sends: ' + workflowMessagesText(flows.join(", ")) + '</small>';
+		} else {
+			status = '<span class="badge badge-warning">Flow on</span> <small class="text-muted">SMS sends too (switch above is off): ' + workflowMessagesText(flows.join(", ")) + '</small>';
+		}
+		rows += "<tr><td><code>" + workflowMessagesText(row.event) + "</code></td><td>" + workflowMessagesText(row.smsMessages) + "</td><td>" + status + "</td></tr>";
+	});
+	$("#workflowMessagesRows").html(rows || '<tr><td colspan="3" class="text-muted">No events</td></tr>');
+	var leadRows = "";
+	$.each(settings.leadEvents || [], function (index, row) {
+		var status = !settings.leadsOn
+			? '<span class="badge badge-secondary">Switch off</span> <small class="text-muted">SMS sends</small>'
+			: row.flowOn
+				? '<span class="badge badge-success">Flow on</span> <small class="text-muted">Workflow sends</small>'
+				: '<span class="badge badge-secondary">No flow on</span> <small class="text-muted">SMS sends</small>';
+		leadRows += "<tr><td><code>" + workflowMessagesText(row.event) + "</code></td><td>" + workflowMessagesText(row.smsMessages) + "</td><td>" + status + "</td></tr>";
+	});
+	if (settings.leadsProblem) {
+		leadRows = '<tr><td colspan="3" class="text-warning small">Workflow could not be read: ' + workflowMessagesText(settings.leadsProblem) + '. The last list read is used.</td></tr>' + leadRows;
+	}
+	$("#workflowLeadMessagesRows").html(leadRows || '<tr><td colspan="3" class="text-muted">No events</td></tr>');
+}
+
+async function saveSchoolSettingWorkflowMessagesData() {
+	var data = await callCommonAjax({
+		method: "POST",
+		url: getURLForHTML('dashboard', 'save-school-setting-workflow-messages-data'),
+		body: { flowsReplace: $("#workflowMessagesReplace").is(":checked") },
+		dataType: "json",
+		global: true,
+		showMessage: false,
+		onFaildResolved: true,
+		onSuccessResolved: true
+	});
+	if (!data || data['status'] != '1') {
+		showMessageTheme2(0, (data && data['message']) || 'Could not save Workflow messages', '', true);
+		return false;
+	}
+	showMessageTheme2(1, data['message'], '', true);
+	renderSchoolSettingWorkflowMessages(data.details);
+	return false;
+}
+
+function generateSchoolSettingWorkflowEventsKey() {
+	var bytes = new Uint8Array(32);
+	window.crypto.getRandomValues(bytes);
+	var key = "wfk_" + Array.from(bytes, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+	// shown once so it can be copied into Workflow; it is hidden again after Save
+	$("#workflowEventsKey").val(key).attr("type", "text");
+	$("#workflowEventsKeyHint").text("Copy this key into Workflow's WORKFLOW_IS_REST_INTERNAL_KEY, then Save here.");
+}
+
+function getSchoolSettingWorkflowEventsRequest() {
+	return {
+		enabled: $("#workflowEventsEnabled").is(":checked"),
+		baseUrl: $.trim($("#workflowEventsBaseUrl").val() || ""),
+		key: $.trim($("#workflowEventsKey").val() || ""),
+		serviceUserId: parseInt($("#workflowEventsServiceUser").val() || "0", 10) || 0
+	};
+}
+
+async function saveSchoolSettingWorkflowEventsData() {
+	var data = await callCommonAjax({
+		method: "POST",
+		url: getURLForHTML('dashboard', 'save-school-setting-workflow-events-data'),
+		body: getSchoolSettingWorkflowEventsRequest(),
+		dataType: "json",
+		global: true,
+		showMessage: false,
+		onFaildResolved: true,
+		onSuccessResolved: true
+	});
+	if (!data || data['status'] != '1') {
+		showMessageTheme2(0, (data && data['message']) || 'Could not save the School events settings', '', true);
+		return false;
+	}
+	showMessageTheme2(1, data['message'], '', true);
+	renderSchoolSettingWorkflowEventsFields(data.details);
+	return false;
+}
+
+async function testSchoolSettingWorkflowEventsConnection() {
+	var data = await callCommonAjax({
+		method: "POST",
+		url: getURLForHTML('dashboard', 'test-school-setting-workflow-events'),
+		body: getSchoolSettingWorkflowEventsRequest(),
+		dataType: "json",
+		global: true,
+		showMessage: false,
+		onFaildResolved: true,
+		onSuccessResolved: true
+	});
+	if (!data || data['status'] != '1') {
+		showMessageTheme2(0, (data && data['message']) || 'Could not reach Workflow', '', true);
+		return false;
+	}
+	showMessageTheme2(1, data['message'], '', true);
+	return false;
 }
 
 function openSchoolSettingDataSubTab(tabCode, reloadData) {

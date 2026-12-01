@@ -370,6 +370,11 @@ function getSchoolSettingSections(data) {
 							<span>Feedback</span>
 						</a>
 					</li>
+					<li class="nav-item">
+						<a role="tab" class="nav-link" href="javascript:void(0)" id="schoolWorkflowTabBtn" data-school-settings-integration-subtab="WF" onclick="if(typeof openSchoolSettingsIntegrationSubTab==='function'){openSchoolSettingsIntegrationSubTab('WF');} return false;">
+							<span>Workflow</span>
+						</a>
+					</li>
 				</ul>
 			</div>
 			<div id="IntegrationPaymentGatewayDiv" style="display:none;">
@@ -377,6 +382,9 @@ function getSchoolSettingSections(data) {
 			</div>
 			<div id="SchoolFeedbackDiv" style="display:none;">
 				${getSchoolFeedbackSettingInfoDiv(data)}
+			</div>
+			<div id="SchoolWorkflowDiv" style="display:none;">
+				${getSchoolWorkflowSettingInfoDiv()}
 			</div>
 		</div>
 	`;
@@ -1970,6 +1978,134 @@ function getSchoolFeedbackSettingInfoDiv(data) {
 						</div>
 					</div>
 				</form>
+			</div>
+		</div>
+	`;
+}
+
+/** Integration › Workflow: one link (URL + key) with two switches — lead / demo messages, and school events / users. */
+function getSchoolWorkflowSettingInfoDiv() {
+	return `
+		<style id="schoolSettingWorkflowCss">.wf-head{cursor:pointer}.wf-head .fa{transition:transform .15s}.wf-head[aria-expanded="false"] .fa{transform:rotate(-90deg)}</style>
+		<div class="main-card mb-3 card body-tabs-shadow">
+			<div class="card-body">
+				<h5 class="card-title mb-1 wf-head" data-toggle="collapse" data-target="#workflowLinkCardBody" aria-expanded="true">Workflow <i class="fa fa-chevron-down small ml-1"></i></h5>
+				<div class="collapse show" id="workflowLinkCardBody">
+				<p class="text-muted small mb-3">One link to Workflow (URL and key) for both: lead &amp; demo messages, and school events and users.</p>
+				<form action="javascript:void(0);" id="schoolWorkflowLinkForm" name="schoolWorkflowLinkForm" autocomplete="off">
+					<div class="form-row">
+						<div class="col-xl-6 col-lg-6 col-md-6 col-sm-12 col-12">
+							<div class="position-relative form-group mb-2">
+								<label class="m-0">Workflow URL</label>
+								<div class="full pt-2">
+									<input name="workflowLinkUrl" id="workflowLinkUrl" type="text" class="form-control" placeholder="https://workflowapi.ischoolusa.com" maxlength="255">
+								</div>
+							</div>
+						</div>
+						<div class="col-xl-6 col-lg-6 col-md-6 col-sm-12 col-12">
+							<div class="position-relative form-group mb-2">
+								<label class="m-0">Workflow key</label>
+								<div class="input-group pt-2">
+									<input name="workflowLinkKey" id="workflowLinkKey" type="password" class="form-control" autocomplete="new-password" maxlength="255">
+									<div class="input-group-append">
+										<button type="button" class="btn btn-outline-secondary" title="Show / hide the key" aria-label="Show the key" onclick="toggleSchoolSettingWorkflowLinkKey();"><i class="fa fa-eye" id="workflowLinkKeyEye"></i></button>
+									</div>
+								</div>
+								<small class="text-muted" id="workflowLinkKeyHint">Paste the key from Workflow › Settings › Integrations › SMS lead API.</small>
+							</div>
+						</div>
+						<div class="col-12 mt-2">
+							<div class="custom-control custom-checkbox mb-1">
+								<input type="checkbox" class="custom-control-input" id="workflowLinkLeads">
+								<label class="custom-control-label font-weight-bold" for="workflowLinkLeads">Send lead &amp; demo messages from Workflow</label>
+							</div>
+							<p class="text-muted small mb-2 ml-4">On: new leads and demo bookings go to Workflow, and Workflow flows send the emails and WhatsApp. Off: messages are sent from here as before. Never both.</p>
+							<div class="custom-control custom-checkbox mb-1">
+								<input type="checkbox" class="custom-control-input" id="workflowLinkEvents">
+								<label class="custom-control-label font-weight-bold" for="workflowLinkEvents">Share school events and users with Workflow</label>
+							</div>
+							<p class="text-muted small mb-2 ml-4">On: school events (e.g. a student re-enrolled, an applicant screened) go to Workflow, and Workflow can read students, parents, teachers and staff. Off: nothing is sent and those reads are refused.</p>
+						</div>
+						<div class="col-xl-6 col-lg-6 col-md-6 col-sm-12 col-12">
+							<div class="position-relative form-group mb-2">
+								<label class="m-0">Acts as user</label>
+								<div class="full pt-2">
+									<select name="workflowEventsServiceUser" id="workflowEventsServiceUser" class="form-control"></select>
+								</div>
+								<small class="text-muted">Workflow reads school data as this admin (needed for school events).</small>
+							</div>
+						</div>
+						<div class="col-12">
+							<button type="button" class="mt-2 btn btn-success" onclick="saveSchoolSettingWorkflowLinkData();">Save</button>
+							<button type="button" class="mt-2 ml-2 btn btn-outline-primary" onclick="testSchoolSettingWorkflowLinkConnection();">Test connection</button>
+						</div>
+					</div>
+				</form>
+				</div>
+			</div>
+		</div>
+		<div class="main-card mb-3 card body-tabs-shadow">
+			<div class="card-body">
+				<h5 class="card-title mb-1 wf-head" data-toggle="collapse" data-target="#workflowUsersCardBody" aria-expanded="true">Workflow users <i class="fa fa-chevron-down small ml-1"></i></h5>
+				<div class="collapse show" id="workflowUsersCardBody">
+				<p class="text-muted small mb-3">Pick the SMS users who may use Workflow, and each one's role: <b>Director</b> (everything), <b>Admin</b> (flows, templates, logs; no Settings or Users) or <b>Monitor</b> (view only). Saving pushes them to Workflow (users taken off the list are disabled there); they open it from <b>Open Workflow</b> in the header. Needs "Share school events and users" above to be on.</p>
+				<form action="javascript:void(0);" id="schoolWorkflowUsersForm" name="schoolWorkflowUsersForm" autocomplete="off">
+					<div class="form-row">
+						<div class="col-md-6">
+							<div class="position-relative form-group">
+								<label for="workflowUsersAppUrl">Workflow app URL</label>
+								<input name="workflowUsersAppUrl" id="workflowUsersAppUrl" type="text" class="form-control" placeholder="https://workflow.ischoolusa.com" maxlength="255">
+								<small class="text-muted">Where Open Workflow goes. Blank = the School events URL.</small>
+							</div>
+						</div>
+						<div class="col-md-6">
+							<div class="position-relative form-group">
+								<label for="workflowUsersSearch">Add users</label>
+								<input id="workflowUsersSearch" type="text" class="form-control" placeholder="Type a name or email" autocomplete="off"
+									oninput="suggestSchoolSettingWorkflowUsers();" onfocus="suggestSchoolSettingWorkflowUsers();">
+								<div id="workflowUsersSuggest" class="list-group shadow-sm position-absolute w-100" style="z-index: 20; max-height: 260px; overflow-y: auto; display: none;"></div>
+							</div>
+						</div>
+						<div class="col-md-12">
+							<div id="workflowUsersPicked" class="border rounded p-2"></div>
+							<small class="text-muted" id="workflowUsersCount"></small>
+						</div>
+						<div class="col-md-12">
+							<button type="button" class="mt-2 btn btn-success" onclick="saveSchoolSettingWorkflowUsersData();">Save and push</button>
+						</div>
+					</div>
+				</form>
+				</div>
+			</div>
+		</div>
+		<div class="main-card mb-3 card body-tabs-shadow">
+			<div class="card-body">
+				<h5 class="card-title mb-1 wf-head" data-toggle="collapse" data-target="#workflowMessagesCardBody" aria-expanded="true">Workflow messages <i class="fa fa-chevron-down small ml-1"></i></h5>
+				<div class="collapse show" id="workflowMessagesCardBody">
+				<p class="text-muted small mb-3">When an event below has a flow switched on in Workflow, the flow sends the messages and SMS sends <b>none</b> of its own for that event (every email and WhatsApp listed), so nobody gets them twice. Switch the flow off in Workflow and SMS sends them again. If Workflow cannot be reached, SMS sends them itself.</p>
+				<div class="custom-control custom-checkbox mb-1">
+					<input type="checkbox" class="custom-control-input" id="workflowMessagesReplace">
+					<label class="custom-control-label font-weight-bold" for="workflowMessagesReplace">Let Workflow flows replace SMS messages</label>
+				</div>
+				<p class="text-muted small mb-2 ml-4">Off: SMS sends every message below as before, whatever is on in Workflow (use it if something goes wrong).</p>
+				<div id="workflowMessagesProblem" class="alert alert-warning py-2 small" style="display:none;"></div>
+				<div class="table-responsive">
+					<table class="table table-sm table-bordered mb-2">
+						<thead><tr><th>Event</th><th>SMS sends</th><th>In Workflow</th></tr></thead>
+						<tbody id="workflowMessagesRows"></tbody>
+					</table>
+				</div>
+				<h6 class="mt-3 mb-1">Leads &amp; demo</h6>
+				<p class="text-muted small mb-2">From the SMS UI and the website (SMS lead API). Needs "Send lead &amp; demo messages from Workflow" above; with it on, an event whose flow is on in Workflow gets no SMS message.</p>
+				<div class="table-responsive">
+					<table class="table table-sm table-bordered mb-2">
+						<thead><tr><th>Event</th><th>SMS sends</th><th>In Workflow</th></tr></thead>
+						<tbody id="workflowLeadMessagesRows"></tbody>
+					</table>
+				</div>
+				<button type="button" class="mt-2 btn btn-success" onclick="saveSchoolSettingWorkflowMessagesData();">Save</button>
+				<button type="button" class="mt-2 ml-2 btn btn-outline-primary" onclick="getSchoolSettingWorkflowMessagesDetails();">Refresh</button>
+				</div>
 			</div>
 		</div>
 	`;
