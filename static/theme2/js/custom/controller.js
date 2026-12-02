@@ -383,6 +383,7 @@ function getContent(moduleId, pageNo, replaceDiv, extraParam){
 		renderWatiNumbersContent();
   	} else if (pageNo == "email-status") {
 		$("#dashboardContentInHTML").html(getEmailVerifyContent("Email Verification", false));
+		initSuppressionListPanel();
   	}else if (pageNo == "extra-session-details") {
     		$("#dashboardContentInHTML").html(renderManageClassContent('Manage Extra Classes', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE));
 		getExtraSessionDetails('extraSessionDetails',0, ''+roleAndModule.moduleId+'');

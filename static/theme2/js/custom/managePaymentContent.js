@@ -1392,7 +1392,9 @@ function showPaymentInitiationLog(userPaymentDetailsId) {
                     html += '<br><b>Txn ID:</b> ' + (log.gatewayPaymentId || '-');
                     html += '<br><b>IP:</b> ' + (log.ipAddress || '-');
                     html += '</td>';
-                    html += '<td><span class="badge badge-' + getLogStatusBadge(log.logStatus) + '">' + (log.logStatus || '-') + '</span></td>';
+                    html += '<td><span class="badge badge-' + getLogStatusBadge(log.logStatus) + '">' + (log.logStatus || '-') + '</span>';
+                    if (log.failureReason) html += '<br><small class="text-danger">' + $('<div>').text(log.failureReason).html() + '</small>';
+                    html += '</td>';
                     html += '</tr>';
                 });
                 html += '</tbody></table></div>';

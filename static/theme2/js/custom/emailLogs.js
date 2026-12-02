@@ -1691,3 +1691,168 @@ function getChangeEmailVerification(status) {
         }
     });
 }
+
+/* ---------- Suppression list panel (email-status page: Dropped / Bounced / Blocked) ---------- */
+
+var EV_SUP = { page: 1, total: 0, pageSize: 25, canRemove: false };
+
+function initSuppressionListPanel() {
+	ensureEmailLogsStyles();
+	if (!document.getElementById('evRemoveModal')) {
+		$('body').append(
+			'<div class="modal fade" id="evRemoveModal" tabindex="-1" role="dialog" aria-labelledby="evRemoveModalLabel" aria-hidden="true">'
+			+ '<div class="modal-dialog modal-dialog-centered" role="document">'
+			+ '<div class="modal-content">'
+			+ '<div class="modal-header">'
+			+ '<h5 class="modal-title" id="evRemoveModalLabel"><i class="fas fa-exclamation-triangle text-danger mr-2"></i>Remove from SendGrid</h5>'
+			+ '<button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>'
+			+ '</div>'
+			+ '<div class="modal-body" id="evRemoveModalBody"></div>'
+			+ '<div class="modal-footer">'
+			+ '<button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>'
+			+ '<button type="button" class="btn btn-danger" id="evRemoveModalConfirm"><i class="fas fa-check mr-1"></i>Yes, Remove</button>'
+			+ '</div>'
+			+ '</div>'
+			+ '</div>'
+			+ '</div>'
+		);
+	}
+	$('#evFilter').on('change', function () {
+		if ($(this).val() === 'custom') {
+			$('#evCustomRange').show();
+		} else {
+			$('#evCustomRange').hide();
+			loadSuppressionList(1);
+		}
+	});
+	loadSuppressionList(1);
+}
+
+function evDateRange() {
+	var filter = $('#evFilter').val();
+	var now = Math.floor(Date.now() / 1000);
+	if (filter === 'today') {
+		var d = new Date(); d.setHours(0, 0, 0, 0);
+		return { startTime: Math.floor(d.getTime() / 1000), endTime: now };
+	}
+	if (filter === 'week')  { return { startTime: now - 7 * 86400,  endTime: now }; }
+	if (filter === 'month') { return { startTime: now - 30 * 86400, endTime: now }; }
+	var from = $('#evFrom').val(), to = $('#evTo').val();
+	if (!from || !to) { showMessageTheme2(0, 'Please select a date range.'); return null; }
+	var s = Math.floor(new Date(from + 'T00:00:00').getTime() / 1000);
+	var e = Math.floor(new Date(to + 'T23:59:59').getTime() / 1000);
+	if (e <= s) { showMessageTheme2(0, 'End date must be after start date.'); return null; }
+	return { startTime: s, endTime: e };
+}
+
+function loadSuppressionList(page) {
+	var range = evDateRange();
+	if (!range) return;
+	page = page || 1;
+	$('#evTableWrapper').html('<p class="el-muted">Loading…</p>');
+	$('#evCountDropped, #evCountBounced, #evCountBlocked').text('…');
+	elPost('suppressions-list', { startTime: range.startTime, endTime: range.endTime, page: page }, function (data) {
+		if (!data) {
+			$('#evTableWrapper').html('<p class="el-muted">Could not load data. Please try again.</p>');
+			$('#evCountDropped, #evCountBounced, #evCountBlocked').text('—');
+			return;
+		}
+		var counts = data.counts || {};
+		$('#evCountDropped').text(counts.dropped != null ? counts.dropped : 0);
+		$('#evCountBounced').text(counts.bounced != null ? counts.bounced : 0);
+		$('#evCountBlocked').text(counts.blocked != null ? counts.blocked : 0);
+		EV_SUP.page = data.page;
+		EV_SUP.total = data.total;
+		EV_SUP.pageSize = data.pageSize;
+		EV_SUP.canRemove = !!data.canRemove;
+		$('#evTableWrapper').html(evSuppressionTable(data));
+	});
+}
+
+function evSuppressionTable(data) {
+	var rows  = data.rows || [];
+	var total = data.total, page = data.page, pageSize = data.pageSize;
+	var totalPages = Math.ceil(total / pageSize);
+	var sectionHead = '<div class="d-flex justify-content-between align-items-center mb-2">'
+		+ '<span class="small font-weight-bold text-uppercase text-muted" style="letter-spacing:.05em">'
+		+ '<i class="fas fa-list mr-1"></i>Affected Addresses</span>'
+		+ '<span class="el-muted small">' + total + ' total</span>'
+		+ '</div>';
+	if (!rows.length) {
+		return sectionHead + '<p class="el-muted"><i class="fas fa-check-circle mr-1 text-success"></i>No suppressed emails found for this period.</p>';
+	}
+	var BADGE_KIND = { DROPPED: 'warn', BOUNCED: 'bad', BLOCKED: 'bad' };
+	var LABEL      = { DROPPED: 'Dropped', BOUNCED: 'Bounced', BLOCKED: 'Blocked' };
+	var html = sectionHead
+		+ '<div class="el-table-wrap" role="region"><table class="el-table">'
+		+ '<thead><tr><th>Email</th><th>Status</th><th>Date</th>'
+		+ (EV_SUP.canRemove ? '<th>Action</th>' : '') + '</tr></thead><tbody>';
+	for (var i = 0; i < rows.length; i++) {
+		var r      = rows[i];
+		var status = r.deliveryStatus || '';
+		var kind   = BADGE_KIND[status] || 'muted';
+		var label  = LABEL[status] || status;
+		var action = '';
+		if (EV_SUP.canRemove) {
+			var inputId = 'evReason' + i;
+			action = '<td data-label="Action">'
+				+ '<div class="form-inline" style="gap:.4rem">'
+				+ '<label class="sr-only" for="' + inputId + '">Why clear it</label>'
+				+ '<input type="text" class="form-control form-control-sm" id="' + inputId + '"'
+				+ ' data-ev-email="' + elEscape(r.email) + '" data-ev-status="' + elEscape(status) + '"'
+				+ ' maxlength="500" placeholder="Reason (e.g. mailbox fixed)">'
+				+ '<button type="button" class="btn btn-sm btn-outline-danger"'
+				+ ' onclick="evRemoveSuppression(this)"'
+				+ ' title="Remove from SendGrid suppression list">'
+				+ '<i class="fas fa-times mr-1"></i>Remove</button>'
+				+ '</div></td>';
+		}
+		html += '<tr>'
+			+ '<td data-label="Email" class="el-addr">' + elEscape(r.email) + '</td>'
+			+ '<td data-label="Status">' + elBadge(label, kind) + '</td>'
+			+ '<td data-label="Date">' + (r.since ? elEscape(r.since) : '—') + '</td>'
+			+ action
+			+ '</tr>';
+	}
+	html += '</tbody></table></div>';
+	html += '<nav class="d-flex justify-content-between align-items-center mt-3" aria-label="Suppression list pages">';
+	html += '<button type="button" class="btn btn-outline-primary btn-sm"'
+		+ (page <= 1 ? ' disabled' : ' onclick="loadSuppressionList(' + (page - 1) + ')"')
+		+ '><i class="fas fa-arrow-left mr-1"></i>Previous</button>';
+	html += '<span class="el-muted small">' + (total ? ((page - 1) * pageSize + 1) + '–' + Math.min(page * pageSize, total) + ' of ' + total : '0 results') + '</span>';
+	html += '<button type="button" class="btn btn-outline-primary btn-sm"'
+		+ (page >= totalPages ? ' disabled' : ' onclick="loadSuppressionList(' + (page + 1) + ')"')
+		+ '>Next <i class="fas fa-arrow-right ml-1"></i></button>';
+	html += '</nav>';
+	return html;
+}
+
+function evRemoveSuppression(btn) {
+	var input  = $(btn).siblings('[data-ev-email]');
+	var email  = input.data('ev-email');
+	var status = input.data('ev-status');
+	var reason = $.trim(input.val());
+	if (reason.length < 5) {
+		showMessageTheme2(0, 'Please say why (for example "Parent fixed their mailbox").');
+		return;
+	}
+	var LIST_LABEL = { BOUNCED: 'bounces', BLOCKED: 'blocks', DROPPED: 'invalid emails' };
+	$('#evRemoveModalBody').html(
+		'<p class="mb-1">Remove <strong>' + elEscape(email) + '</strong> from SendGrid\'s '
+		+ (LIST_LABEL[status] || status.toLowerCase()) + ' list?</p>'
+		+ '<p class="el-muted mb-0 small">SendGrid will attempt delivery to this address again.</p>'
+	);
+	var sendgridList = { BOUNCED: 'BOUNCES', BLOCKED: 'BLOCKS', DROPPED: 'INVALID' }[status] || status;
+	$('#evRemoveModalConfirm').off('click').on('click', function () {
+		var $confirm = $(this).prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i>Removing…');
+		elPost('suppressions/remove', { email: email, list: sendgridList, reason: reason }, function (data) {
+			$('#evRemoveModal').modal('hide');
+			$confirm.prop('disabled', false).html('<i class="fas fa-check mr-1"></i>Yes, Remove');
+			if (data) {
+				showMessageTheme2(1, data.removed ? 'Removed. SendGrid will try this address again.' : 'It was no longer on that list.');
+				loadSuppressionList(EV_SUP.page);
+			}
+		});
+	});
+	$('#evRemoveModal').modal('show');
+}

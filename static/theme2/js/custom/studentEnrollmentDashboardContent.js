@@ -118,6 +118,13 @@ function getStudentEnrollmentDashboardStyles() {
         + '.sed-drawer-body{flex:1;overflow:auto;}'
         + '.sed-drawer-wide{width:1560px;max-width:98vw;z-index:1053;}'
         + '#sedStuOverlay{z-index:1052;}'
+        + '#bkOv1{z-index:1060;} #bkD1{z-index:1061;} #bkOv2{z-index:1062;} #bkD2{z-index:1063;} #bkOv3{z-index:1064;} #bkD3{z-index:1065;}'
+        + '.bk-band{display:flex;align-items:center;gap:12px;border:1px solid #e6e9f0;border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fff;}'
+        + '.bk-band.bk-click{cursor:pointer;} .bk-band.bk-click:hover{border-color:#c9ced8;background:#fafbfd;}'
+        + '.bk-seg{height:8px;border-radius:5px;overflow:hidden;display:flex;margin-top:6px;}'
+        + '.bk-kpi{background:#f4f6fb;border-radius:8px;padding:10px 12px;} .bk-kpi span{display:block;font-size:12px;color:#5b6577;} .bk-kpi b{font-size:20px;font-weight:600;}'
+        + '.bk-rq{color:#185fa5;font-weight:600;cursor:pointer;text-decoration:underline;}'
+        + '.bk-tbl{width:100%;border-collapse:collapse;font-size:12px;} .bk-tbl th{text-align:left;font-weight:600;color:#5b6577;padding:8px 10px;border-bottom:1px solid #e6e9f0;background:#f4f6fb;position:sticky;top:0;} .bk-tbl td{padding:8px 10px;border-bottom:1px solid #eef1f7;vertical-align:top;}'
         + '#sedStuBody{padding:10px 12px;}'
         // the reused payment-report card hard-codes min-width:1600px -> force it to fit our drawer
         + '#sedStuBody .card{min-width:0!important;}'
@@ -420,6 +427,23 @@ function getStudentEnrollmentDashboardContent(title) {
                 + '<a class="sed-drawer-x" id="sedStuClose">&times;</a>'
             + '</div>'
             + '<div class="sed-drawer-body" id="sedStuBody"></div>'
+        + '</div>'
+
+        // ---- Booking slot drill (3 stacked right-side drawers: bands -> peak times -> request detail) ----
+        + '<div id="bkOv1" class="sed-drawer-overlay bk-ov"></div>'
+        + '<div id="bkD1" class="sed-drawer bk-dw" style="width:1200px;">'
+            + '<div class="sed-drawer-hd"><div><div class="sed-drawer-title">Booking slot · by grade band</div><div class="sed-drawer-sub" id="bkD1Sub">&nbsp;</div></div><a class="sed-drawer-x bk-x" data-bk="1">&times;</a></div>'
+            + '<div class="sed-drawer-body" id="bkBands"></div>'
+        + '</div>'
+        + '<div id="bkOv2" class="sed-drawer-overlay bk-ov"></div>'
+        + '<div id="bkD2" class="sed-drawer bk-dw" style="width:1280px;">'
+            + '<div class="sed-drawer-hd"><div><div class="sed-drawer-title" id="bkD2Title">Requested hours</div><div class="sed-drawer-sub">ranked by demand</div></div><a class="sed-drawer-x bk-x" data-bk="2">&times;</a></div>'
+            + '<div class="sed-drawer-body" id="bkPeak"></div>'
+        + '</div>'
+        + '<div id="bkOv3" class="sed-drawer-overlay bk-ov"></div>'
+        + '<div id="bkD3" class="sed-drawer bk-dw" style="width:1180px;">'
+            + '<div class="sed-drawer-hd"><div><div class="sed-drawer-title" id="bkD3Title">Requests</div><div class="sed-drawer-sub">course-wise</div></div><a class="sed-drawer-x bk-x" data-bk="3">&times;</a></div>'
+            + '<div class="sed-drawer-body" id="bkReqs"></div>'
         + '</div>'
         // hidden scaffold: the real payment-report filter form lives here (empty) so the reused
         // getRequestForPaymentReport() finds every selector it reads. Inside the dashboard content,

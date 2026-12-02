@@ -48,7 +48,8 @@ async function renderCounselorDashboard(title, roleAndModule, schoolId, userId, 
 		var schoolPartnerDicountSymbol="";
 	
 		//if(data.length>0){
-			$.each(data.schoolLPDetails.learningProgramDetails, async function(k,learningProgram){
+			// A counselor with no partner referral code gets no schoolLPDetails (statusCode E003): show empty figures.
+			$.each(data && data.schoolLPDetails && data.schoolLPDetails.learningProgramDetails ? data.schoolLPDetails.learningProgramDetails : [], async function(k,learningProgram){
 				//console.log(learningProgram);
 				schoolDicountSymbol=learningProgram.schoolDicountSymbol;
 				partnerDicountSymbol=learningProgram.partnerDicountSymbol;
@@ -327,7 +328,7 @@ function counselorDashboardLPContent(data){
 	var html =
 		'<div class="col-12">'
 			+'<div class="row">';
-			$.each(data.schoolLPDetails.learningProgramDetails, function(k,learningProgram){
+			$.each(data && data.schoolLPDetails && data.schoolLPDetails.learningProgramDetails ? data.schoolLPDetails.learningProgramDetails : [], function(k,learningProgram){
 				//var revenue= parseFloat(learningProgram.revenue_d)+parseFloat(learningProgram.revenue_id);
 				var revenue= parseFloat(learningProgram.revenue_d)+parseFloat(learningProgram.revenue_id);
 				var revenue_pending=parseFloat(learningProgram.revenue_pending_d)+parseFloat(learningProgram.revenue_pending_id);

@@ -288,6 +288,11 @@ function sedRenderReadiness(o) {
     rows.push({ name: 'Re-enroll · next grade', note: 'eligible, no next-grade payment', segs: [
         { n: reEnrollPending, label: 'pending', color: SED_COLORS.brand, metric: 'reEnrollPending' },
         { n: Math.max(0, total - reEnrollPending), label: '', color: '#eef1f7', metric: '' } ] });
+    // Booking slot: class-slot requests -> booked (fulfilled) vs not booked (unfulfilled). Same definition as Demand Analytics.
+    // Whole row opens the grade-band drill (L1); numbers are not individually clickable.
+    rows.push({ name: 'Booking slot', note: 'class slot requests', denom: Number(o.bookingTotal || 0), sb: true, segs: [
+        { n: o.bookingFulfilled, label: 'fulfilled', color: SED_COLORS.good, metric: '' },
+        { n: o.bookingUnfulfilled, label: 'unfulfilled', color: SED_COLORS.crit, metric: '' } ] });
     // Contact: student/parent phone valid vs invalid (bad code like "+ma" / empty)
     rows.push({ name: 'Contact', note: 'student & parent phone', segs: [
         { n: o.contactValid, label: 'valid', color: SED_COLORS.good, metric: 'contactValid' },
@@ -304,13 +309,18 @@ function sedRenderReadiness(o) {
             var seg = row.segs[i];
             parts.push({ w: sedPct(seg.n, rowDenom), color: seg.color });
             if (!seg.label) { continue; }   // spacer segment (bar only, no value text)
-            vtxt.push('<span class="sed-onb-v" data-sed-onb="' + seg.metric + '" data-sed-label="' + row.name + ' · ' + seg.label + '">'
-                + '<b>' + Number(seg.n || 0).toLocaleString() + '</b> ' + seg.label + '</span>');
+            if (row.sb) {   // booking row: plain numbers, whole row is the click target
+                vtxt.push('<span><b>' + Number(seg.n || 0).toLocaleString() + '</b> ' + seg.label + '</span>');
+            } else {
+                vtxt.push('<span class="sed-onb-v" data-sed-onb="' + seg.metric + '" data-sed-label="' + row.name + ' · ' + seg.label + '">'
+                    + '<b>' + Number(seg.n || 0).toLocaleString() + '</b> ' + seg.label + '</span>');
+            }
         }
         var rowName = row.name + (row.note ? ' <span class="sed-rnote">· ' + row.note + (row.denom !== undefined ? ' (' + Number(row.denom || 0).toLocaleString() + ')' : '') + '</span>' : '');
-        html += 
+        var sbAttr = row.sb ? ' data-sb="1" style="cursor:pointer;"' : '';
+        html +=
             '<div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 col-12">'
-                +'<div class="card p-2 mb-2 border">'
+                +'<div class="card p-2 mb-2 border"' + sbAttr + '>'
                     + '<div class="sed-rtop mb-2">'
                         +'<span class="sed-rn">' + rowName + '</span>'
                         + '<span class="sed-rv float-right">' + vtxt.join(' · ') + '</span>'
@@ -381,6 +391,13 @@ function bindStudentEnrollmentDashboardEvents() {
         var metric = $(this).attr('data-sed-onb');
         if (metric) { sedOpenDrawer(metric, $(this).attr('data-sed-label')); }
     });
+    // Booking slot row -> grade-band drill (L1)
+    $(document).off('click', '[data-sb]').on('click', '[data-sb]', function () { bkOpenBands(); });
+    // booking drawer close buttons + overlays (pop one level)
+    $(document).off('click', '.bk-x').on('click', '.bk-x', function () { bkClose(parseInt($(this).attr('data-bk'), 10)); });
+    $(document).off('click', '#bkOv1').on('click', '#bkOv1', function () { bkClose(1); });
+    $(document).off('click', '#bkOv2').on('click', '#bkOv2', function () { bkClose(2); });
+    $(document).off('click', '#bkOv3').on('click', '#bkOv3', function () { bkClose(3); });
     // roll no in the list -> full payment-report student detail (pic1) in a second, wider drawer
     $(document).off('click', '.sed-stu-link').on('click', '.sed-stu-link', function (e) {
         e.stopPropagation();
@@ -1416,4 +1433,94 @@ function sedRenderBatchList(rows) {
             });
         } catch (e) { console.error('sed batch dt', e); }
     }
+}
+
+/* ---------- Booking slot drill (3 stacked right-side drawers) ---------- */
+var BK_STATE = { band: '' };
+function bkEsc(v) { return (v === null || v === undefined) ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function bkShow(n) { $('#bkOv' + n + ',#bkD' + n).addClass('show'); }
+function bkClose(n) { for (var i = n; i <= 3; i++) { $('#bkOv' + i + ',#bkD' + i).removeClass('show'); } }
+function bkBase() { return { schoolId: SCHOOL_ID, userId: USER_ID, grade: parseInt($('#sedFilterGrade').val(), 10) || 0 }; }
+function bkPost(key, body, ok) {
+    $.ajax({
+        type: 'POST', contentType: APPLICATION_JSON_VALUE, url: getURLForHTML('dashboard', key),
+        data: JSON.stringify(body), dataType: 'json', cache: false, timeout: 600000,
+        success: function (d) {
+            if (d && (d.status == 1 || d.status == '1')) { ok(d); return; }
+            if (d && d.status == '3') { redirectLoginPage(); return; }
+            showMessageTheme2(0, (d && d.message) || 'Unable to load.');
+        },
+        error: function () { if (checkonlineOfflineStatus()) { return; } showMessageTheme2(0, 'Unable to load. Please retry.'); }
+    });
+}
+function bkOpenBands() {
+    bkPost('booking-slot-bands', bkBase(), function (d) { bkRenderBands(d.bands || []); bkShow(1); });
+}
+function bkRenderBands(bands) {
+    var h = '';
+    if (!bands.length) { h = '<div style="text-align:center;color:#98a2b3;padding:24px;">No booking requests.</div>'; }
+    for (var i = 0; i < bands.length; i++) {
+        var b = bands[i], tot = Number(b.total || 0), ful = Number(b.fulfilled || 0), unf = Number(b.unfulfilled || 0);
+        var open = tot > 0 ? ' bk-click" data-band="' + bkEsc(b.band) + '"' : '"';
+        var fw = tot > 0 ? Math.round(ful / tot * 100) : 0, uw = tot > 0 ? Math.round(unf / tot * 100) : 0;
+        h += '<div class="bk-band' + open + '>'
+            + '<div style="flex:1;"><div style="font-size:14px;">' + bkEsc(b.band) + ' <span style="color:#98a2b3;font-size:12px;">· ' + tot.toLocaleString() + ' requests</span></div>'
+            + '<div class="bk-seg"><i style="width:' + fw + '%;background:#16a34a;"></i><i style="width:' + uw + '%;background:#dc2626;"></i></div></div>'
+            + '<div style="text-align:right;font-size:13px;min-width:118px;"><b style="color:#16a34a;">' + ful.toLocaleString() + '</b> fulfilled<br><b style="color:#dc2626;">' + unf.toLocaleString() + '</b> unfulfilled</div>'
+            + (tot > 0 ? '<i class="fa fa-chevron-right" style="color:#c9ced8;margin-left:4px;"></i>' : '')
+            + '</div>';
+    }
+    $('#bkBands').html(h);
+    $('#bkD1Sub').text('tap a band to see peak times');
+    $(document).off('click', '.bk-band.bk-click').on('click', '.bk-band.bk-click', function () { bkOpenPeak($(this).attr('data-band')); });
+}
+function bkOpenPeak(band) {
+    BK_STATE.band = band;
+    var body = bkBase(); body.band = band;
+    bkPost('booking-slot-peak', body, function (d) { $('#bkD2Title').text(band + ' · requested hours'); bkRenderPeak(d); bkShow(2); });
+}
+function bkRenderPeak(d) {
+    var k = d.kpis || {}, peak = d.peak || [];
+    var h = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;">'
+        + '<div class="bk-kpi"><span>Requests</span><b>' + Number(k.requests || 0).toLocaleString() + '</b></div>'
+        + '<div class="bk-kpi"><span>Fulfilled</span><b style="color:#16a34a;">' + Number(k.fulfilled || 0).toLocaleString() + '</b></div>'
+        + '<div class="bk-kpi"><span>Unfulfilled</span><b style="color:#dc2626;">' + Number(k.unfulfilled || 0).toLocaleString() + '</b></div></div>';
+    if (!peak.length) { h += '<div style="text-align:center;color:#98a2b3;padding:20px;">No requests.</div>'; $('#bkPeak').html(h); return; }
+    h += '<div style="overflow-x:auto;"><table class="bk-tbl"><thead><tr><th>Sr. No</th><th>Time (student local)</th><th style="text-align:right;">East (+)</th><th style="text-align:right;">West (−)</th><th style="text-align:right;">Total</th><th style="text-align:right;">Booked</th></tr></thead><tbody>';
+    for (var i = 0; i < peak.length; i++) {
+        var p = peak[i], east = Number(p.east || 0), west = Number(p.west || 0);
+        var eastCell = east > 0 ? '<span class="bk-rq" data-hr="' + p.hour + '" data-side="east" data-tm="' + bkEsc(p.time) + ' · East (+)">' + east + '</span>' : '<span style="color:#98a2b3;">0</span>';
+        var westCell = west > 0 ? '<span class="bk-rq" data-hr="' + p.hour + '" data-side="west" data-tm="' + bkEsc(p.time) + ' · West (−)">' + west + '</span>' : '<span style="color:#98a2b3;">0</span>';
+        h += '<tr><td>' + (i + 1) + '</td><td><b>' + bkEsc(p.time) + '</b></td>'
+            + '<td style="text-align:right;">' + eastCell + '</td>'
+            + '<td style="text-align:right;">' + westCell + '</td>'
+            + '<td style="text-align:right;font-weight:600;">' + Number(p.requests || 0) + '</td>'
+            + '<td style="text-align:right;">' + Number(p.booked || 0) + '</td></tr>';
+    }
+    h += '</tbody></table></div>';
+    $('#bkPeak').html(h);
+    $(document).off('click', '.bk-rq').on('click', '.bk-rq', function () {
+        bkOpenReqs($(this).attr('data-hr'), $(this).attr('data-side'), $(this).attr('data-tm'));
+    });
+}
+function bkOpenReqs(hr, side, tm) {
+    var body = bkBase();
+    body.band = BK_STATE.band; body.hour = parseInt(hr, 10); body.side = side || '';
+    bkPost('booking-slot-requests', body, function (d) { $('#bkD3Title').text(tm || 'Requests'); bkRenderReqs(d.requests || []); bkShow(3); });
+}
+function bkRenderReqs(rows) {
+    var h = '<div style="overflow-x:auto;"><table class="bk-tbl"><thead><tr><th>Sr. No</th><th>Student</th><th>Program · grade</th><th>Subject</th><th>Teacher</th><th>Requested</th><th>Booked</th><th>Timezone · country</th><th>Status</th></tr></thead><tbody>';
+    if (!rows.length) { h += '<tr><td colspan="9" style="text-align:center;color:#98a2b3;padding:20px;">No requests.</td></tr>'; }
+    for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        h += '<tr><td>' + (r.sr || (i + 1)) + '</td>'
+            + '<td>' + bkEsc(r.name) + (r.rollNo ? '<br><span style="color:#98a2b3;font-size:11px;">' + bkEsc(r.rollNo) + '</span>' : '') + '</td>'
+            + '<td style="color:#5b6577;">' + bkEsc(r.program) + (r.grade ? ' · ' + bkEsc(r.grade) : '') + '</td>'
+            + '<td>' + (r.course ? bkEsc(r.course) : '<span style="color:#98a2b3;">—</span>') + '</td>'
+            + '<td>' + bkEsc(r.teacher) + '</td><td>' + bkEsc(r.requested) + '</td><td>' + bkEsc(r.booked) + '</td>'
+            + '<td><span style="font-weight:600;">' + bkEsc(r.tzLabel) + '</span> ' + bkEsc(r.country) + '</td>'
+            + '<td><span style="color:' + (r.status == 'Fulfilled' ? '#16a34a' : '#dc2626') + ';">' + bkEsc(r.status) + '</span></td></tr>';
+    }
+    h += '</tbody></table></div>';
+    $('#bkReqs').html(h);
 }
