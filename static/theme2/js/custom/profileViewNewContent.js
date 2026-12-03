@@ -7,6 +7,22 @@ var PROFILE_PROGRESS_REPORT_CURRENT_DAYS = null;
 var PROFILE_PROGRESS_REPORT_PENDING_DAYS = null;
 var SHOW_RESERVE_SEAT_SECTION = true;
 var SHOW_STUDENT_REGISTRATION_SECTION = false;
+
+/* Student tags (studentTags.js): the activity table of section 5 and sections 6 and 7, for admins and the
+   student's assigned teachers. The server says who sees them (profile-view-content-new: studentTagsVisible). */
+function studentTagsVisible() {
+    return !!(PROFILE_RESPONSE_DATA && PROFILE_RESPONSE_DATA.studentTagsVisible && typeof studentTagSectionsShell === "function");
+}
+
+function studentTagsEditable() {
+    return !!(PROFILE_RESPONSE_DATA && PROFILE_RESPONSE_DATA.studentTagsEditable);
+}
+
+/** Sections 6 and 7 push every later section down by two. */
+function profileTagOffset() {
+    return studentTagsVisible() ? 2 : 0;
+}
+
 async function renderStudentProfilePage(extraParam) {
     COMMUNICATION_APPEND_ROW = "";
     if ($("#profileFielddModal").length > 0) {
@@ -72,6 +88,9 @@ async function renderStudentProfilePage(extraParam) {
                 [PROFILE_RESPONSE_DATA.firstName, PROFILE_RESPONSE_DATA.lastName].filter(Boolean).join(" "));
         }
         checkJoinedSports(data[4]);
+        if (studentTagsVisible() && typeof loadStudentTags === "function") {
+            loadStudentTags(PROFILE_RESPONSE_DATA.userId, PROFILE_RESPONSE_DATA.moduleId, studentTagsEditable());
+        }
         profileViewPageLoadEvent(data);
         initProfileContactVerificationForProfilePage();
         if (typeof mountContactCheckSummary === "function") {
@@ -189,6 +208,9 @@ function getStudentProfilePageContent(data) {
     html += academicInformation(data[2]);
     html += classesPreferredTimingInformation(data[3].prefTimeList, data[3].customFields)
     html += sportAndExtraCurricularInformation(data[4]);
+    if (studentTagsVisible()) {
+        html += studentTagSectionsShell();
+    }
     if (USER_ROLE != "PARENT" && USER_ROLE != "STUDENT" && SHOW_RESERVE_SEAT_SECTION) {
         html += reserveAnEnrollmentSeatAdvCourseInformation(data[5], PROFILE_RESPONSE_DATA.standardStatus, PROFILE_RESPONSE_DATA.enrollmentDetails)
     }
@@ -224,7 +246,7 @@ function getStudentProfilePageContent(data) {
 }
 
 function profileAppInstallPromptStepIndex() {
-    var emailIndex = (USER_ROLE != "STUDENT" && SHOW_RESERVE_SEAT_SECTION) ? 8 : 7;
+    var emailIndex = ((USER_ROLE != "STUDENT" && SHOW_RESERVE_SEAT_SECTION) ? 8 : 7) + profileTagOffset();
     var registrationIndex = parseInt(emailIndex, 10) + 1;
     if (SHOW_STUDENT_REGISTRATION_SECTION) {
         return (registrationIndex + 1).toString();
@@ -234,7 +256,7 @@ function profileAppInstallPromptStepIndex() {
 
 function profileQuietHoursStepIndex() {
     if (USER_ROLE == "STUDENT") {
-        var n = 6;
+        var n = 6 + profileTagOffset();
         if (SHOW_STUDENT_REGISTRATION_SECTION) {
             n++;
         }
@@ -243,7 +265,7 @@ function profileQuietHoursStepIndex() {
         }
         return String(n + 1);
     }
-    var emailIndex = (USER_ROLE != "STUDENT" && SHOW_RESERVE_SEAT_SECTION) ? 8 : 7;
+    var emailIndex = ((USER_ROLE != "STUDENT" && SHOW_RESERVE_SEAT_SECTION) ? 8 : 7) + profileTagOffset();
     var registrationIndex = parseInt(emailIndex, 10) + 1;
     var base = SHOW_STUDENT_REGISTRATION_SECTION ? parseInt(registrationIndex, 10) : parseInt(emailIndex, 10);
     if (PROFILE_RESPONSE_DATA && PROFILE_RESPONSE_DATA.showAppInstallPromptAdminToggle) {
@@ -274,8 +296,8 @@ function appInstallPromptProfileSectionShell() {
 }
 
 function profileSectionTabs() {
-    var commIndex = (USER_ROLE != "STUDENT" && SHOW_RESERVE_SEAT_SECTION) ? "7" : "6";
-    var emailIndex = (USER_ROLE != "STUDENT" && SHOW_RESERVE_SEAT_SECTION) ? "8" : "7";
+    var commIndex = String(((USER_ROLE != "STUDENT" && SHOW_RESERVE_SEAT_SECTION) ? 7 : 6) + profileTagOffset());
+    var emailIndex = String(((USER_ROLE != "STUDENT" && SHOW_RESERVE_SEAT_SECTION) ? 8 : 7) + profileTagOffset());
     var registrationIndex = (parseInt(emailIndex, 10) + 1).toString();
     var appInstallIndex = profileAppInstallPromptStepIndex();
     var showAppInstallNav = PROFILE_RESPONSE_DATA && PROFILE_RESPONSE_DATA.showAppInstallPromptAdminToggle;
@@ -341,22 +363,14 @@ function profileSectionTabs() {
             </li>
             <li class="bg-white border border-top-left-rounded">
                 <a href="#sport_and_Extra_curriculars_information" class="d-flex align-items-center py-1 px-3 text-decoration-none bg-light-hover profile-selection-list-anchor">
-                    <div class="text-dark font-weight-bold flex-grow-1">5. Sport & Extra Curriculars</div>
-                    <div class="widget-content-wrapper flex-fill circle-percentage text-right">
-                        <div class="widget-content-left">
-                            <div class="progress-circle-wrapper">
-                                <div class="circle-progress circle-progress-primary sport-curriculars-bar d-inline-block">
-                                    <small class="font-size-md text-dark"></small>
-                                </div>
-                            </div>
-                        </div>
-                    </div>    
+                    <div class="text-dark font-weight-bold flex-grow-1 py-2">5. Sport & Extra Curriculars</div>
                 </a>
             </li>
+            ${studentTagsVisible() ? studentTagsSidebarItems() : ``}
             ${(USER_ROLE != "STUDENT" && SHOW_RESERVE_SEAT_SECTION) ?
             `<li class="bg-white border border-top-left-rounded">
                     <a href="#reserve_An_Enrollment_Seat_Adv_Course_information" class="d-flex align-items-center py-1 px-3 text-decoration-none bg-light-hover profile-selection-list-anchor">
-                        <div class="text-dark font-weight-bold flex-grow-1">${USER_ROLE != "STUDENT" ? '6' : ''}. Reserve an Enrollment Seat & Advance Course Fee</div>
+                        <div class="text-dark font-weight-bold flex-grow-1">${USER_ROLE != "STUDENT" ? String(6 + profileTagOffset()) : ''}. Reserve an Enrollment Seat & Advance Course Fee</div>
                         <div class="widget-content-wrapper flex-fill circle-percentage text-right">
                             <div class="widget-content-left">
                                 <div class="progress-circle-wrapper">
@@ -3295,99 +3309,24 @@ function sportAndExtraCurricularInformation(data) {
     return html;
 }
 
+/**
+ * The Yes/No toggle, now stored (STUDENT_TAG_PROFILE.PARTICIPATES_ACTIVITIES). Staff who may edit the student's tags
+ * change it together with the activity table below it (studentTags.js); everyone else sees it read-only.
+ */
 function participateSportActivitiesElement(data, studentStandardId, formID) {
+    var staff = studentTagsVisible();
     var html =
         `<div class="form-group mb-2 p-0">
-        <div class="font-weight-semi-bold text-dark">"Please click 'Yes' if you participate in any sport or extracurricular activities."</div>
+        <div class="font-weight-semi-bold text-dark">${staff ? "Please click 'Yes' if the student participates in any sport or extracurricular activities." : "\"Please click 'Yes' if you participate in any sport or extracurricular activities.\""}</div>
         <div class="full">
             <label class="switch">
-                <input class="switch-input participateActivities" id="participateActivities" name="participateActivities" type="checkbox" value="N" onclick="confirmParticipateExtraCurricularActivity(this);" data-size="mini">
+                <input class="switch-input participateActivities" id="participateActivities" name="participateActivities" type="checkbox" value="N" ${data && data.participatesActivities == "Y" ? "checked" : ""} ${staff && studentTagsEditable() ? 'onclick="studentTagsToggleParticipation(this);"' : "disabled"} data-size="mini">
                 <span class="switch-label" data-on="Yes" data-off="No"></span> 
                 <span class="switch-handle"></span>
             </label>    
         </div>
     </div>
-    <div class="form-group" id="eventTableListWrapper" style="display:none">
-        <div class="w-100">
-            <table class="table table-bordered table-striped border-radius-table font-12 responsive nowrap bar_count" id="extraCurriculars">
-                <thead class="bg-primary text-white">
-                    <tr>
-                        <th>Sr. No.</th>
-                        <th>Title Sport & Event</th>
-                        <th>Start Date</th>
-                        <th>End Date</th>
-                        <th>Address</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${getJoinedSportsAndECList(data)}
-                </tbody>
-            </table>
-        </div>
-    </div>
-    <div class="form-group" id="participateEventFormWrapper" style="display:none">
-        <div class="form-row">
-            <div class="col-xl-4 col-lg-6 col-md-6 col-sm-6 col-12">
-                <div class="custom-field-scope">
-                    <div class="custom-field mb-2 mt-3 p-0">
-                        <input type="text" class="form-control form-control-sm form-control form-control-sm-sm" name="eventTitle" id="eventTitle" placeholder=" " autocomplete="off">
-                        <label for="eventTitle">Sport & Event Tilte</label>
-                    </div>
-                </div>
-            </div>
-            <div class="col-xl-4 col-lg-6 col-md-6 col-sm-6 col-12">
-                <div class="custom-field-scope">
-                    <div class="custom-field mb-2 mt-3 p-0">
-                        <input type="text" class="form-control form-control-sm form-control form-control-sm-sm" name="eventStartDate" id="eventStartDate" placeholder=" " autocomplete="off">
-                        <label for="eventStartDate">Start Date</label>
-                    </div>
-                </div>
-            </div>
-            <div class="col-xl-4 col-lg-6 col-md-6 col-sm-6 col-12">
-                <div class="custom-field-scope">
-                    <div class="custom-field mb-2 mt-3 p-0">
-                        <input type="text" class="form-control form-control-sm form-control form-control-sm-sm" name="eventEndDate" id="eventEndDate" placeholder=" " autocomplete="off">
-                        <label for="eventEndDate">End Date</label>
-                    </div>
-                </div>
-            </div>
-            <div class="col-xl-9 col-lg-8 col-md-8 col-sm-12 col-12">
-                <div class="custom-field-scope">
-                    <div class="custom-field mb-2 mt-3 p-0">
-                        <input type="text" class="form-control form-control-sm form-control form-control-sm-sm" name="eventAddress" id="eventAddress" placeholder=" " autocomplete="off">
-                        <label for="eventAddress">Address</label>
-                    </div>
-                </div>
-            </div>
-            <div class="col-xl-3 col-lg-4 col-md-4 col-sm-12 col-12 text-sm-left text-right">
-                <label class="font-weight-semi-bold text-dark full">&nbsp;</label>
-                <a href="javascript:void(0)" class="btn btn-success btn-sm" id="addParticipateExtraCurricularActivityBtn" onclick="addParticipateExtraCurricularActivity(\'${formID}\', \'${studentStandardId}\')">Add & Save</a>
-            </div>
-        </div>    
-    </div>`;
-    return html;
-}
-
-function getJoinedSportsAndECList(data) {
-    var html = ``;
-    if (data.joinedSportsAndECList.length > 0) {
-        $.each(data.joinedSportsAndECList, function (i, v) {
-            html +=
-            `<tr id="event_tr_${i + 1}" data-row-id="${v.id}">
-                <td>${i + 1}</td>
-                <td>${v.title}</td>
-                <td>${v.startDate}</td>
-                <td>${v.endDate}</td>
-                <td>${v.address}</td>
-                <td>
-                    <a href="javascript:void(0)" class="btn btn-danger btn-sm" onclick="removeEvent(\'event_tr_${i + 1}\', 'extracurricular', 'extracurricular')">
-                        <i class="fa fa-trash"></i>
-                    </a>
-                </td>
-            </tr>`
-        })
-    }
+    ${staff ? `<div id="studentTagActivityMount" class="mb-2"><div class="text-muted font-12">Loading activities…</div></div>` : ``}`;
     return html;
 }
 
@@ -3428,7 +3367,7 @@ function reserveAnEnrollmentSeatAdvCourseInformation(data, standardStatus, enrol
                             <span class="bg-light-primary border border-primary text-primary d-inline-flex justify-content-center align-items-center mr-1 rounded" style="width:20px;height:20px">
                                 <i class="fa fa-file font-12"></i>    
                             </span>
-                            <span>${USER_ROLE != "STUDENT" ? '6' : ''}. Reserve an Enrollment Seat & Advance Course Fee</span>
+                            <span>${USER_ROLE != "STUDENT" ? String(6 + profileTagOffset()) : ''}. Reserve an Enrollment Seat & Advance Course Fee</span>
                         </h5>
                     </div>`;
                     if (standardStatus == "1") {
@@ -3597,7 +3536,7 @@ function communicationLogInformation(data) {
                             <span class="bg-light-primary border border-primary text-primary d-inline-flex justify-content-center align-items-center mr-1 rounded" style="width:20px;height:20px">
                                 <i class="fa fa-comments font-12"></i>    
                             </span>
-                            <span>${USER_ROLE == "STUDENT" ? '6' : (SHOW_RESERVE_SEAT_SECTION ? '7' : '6')}. Communication Log</span>
+                            <span>${USER_ROLE == "STUDENT" ? '6' : String((SHOW_RESERVE_SEAT_SECTION ? 7 : 6) + profileTagOffset())}. Communication Log</span>
                         </h5>
                     </div>
                     ${getAddCommunicationLogForm()}
@@ -3749,7 +3688,7 @@ function studentEmailInformation(data) {
                                 <i class="fa fa-envelope font-12"></i>
                             </span>
                             <div>
-                            <span>${USER_ROLE == "STUDENT" ? '6' : (SHOW_RESERVE_SEAT_SECTION ? '8' : '7')}. Student School Email Account</span><span>${azureUserStatus == "Y" ? '<i class="fa fa-check-circle text-success ml-1" title="Created"></i>' : ''}</span>
+                            <span>${USER_ROLE == "STUDENT" ? '6' : String((SHOW_RESERVE_SEAT_SECTION ? 8 : 7) + profileTagOffset())}. Student School Email Account</span><span>${azureUserStatus == "Y" ? '<i class="fa fa-check-circle text-success ml-1" title="Created"></i>' : ''}</span>
                             </div>
                         </h5>
                         <div class="d-flex align-items-center ml-auto">
@@ -3797,8 +3736,8 @@ function studentZoomRegistrationControl(data) {
         return "";
     }
 
-    var commIndex = (USER_ROLE != "STUDENT" && SHOW_RESERVE_SEAT_SECTION) ? "7" : "6";
-    var emailIndex = (USER_ROLE != "STUDENT" && SHOW_RESERVE_SEAT_SECTION) ? "8" : "7";
+    var commIndex = String(((USER_ROLE != "STUDENT" && SHOW_RESERVE_SEAT_SECTION) ? 7 : 6) + profileTagOffset());
+    var emailIndex = String(((USER_ROLE != "STUDENT" && SHOW_RESERVE_SEAT_SECTION) ? 8 : 7) + profileTagOffset());
     var registrationIndex = (parseInt(emailIndex, 10) + 1).toString();
 
     var enableRegistration = data && data.enableRegistration ? data.enableRegistration : "N";

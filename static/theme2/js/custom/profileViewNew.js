@@ -1599,107 +1599,8 @@ async function inactiveSocialMedia(id, type, elementId) {
     calculateSectionPercentage();
 }
 
-function confirmParticipateExtraCurricularActivity(src) {
-    if ($(src).prop("checked")) {
-        $("#participateEventFormWrapper").show();
-    } else {
-        $("#participateEventFormWrapper").hide();
-    }
-}
-
-function getAddParticipateExtraCurricularActivity(formId, studentStandardId) {
-    var requestData = {};
-    requestData['title'] = $("#" + formId + " #eventTitle").val();
-    requestData['startDate'] = $("#" + formId + " #eventStartDate").val();
-    requestData['endDate'] = $("#" + formId + " #eventEndDate").val();
-    requestData['address'] = $("#" + formId + " #eventAddress").val();
-    requestData['sesssionUserId'] = USER_ID;
-    requestData['studentStandardId'] = studentStandardId;
-    return requestData;
-}
-
-async function addParticipateExtraCurricularActivity(formId, studentStandardId) {
-    if ($("#" + formId + " #eventTitle").val() == null || $("#" + formId + " #eventTitle").val() == undefined || $("#" + formId + " #eventTitle").val() == '') {
-        showMessageTheme2(0, "Sport & event tilte is required");
-        return false;
-    }
-    if ($("#" + formId + " #eventStartDate").val() == null || $("#" + formId + " #eventStartDate").val() == undefined || $("#" + formId + " #eventStartDate").val() == '') {
-        showMessageTheme2(0, "Sport & event start date is required");
-        return false;
-    }
-    if ($("#" + formId + " #eventEndDate").val() == null || $("#" + formId + " #eventEndDate").val() == undefined || $("#" + formId + " #eventEndDate").val() == '') {
-        showMessageTheme2(0, "Sport & event end date is required");
-        return false;
-    }
-    if ($("#" + formId + " #eventAddress").val() == null || $("#" + formId + " #eventAddress").val() == undefined || $("#" + formId + " #eventAddress").val() == '') {
-        showMessageTheme2(0, "Sport & event address is required");
-        return false;
-    }
-    var eventTitle = $("#" + formId + " #eventTitle").val();
-    var eventStartDate = $("#" + formId + " #eventStartDate").val();
-    var eventEndDate = $("#" + formId + " #eventEndDate").val();
-    var eventAddress = $("#" + formId + " #eventAddress").val();
-    var S_No = parseInt($("#" + formId + " #eventTableListWrapper table tbody tr").length) + 1;
-    var data = await getDashboardDataBasedUrlAndPayload(true, true, 'save-joined-sports-ec-club', getAddParticipateExtraCurricularActivity(formId, studentStandardId));
-    $("#eventTableListWrapper table tbody").append(
-        `<tr id="event_tr_${S_No}" data-row-id="${data.joinedECId}">
-            <td>${S_No}</td>
-            <td>${eventTitle}</td>
-            <td>${eventStartDate}</td>
-            <td>${eventEndDate}</td>
-            <td>${eventAddress}</td>
-            <td>
-                <a href="javascript:void(0)" class="btn btn-danger btn-sm" onclick="removeEvent(\'event_tr_${S_No}\')">
-                    <i class="fa fa-trash"></i>
-                </a>
-            </td>
-        </tr>`
-    );
-    if ($("#eventTableListWrapper table tbody tr").length > 0) {
-        $("#" + formId + " #eventTableListWrapper").show();
-        $("#" + formId + " #eventTitle").val('');
-        $("#" + formId + " #eventStartDate").val('');
-        $("#" + formId + " #eventEndDate").val('');
-        $("#" + formId + " #eventAddress").val('');
-    }
-    if(USER_ROLE == "STUDENT"){
-        // ✅ missingFields update
-        missingFields = cleanMissingFields(missingFields, ['extracurricularActivities']);
-        setProfileMissingFields(missingFields);
-        extractFields(missingFields);
-        MISSING_PARENT_NAME_SECTION_FLAG = getProfileParentNameSaveFlag();
-        // ✅ PROFILE_NOW_DATA update
-        PROFILE_NOW_DATA = getNowProfileFieldsData();
-        if(Object.keys(PROFILE_NOW_DATA).length>0){
-            PROFILE_NOW_DATA = cleanProfileStructure(PROFILE_NOW_DATA, ['extracurricularActivities']);
-        }
-        setNowProfileFieldsData(PROFILE_NOW_DATA);
-        // ✅ agar schedule data bhi sync karna hai
-        PROFILE_SCHEDULE_DATA = getScheduleProfileData();
-        if(Object.keys(PROFILE_SCHEDULE_DATA).length>0){
-            PROFILE_SCHEDULE_DATA = cleanProfileStructure(PROFILE_SCHEDULE_DATA, ['extracurricularActivities']);
-        }
-        setScheduleProfileData(PROFILE_SCHEDULE_DATA);
-        refreshProfileMissingModalStateAfterBulkSave(missingFields);
-    }
-    calculateSectionPercentage()
-}
-
-async function removeEvent(rowId) {
-    var requestData = {};
-    requestData['joinedExtraCurricularId'] = $("#" + rowId).attr("data-row-id");
-    requestData['sesssionUserId'] = USER_ID;
-    $("#eventTableListWrapper table tbody #" + rowId).remove();
-    await getDashboardDataBasedUrlAndPayload(true, true, 'inactivate-joined-extra-curricular', requestData);
-    if ($("#eventTableListWrapper table tbody tr").length < 1) {
-        $("#eventTableListWrapper, #participateEventFormWrapper").hide();
-        $("#participateActivities").prop("checked", false)
-    }
-    $("#extraCurriculars tbody tr").each(function (i) {
-        $(this).find("td").first().text(i + 1);
-    });
-    calculateSectionPercentage()
-}
+// The old free-text event table of section 5 (save-joined-sports-ec-club) was replaced by the student tag
+// activity table (studentTags.js, student-tags/save-sport); its rows were copied by 64_4_0_STUDENT_PROFILE_TAGS.sql.
 
 function circleBar(elementID, barSize, per, colorCode, thickness, customPlacement) {
     colorCode = getColorCodeAccordingToPercentage(per, 0.55, 0.95);
@@ -2529,8 +2430,8 @@ function calculateSectionPercentage(PI_callFrom, GI_callFrom, AI_callFrom, LC_Ca
     PERCENT = liveClassesPreferredTimingFieldFilledCount();
     circleBar('live-classes-bar', '40', PERCENT, '#007fff', '4', false);
 
-    PERCENT = sportAndExtraCurricularsInformationFieldFilledCount();
-    circleBar('sport-curriculars-bar', '40', PERCENT, '#007fff', '4', false);
+    // Sections 5, 6 and 7 show no circle; section 5 still counts in the overall %, 6 and 7 do not.
+    sportAndExtraCurricularsInformationFieldFilledCount();
     PERCENT = calculatePercentage(OVER_ALL_COUNT, OVER_ALL_TOTAL);
     circleBar('profile-progress-bar', '77', PERCENT, '#fff', '5', true);
 }
@@ -2745,24 +2646,28 @@ function liveClassesPreferredTimingFieldFilledCount() {
     return calculatePercentage(COUNT, TOTAL_COUNT);
 }
 
+/**
+ * Section 5. The overall profile % keeps its old rule (toggle Yes and at least one activity). The section's own
+ * circle shows the student tag completion (every activity verified) to staff who see the activity table.
+ */
 function sportAndExtraCurricularsInformationFieldFilledCount() {
     COUNT = 0;
-    TOTAL_COUNT = 0;
-    // $("#sport_and_Extra_curriculars_information input[type='checkbox'].group-append-hide-input").each(function(){ 
-    //     if($(this).prop("checked")){
-    //         COUNT++;
-    //         return false;
-    //     } 
-    // });
-    if ($("#participateActivities").prop("checked") && $("#sport_and_Extra_curriculars_information #extraCurriculars tbody tr").length > 0) {
+    TOTAL_COUNT = parseInt($("#sport_and_Extra_curriculars_information").attr("data-section-count")) || 1;
+    var counts = (typeof studentTagSportCountsForOverall === "function") ? studentTagSportCountsForOverall() : null;
+    if (counts === null) {
+        var section5 = (typeof PROFILE_RESPONSE_UPDATED_DATA !== "undefined" && PROFILE_RESPONSE_UPDATED_DATA) ? PROFILE_RESPONSE_UPDATED_DATA[4] : null;
+        counts = !!(section5 && (section5.countsForOverall === true || section5.countsForOverall === "true"));
+    }
+    if (counts) {
         COUNT++;
     }
-    TOTAL_COUNT = parseInt($("#sport_and_Extra_curriculars_information").attr("data-section-count"));
-    // if($("#participateActivities").prop("checked") && $("#sport_and_Extra_curriculars_information #extraCurriculars tbody tr")>0){TOTAL_COUNT++}
     OVER_ALL_COUNT = OVER_ALL_COUNT + COUNT;
     OVER_ALL_TOTAL = OVER_ALL_TOTAL + TOTAL_COUNT;
-    if (COUNT > TOTAL_COUNT) {
-        COUNT = TOTAL_COUNT;
+    if (typeof studentTagSectionPercent === "function") {
+        var tagPercent = studentTagSectionPercent('sport');
+        if (tagPercent !== null) {
+            return tagPercent;
+        }
     }
     return calculatePercentage(COUNT, TOTAL_COUNT);
 }
@@ -6756,15 +6661,13 @@ function hidePermissionAndApprovalModal(eleID, callFrom) {
 }
 
 
+/** Section 5's stored Yes/No toggle (the activity table itself is drawn by studentTags.js for staff). */
 function checkJoinedSports(data) {
-    if (data.joinedSportsAndECList.length > 0) {
-        $("#eventTableListWrapper, #participateEventFormWrapper").show();
-        $("#participateActivities").prop("checked", true);
+    if (typeof STUDENT_TAGS_STATE !== "undefined" && STUDENT_TAGS_STATE && STUDENT_TAG_SPORT_DRAFT) {
+        $("#participateActivities").prop("checked", STUDENT_TAG_SPORT_DRAFT.participates === "Y");
+        return;
     }
-    else {
-        $("#eventTableListWrapper, #participateEventFormWrapper").hide();
-        $("#participateActivities").prop("checked", false);
-    }
+    $("#participateActivities").prop("checked", !!(data && data.participatesActivities == "Y"));
 }
 
 

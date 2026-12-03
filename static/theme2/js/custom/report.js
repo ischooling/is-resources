@@ -559,6 +559,19 @@ function getUserLogHistory(hitoryType, userId, reporttype, callfrom){
 	var a=1;
 	if(userLogsList.length>0){
 		for(md=0;md<userLogsList.length;md++){
+			if(hitoryType=='profile-student-tags_history'){
+				// Student tag values are typed by staff (remarks, "Other" text): show them as text, never as HTML.
+				var escLog = function(v){ return $('<div>').text(v == null ? '' : String(v)).html(); };
+				htmlTbl+='<tr>';
+				htmlTbl+='<td class="text-center">&nbsp;&nbsp;'+(a++)+'</td>';
+				htmlTbl+='<td class="text-left">'+escLog(userLogsList[md]['columnName'])+'</td>';
+				htmlTbl+='<td class="text-left">'+escLog(userLogsList[md]['prevValue'])+'</td>';
+				htmlTbl+='<td class="text-left">'+escLog(userLogsList[md]['changeValue'])+'</td>';
+				htmlTbl+='<td class="text-left">'+escLog(userLogsList[md]['changeBy'])+'</td>';
+				htmlTbl+='<td class="text-left">'+escLog(userLogsList[md]['changeDate'])+'</td>';
+				htmlTbl+='</tr>';
+				continue;
+			}
 			htmlTbl+='<tr>';
 			htmlTbl+='<td class="text-center">&nbsp;&nbsp;'+(a++)+'</td>';
 			htmlTbl+='<td class="text-left">'+userLogsList[md]['columnName']+'</td>';

@@ -108,7 +108,7 @@ function muLoadPlatformCounts(searchRequest) {
 // Clears the card selection alongside the existing filter-form reset.
 function muResetStudentFilterAndCards(formId) {
 	advanceStudentSearchReset(formId);
-	$("#" + formId + " #emailStatusFilter, #" + formId + " #parentEmailStatusFilter").val("").trigger("change");
+	$("#" + formId + " #emailStatusFilter, #" + formId + " #parentEmailStatusFilter, #" + formId + " #studentTagFilter").val("").trigger("change");
 	$('#muPlatformCards .mu-platform-card').removeClass('active');
 	if (typeof refreshCustomFieldState === "function") {
 		refreshCustomFieldState($("#" + formId));
@@ -263,6 +263,7 @@ function muAddStudentParentFilters(formId, studentDetailDTO) {
 	studentDetailDTO["parentCityId"] = muPositiveIdOrNull($(form + "#parentCityId").val());
 	studentDetailDTO["parentAccountCreated"] = $(form + "#parentAccountCreated").val() || "";
 	studentDetailDTO["emailStatus"] = $(form + "#emailStatusFilter").val() || "";
+	studentDetailDTO["studentTag"] = $(form + "#studentTagFilter").val() || "";
 	studentDetailDTO["parentEmailStatus"] = $(form + "#parentEmailStatusFilter").val() || "";
 	studentDetailDTO["isPrimaryParent"] = $(form + "#isPrimaryParent").val() || "";
 	// Multi-select → comma list; backend matches a parent with ANY of the selected modes.
@@ -274,12 +275,50 @@ function muStudentFilterReset(formId) {
 	advanceStudentSearchReset(formId);
 	var form = "#" + formId + " ";
 	$(form + "#globalSearch, " + form + "#parentNameFilter, " + form + "#parentEmailId, " + form + "#parentMobileNo").val("");
-	$("#" + formId + " #emailStatusFilter, #" + formId + " #parentEmailStatusFilter").val("").trigger("change");
+	$("#" + formId + " #emailStatusFilter, #" + formId + " #parentEmailStatusFilter, #" + formId + " #studentTagFilter").val("").trigger("change");
 	$(form + "#parentCountryId, " + form + "#parentAccountCreated, " + form + "#isPrimaryParent, " +
 		form + "#parentRelation").val("").trigger("change");
 	$(form + "#parentPreferredComm").val([]).trigger("change");
 	$(form + "#parentStateId").html('<option value="">Select State</option>').val("").trigger("change");
 	$(form + "#parentCityId").html('<option value="">Select City</option>').val("").trigger("change");
+}
+
+// Student Tag filter (BRD "Student Tags on the Profile"): the values match StudentTagFilter on the server.
+function studentTagFilterOptionsHtml(activities) {
+	function opt(value, label) {
+		return '<option value="' + value + '">' + $('<div>').text(label).html() + '</option>';
+	}
+	var html = opt('', 'All');
+	if (activities.length) {
+		html += '<optgroup label="Sport & Extra Curriculars">' + activities.map(function (a) {
+			return opt('ACTIVITY:' + a.id, a.label);
+		}).join('') + '</optgroup>';
+	}
+	html += '<optgroup label="Learning Diversity">' + opt('BILINGUAL', 'Bilingual') + opt('MULTILINGUAL', 'Multilingual') + '</optgroup>';
+	html += '<optgroup label="Learning Pace & Support">' + opt('FAST', 'Fast learner') + opt('ON_TRACK', 'On track') + opt('SLOW', 'Slow learner') +
+		opt('GIFTED', 'Gifted learner') + opt('SEN', 'Special educational needs') + '</optgroup>';
+	return html;
+}
+
+// Adds the admin-managed activities (Athlete, Musician, ...) to the Student Tag filter; quietly keeps the fixed tags on failure.
+function loadStudentTagFilterActivities(selector, moduleId) {
+	$.ajax({
+		type: "POST",
+		url: APP_BASE_URL + SCHOOL_UUID + "/dashboard/student-tags/options/list?moduleId=" + encodeURIComponent(moduleId || ""),
+		contentType: "application/json",
+		data: JSON.stringify({}),
+		dataType: "json",
+		global: false
+	}).done(function (resp) {
+		var options = (resp && resp.status === "1" && resp.data && resp.data.options) || [];
+		var activities = options.filter(function (o) { return o.listKey === "ACTIVITY" && (o.active === true || o.active === "Y"); });
+		if (!activities.length) {
+			return;
+		}
+		var $select = $(selector);
+		var current = $select.val();
+		$select.html(studentTagFilterOptionsHtml(activities)).val(current || "").trigger("change.select2");
+	});
 }
 
 function getManageUserStudentTabContent(meta) {
@@ -405,11 +444,18 @@ function getManageUserStudentTabContent(meta) {
 								'<select name="emailStatusFilter" id="emailStatusFilter" class="form-control">' + muEmailStatusOptionsHtml() + '</select>' +
 								'<label>Student Email Status</label>' +
 							'</div>' +
+							'<div class="col-md-3 col-sm-3 col-12 custom-field">' +
+								'<select name="studentTagFilter" id="studentTagFilter" class="form-control">' + studentTagFilterOptionsHtml([]) + '</select>' +
+								'<label>Student Tag</label>' +
+							'</div>' +
 							'<div class="col-md-4 col-sm-12 col-12 mt-2 text-left">' +
 								addProfileFieldButton +
 								'<button class="btn btn-primary ml-2" onclick="profileSetting();"><i class="fa fa-cog"></i>&nbsp;Collect Student Info</button>' +
+								(USER_ROLE != 'TEACHER'
+									? '<button class="btn btn-outline-primary ml-2" onclick="openStudentTagOptions(\'' + meta.moduleId + '\');"><i class="fa fa-tags"></i>&nbsp;Student Tag Lists</button>'
+									: '') +
 							'</div>' +
-							'<div class="col-md-5 col-sm-12 col-12 mt-2 text-right">' +
+							'<div class="col-md-2 col-sm-12 col-12 mt-2 text-right">' +
 								'<button class="btn btn-danger  mr-2" onclick="muResetStudentFilterAndCards(\'studentFilter\')"><i class="fa fa-undo"></i>&nbsp;Reset</button>' +
 								'<button class="btn btn-success " onclick="advanceStudentSearchJson(\'studentFilter\',\'' + meta.moduleId + '\');"><i class="fa fa-search"></i>&nbsp;Search</button>' +
 							'</div>' +
@@ -592,6 +638,7 @@ function initManageUserStudentTab(meta) {
 	if (typeof refreshCustomFieldState === "function") {
 		refreshCustomFieldState($("#studentFilter"));
 	}
+	loadStudentTagFilterActivities('#studentFilter #studentTagFilter', meta.moduleId);
 	$('#studentFilter select').on('change select2:select select2:clear', function () {
 		if (typeof refreshCustomFieldState === "function") {
 			refreshCustomFieldState($("#studentFilter"));
