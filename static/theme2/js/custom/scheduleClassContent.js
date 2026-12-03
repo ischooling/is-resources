@@ -133,6 +133,24 @@ function getRequestForSubmitMeetingForStudentSessionSlotsNew(formId,moduleId,con
 	return request;
 }
 
+// Pink background and a red border for a validate row whose slot is outside the teacher's availability; the text keeps
+// its own colour. The border is drawn with inset shadows, not borders: in a collapsed table the header's bottom border
+// wins over the row's top border and hides it.
+function ensureOutOfAvailabilityRowStyle(){
+	if(document.getElementById('outOfAvailabilityRowStyle')){
+		return;
+	}
+	var red = '#dc3545';
+	var topBottom = 'inset 0 2px 0 ' + red + ',inset 0 -2px 0 ' + red;
+	$('<style id="outOfAvailabilityRowStyle"></style>').text(
+		'#trRecurring > tr.rc-out-of-availability,#trRecurring > tr.rc-out-of-availability:hover,'
+		+ '#trRecurring > tr.rc-out-of-availability > td{background:#f5c6cb !important}'
+		+ '#trRecurring > tr.rc-out-of-availability > td{box-shadow:' + topBottom + ' !important}'
+		+ '#trRecurring > tr.rc-out-of-availability > td:first-child{box-shadow:' + topBottom + ',inset 2px 0 0 ' + red + ' !important}'
+		+ '#trRecurring > tr.rc-out-of-availability > td:last-child{box-shadow:' + topBottom + ',inset -2px 0 0 ' + red + ' !important}'
+	).appendTo('head');
+}
+
 function meetingSlotModalForValidateScheduleClass(formId,moduleId){
 	$(".meetingSlotAdd").prop("disabled", true);
 	var controllType ='VALIDATE';
@@ -319,18 +337,26 @@ function meetingSlotModalForValidateScheduleClass(formId,moduleId){
 				$('.meetingSlotAdd').html('<i class="fa fa-check"></i> Create Class');
 				$('#recurringClassShowModel .proceedRecurringClassbtn').hide();
 				var plannedRows = recurringclass.some(function(r){ return !!r['bookingStatus']; });
+				// Admin one-day class (ODM, PTM, CUSTOM): a non-empty recurringClassListForAvailability means this slot is outside
+				// the teacher's availability. That row gets a red background (text colour unchanged) and "Out of Availability".
+				var outOfAvailability = meetingTypeValue != "RM" && USER_ROLE != 'TEACHER' && recurringclassForAA.length > 0;
+				if(outOfAvailability){
+					ensureOutOfAvailabilityRowStyle();
+				}
 				for(var i=0;i<recurringclass.length;i++){
 					var bookingStatus = recurringclass[i]['bookingStatus'];
 					var bookableByPlan = bookingStatus=='Can be booked';
 					var rowBlocked = bookingStatus ? !bookableByPlan : (recurringclass[i]['slotAvailable']!='Available' || recurringclass[i]['classBookedStatus']=='NA');
+					var rowOutOfAvailability = outOfAvailability && recurringclass[i]['slotAvailable']=='Available';
+					var outOfAvailabilityClass = rowOutOfAvailability ? ' rc-out-of-availability' : '';
 					if(rowBlocked){
 						//$("#teacherAvailabilityWarningTitle").html(``);
-						htmlRecu = htmlRecu +"<tr class='text-danger'>";
+						htmlRecu = htmlRecu +"<tr class='text-danger"+outOfAvailabilityClass+"'>";
 						if(recurringclass[i]['slotAvailable']!='Available'){
 							notAvailabileClassCount++;
 						}
 					}else{
-						htmlRecu = htmlRecu +"<tr>";
+						htmlRecu = htmlRecu +"<tr class='"+outOfAvailabilityClass.trim()+"'>";
 					}
 					htmlRecu = htmlRecu +" <td>"+(inc++)+"</td>";
 					htmlRecu = htmlRecu +"<td>"
@@ -349,7 +375,7 @@ function meetingSlotModalForValidateScheduleClass(formId,moduleId){
 							htmlRecu +='<p class="mb-0"><b>Admin Timezone: </b>'+recurringclass[i]['meetingDate']+" ("+recurringclass[i]['startTime']+" - "+recurringclass[i]['endTime']+')</p>';
 						}
 					htmlRecu +="</td>";
-					htmlRecu = htmlRecu +" <td>"+recurringclass[i]['slotAvailable']+"</td>";
+					htmlRecu = htmlRecu +" <td>"+(rowOutOfAvailability ? '<b>Out of Availability</b>' : recurringclass[i]['slotAvailable'])+"</td>";
 					var reason =recurringclass[i]['slotAvailableReason'];
 					if(recurringclass[i]['slotAvailable']=='Available' && (reason==null || reason=='' || reason=='NA' || reason=='N/A')){
 						reason='Available';
