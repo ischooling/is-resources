@@ -76,12 +76,18 @@ function toggleFilter(elementId){
 	$('#'+elementId).stop().slideToggle();
 }
 
-function teacherDeleteRecurring(recurringClassId) {
+function confirmTeacherRecurringInactivate(recurringClassId) {
+	return askRecurringInactiveReason('Are you sure you want to inactivate this recurring class? Its upcoming classes will be removed and the class count given back.', function (reason) {
+		teacherDeleteRecurring(recurringClassId, reason);
+	});
+}
+
+function teacherDeleteRecurring(recurringClassId, reason) {
 	$.ajax({
 		type : "POST",
 		contentType : APPLICATION_JSON_VALUE,
 		url : getURLForHTML('dashboard','recurring-update'),
-		data : JSON.stringify({controllType: 'INACTIVATE', recurringClassId: recurringClassId, schoolId: SCHOOL_ID, userId: USER_ID}),
+		data : JSON.stringify({controllType: 'INACTIVATE', recurringClassId: recurringClassId, schoolId: SCHOOL_ID, userId: USER_ID, reason: reason}),
 		dataType : 'json',
 		success : function(data) {
 			if (data['status'] == '1') {

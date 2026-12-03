@@ -184,7 +184,7 @@ function getRecurringClassesBodyData(dataList){
                         +'</button>'
                         +'<div class="dropdown-menu">';
                     html+= '<a href="javascript:void(0);" class="dropdown-item"'
-                        +'onclick="return sendRecurringWarning(\'Are you sure you want to inactivate this recurring class? Its upcoming classes will be removed and the class count given back.\', \'teacherDeleteRecurring(\\\''+v.id+'\\\')\')">'
+                        +'onclick="return confirmTeacherRecurringInactivate(\''+v.id+'\')">'
                         +'<i class=\'fa fa-circle inactive m-r-10\'></i>&nbsp;Inactive'
                         +'</a>';
                     if(v.mailSent == 'Y'){

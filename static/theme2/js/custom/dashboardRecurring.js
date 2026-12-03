@@ -552,7 +552,8 @@ function callTeacherBySubject(formId, value, studentId, meetingType, studentEmai
 		type : "POST",
 		contentType : APPLICATION_JSON_VALUE,
 		url : getURLForCommon('masters'),
-		data : JSON.stringify(getRequestForMaster(formId,'TEACHER-BY-SUBJECT',value, studentId)),
+		// meetingType goes as requestExtra2: for a PTM the server lists the batch teachers of a batch student
+		data : JSON.stringify(getRequestForMaster(formId,'TEACHER-BY-SUBJECT',value, studentId, meetingType)),
 		dataType : 'json',
 		cache : false,
 		timeout : 600000,
@@ -892,13 +893,57 @@ function sendRecurringWarning(message, functionName){
 	$('#remarksresetDelete1').modal('show');
 }
 
-function updateRecurring(userId,recurringClassId,controllType,moduleId,rowID) {
+// Inactivating a recurring class needs a reason: it is saved on the series and shown in its History.
+// onConfirm(reason) runs only once a reason is typed. Used by the admin list and the teacher's own list.
+var RECURRING_INACTIVE_REASON_MAX = 500;
+function askRecurringInactiveReason(message, onConfirm) {
+	$('#recurringInactiveReasonModal').remove();
+	$('body').append('<div class="modal fade fade-scale" id="recurringInactiveReasonModal" tabindex="-1" role="dialog">'
+		+ '<div class="modal-dialog modal-md modal-dialog-centered box-shadow-none" role="document"><div class="modal-content">'
+		+ '<div class="modal-header pt-2 pb-2 bg-primary justify-content-center"><h5 class="heading text-white text-center mb-0" id="recurringInactiveReasonTitle"></h5></div>'
+		+ '<div class="modal-body">'
+		+ '<label for="recurringInactiveReasonText" class="mb-1">Reason <span class="text-danger">*</span></label>'
+		+ '<textarea id="recurringInactiveReasonText" class="form-control" rows="3" maxlength="' + RECURRING_INACTIVE_REASON_MAX + '" placeholder="Why is this recurring class being inactivated?"></textarea>'
+		+ '<small class="text-danger d-none" id="recurringInactiveReasonError">Please enter the reason.</small>'
+		+ '</div>'
+		+ '<div class="modal-footer"><div class="m-auto">'
+		+ '<button id="recurringInactiveReasonYes" type="button" class="btn btn-outline-primary mr-1">Yes</button>'
+		+ '<button type="button" class="btn btn-primary mr-1" data-dismiss="modal">No</button>'
+		+ '</div></div></div></div></div>');
+	$('#recurringInactiveReasonTitle').text(message);
+	$('#recurringInactiveReasonText').on('input', function () { $('#recurringInactiveReasonError').addClass('d-none'); });
+	$('#recurringInactiveReasonYes').on('click', function () {
+		var reason = $.trim($('#recurringInactiveReasonText').val());
+		if (!reason) {
+			$('#recurringInactiveReasonError').removeClass('d-none');
+			$('#recurringInactiveReasonText').focus();
+			return;
+		}
+		$('#recurringInactiveReasonModal').modal('hide');
+		onConfirm(reason);
+	});
+	$('#recurringInactiveReasonModal').on('shown.bs.modal', function () { $('#recurringInactiveReasonText').focus(); });
+	$('#recurringInactiveReasonModal').on('hidden.bs.modal', function () { $(this).remove(); });
+	$('#recurringInactiveReasonModal').modal('show');
+	return false;
+}
+
+function confirmRecurringInactivate(userId, recurringClassId, moduleId, rowID) {
+	return askRecurringInactiveReason('Are you sure you want to delete?', function (reason) {
+		updateRecurring(userId, recurringClassId, 'INACTIVATE', moduleId, rowID, reason);
+	});
+}
+
+function updateRecurring(userId,recurringClassId,controllType,moduleId,rowID,reason) {
 	hideMessageTheme2('');
 	var data={};
 	data['controllType']=controllType;
 	data['recurringClassId']=recurringClassId;
 	data['schoolId']=SCHOOL_ID;
 	data['userId']=userId;
+	if (reason) {
+		data['reason']=reason;
+	}
 	$.ajax({
 		type : "POST",
 		contentType : APPLICATION_JSON_VALUE,

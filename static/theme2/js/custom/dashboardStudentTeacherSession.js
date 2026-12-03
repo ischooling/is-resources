@@ -3716,6 +3716,11 @@ function getAvailability(userId){
 function callTeacherClassesToUpdateStatus() {
 	var data = {};
 	data['userId'] = USER_ID;
+	// Current time as Singapore wall clock (the zone MEETINGS dates/times are stored in), so the server compares
+	// columns to a value instead of converting every row. The server checks it against its own clock and ignores it if off.
+	if (typeof moment !== 'undefined' && typeof moment.tz === 'function') {
+		data['currentDateTime'] = moment().tz('Asia/Singapore').format('YYYY-MM-DD HH:mm:ss');
+	}
 	customLoader(true);
 	$.ajax({
 		type: "POST",
