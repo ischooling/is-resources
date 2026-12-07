@@ -343,7 +343,7 @@ function getContent(moduleId, pageNo, replaceDiv, extraParam){
 		
 	} else if (pageNo === "meeting-management") {
     	getMeetingManagementContent("Meeting Management")
-  	}else if (pageNo === "book-a-session") {
+  	}else if (pageNo === "book-class") {
     	renderBookClassContent('','','', true, moduleId);
   	}else if (pageNo === "student-orientation-list") {
 		renderStudentOrientationListDashboard('System training Students List',roleAndModule,SCHOOL_ID,USER_ID,USER_ROLE)

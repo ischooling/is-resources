@@ -97,7 +97,7 @@ function pageTitleContent(data, moduleId, backBtnFlag) {
                 </div>`;
   if (backBtnFlag) {
     html += `<div class="page-title-actions">
-                            <a href="javascript:void(0)" class="btn btn-primary" onclick="return callDashboardPageSchool(\'${moduleId}\','book-a-session','','?moduleId=${moduleId}');">Back</a>
+                            <a href="javascript:void(0)" class="btn btn-primary" onclick="return callDashboardPageSchool(\'${moduleId}\','book-class','','?moduleId=${moduleId}');">Back</a>
                         </div>`;
   }
   html += `</div>

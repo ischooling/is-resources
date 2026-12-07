@@ -508,9 +508,20 @@ function buildStudentSearchTableHead(schoolId) {
 		'<th>LMS Platform/Learning Program</th>' +
 		'<th>Payment Mode</th>' +
 		'<th>SMS/LMS Profile status</th>' +
+		'<th>Student Tag</th>' +
 		'<th>Counselor Name/ Referral Code</th>' +
 		'<th>Action</th>' +
 	'</tr></thead>';
+}
+
+// Student Tag column: one line per filled profile section (5, 6, 7); N/A when none.
+function muStudentTagCell(lines) {
+	if (!lines || !lines.length) {
+		return 'N/A';
+	}
+	// min-width: when there is no room, Responsive moves the column below instead of squeezing it to one word per line.
+	return '<span style="white-space:normal;word-break:break-word;display:inline-block;min-width:220px;max-width:260px;">' +
+		lines.map(function (line) { return $('<div>').text(line).html(); }).join('<br/>') + '</span>';
 }
 
 // Cell array from a ManageProfileStudentDTO (mirrors ManageAdvanceSearchStudentRows.jsp,
@@ -542,6 +553,7 @@ function buildStudentSearchRowCells(student, rowIndex, schoolId) {
 	cells.push('LMS Platform: ' + muNv(student.courseProviderName) + '<br/>' + muNv(student.registrationType));
 	cells.push(muNv(student.paymentMode));
 	cells.push(muNv(student.profileStatus) + '<br>LMS Status: ' + muNv(student.lmsStatus) + '<br/>Admission Status: ' + (muNv(student.admissionStatus) === '' ? 'N/A' : student.admissionStatus));
+	cells.push(muStudentTagCell(student.studentTags));
 	cells.push(muNv(student.referralCode));
 	cells.push(muNv(student.action));
 	return cells;

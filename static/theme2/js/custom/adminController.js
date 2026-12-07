@@ -178,7 +178,7 @@ async function ensureNoticeWorkspaceReady() {
 const contentHandlers = {
     'student-home': () => { CALENDAR_EVENT = false; rendereDashboardContent(isParent);},
     'student-addon': () => renderBuyExtraClasses(USER_ID),
-    'book-a-session': ({ moduleId }) => renderBookClassContent('', '', '', true, moduleId),
+    'book-class': ({ moduleId }) => renderBookClassContent('', '', '', true, moduleId),
     'home': () => { renderSchoolDashboard('School Dashboard', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE);},
     'module': () => renderModuleListDashboard('Module List', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
     'modulerole': () => renderRoleListDashboard('Roles List', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),

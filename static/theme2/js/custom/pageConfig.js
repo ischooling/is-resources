@@ -169,7 +169,7 @@ async function callDashboardPageSchool(moduleId, pageNo, replaceDiv, extraParam,
         //JS
         "student-home":{url:"",file:[],type:"JS",pageReqType:"IN"},
         "student-addon":{url:"buy-extra-class",file:[{role:"",fileName:["buyExtraClassContent.js","buyExtraClass.js"]}],funName:function(){},init: function(){buyExtraClassOnLoadEvent()},type:"JS",pageReqType:"IN"},
-        "book-a-session":{url:"book-a-session",file:[{role:"",fileName:["studentBookClassContent.js","studentBookClass.js","manageTeacherAvailability.js","demandBooking.js"]}],funName:function(){},init: function(){studentBookClassOnLoad()},type:"JS",pageReqType:"IN"},
+        "book-class":{url:"book-class",file:[{role:"",fileName:["studentBookClassContent.js","studentBookClass.js","manageTeacherAvailability.js","demandBooking.js"]}],funName:function(){},init: function(){studentBookClassOnLoad()},type:"JS",pageReqType:"IN"},
         "clubs":{url:"clubs",file:[{role:"",fileName:["clubsContent.js","clubs.js"]}],funName:function(){},init: function(){},type:"JS",pageReqType:"IN"},
         "spanish-club":{url:"spanish-club",file:[{role:"",fileName:["clubsCommonContent.js","clubsCommon.js"]}],funName:function(){},init: function(){},type:"JS",pageReqType:"IN"},
         "french-club":{url:"french-club",file:[{role:"",fileName:["clubsCommonContent.js","clubsCommon.js"]}],funName:function(){},init: function(){},type:"JS",pageReqType:"IN"},
