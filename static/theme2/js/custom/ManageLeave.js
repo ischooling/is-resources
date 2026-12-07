@@ -143,7 +143,7 @@ function showModel(teacherName, control, leaveid, leaveDate, leaveReason,status,
     $('#leaveFromModal').modal('show');
     $("#teacherName").val(teacherName);
     $("#control").val(control);
-    // $("#leaveid").val(leaveid);
+    $("#leaveid").val(leaveid);
     $("#leaveDates").val(leaveDate);
     $("#leaveReason").val(leaveReason);
     

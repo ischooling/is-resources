@@ -1707,6 +1707,14 @@ function getCalendarAvailabilityTable(formId, userId, data, prestartTime, preend
 										meetingClick="callMeetingBooking('calendar-available','"+bookt.timeid+"','"+bookt.timeCategory+"','"+bookt.slotDate+"','"+bookt.entityType+"','"+bookt.entityId+"');"
 									}
 								}
+								if(bookt.entityType=='CRM_BUSY'){
+									// Time booked in the CRM (copy in CRM_BUSY_SLOT): grey, read-only, no dropdown, no click handler.
+									var crmBusyLabel='Busy · CRM · '+String(bookt.title||'Busy').replace(/[<>"'&]/g,'');
+									htmlCal=htmlCal+'<div class="'+(bt>2?'time-row ':'')+'full font-weight-semi-bold p-1 mb-1"'+(bt>2?' style="display:none"':'')+'>';
+									htmlCal=htmlCal+'<span class="btn btn-sm p-1 font-12 btn-secondary text-white" style="background:#9e9e9e;border-color:#9e9e9e;cursor:default;pointer-events:none;white-space:normal" title="'+crmBusyLabel+'">'+bookt.startTime+' - '+bookt.endTime+'<br/><small>'+crmBusyLabel+'</small></span>';
+									htmlCal=htmlCal+'</div>';
+									continue;
+								}
 								borderClass=getColorByEntityType(bookt.entityType);
 								// if(bookt.timeCategory=='booked'){
 								// 	borderClass='border-success';
@@ -4810,6 +4818,14 @@ function getColorByEntityType(entityType){
 			colorByEntityType=v.bgColor;
 		}
 	});
+	if(colorByEntityType==''){
+		// School Meeting is not in the list above: use its own colour so the booked time chip is not white on white
+		$.each(eventsBasedOnRole, function(k, v){
+			if(v.slotName=='School Meeting' && v.slotShortName==entityType){
+				colorByEntityType=v.bgColor;
+			}
+		});
+	}
 	return colorByEntityType;
 }
 

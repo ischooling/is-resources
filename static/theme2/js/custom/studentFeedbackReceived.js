@@ -222,7 +222,7 @@ function sfrReviewStatusHtml(f, compact) {
 function sfrReviewActionHtml(f, compact) {
     if (!f || f.reviewRequestId) return sfrReviewStatusHtml(f, compact);
     var rating = Number(f.overallRating) || 0;
-    if (rating > 2.5) return '';
+    if (rating > 3.5) return '';
     return '<button type="button" class="btn btn-outline-danger btn-sm" onclick="event.stopPropagation(); openStudentFeedbackReviewRequest(' +
         f.feedbackResponseId + ')"><i class="fa fa-flag mr-1"></i>Request review</button>';
 }
@@ -615,7 +615,7 @@ function renderStudentFeedbackDetail(detail) {
 
 function renderStudentFeedbackReviewBlock(detail) {
     if (!detail || !detail.reviewRequestId) {
-        if (!detail || Number(detail.overallRating) > 2.5) {
+        if (!detail || Number(detail.overallRating) > 3.5) {
             $('#sfrReviewRequestWrap').html('');
             return;
         }

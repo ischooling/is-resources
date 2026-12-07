@@ -206,7 +206,7 @@ function modelForUpdateLeaveStatus(userId,leaveUniqueId,userRole){
 	+'				</form>'
 	+'			</div>'
 	+'			<div class="modal-footer text-right">'
-	+'				<button type="button" class="btn btn-success btn-sm pr-4 pl-4" onclick="updateLeaveStatus('+userId+',\''+""+'\',\''+userRole+'\')">Save</button>'
+	+'				<button type="button" class="btn btn-success btn-sm pr-4 pl-4" onclick="updateLeaveStatus('+userId+',\''+leaveUniqueId+'\')">Save</button>'
 	+'			</div>'
 	+'		</div>'
 	+'	</div>'

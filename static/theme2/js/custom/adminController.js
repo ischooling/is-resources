@@ -221,6 +221,7 @@ const contentHandlers = {
     'performance-dashboard': () => renderPerformanceStudents('Performance Dashboard', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
     'teacher-dashboard': () => renderTeacherDashboard('Teacher Dashboard', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
     'ai-email-draft': () => renderAiEmailDraftDashboard('AI Email Draft', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
+    'ai-bot-review': () => renderAiBotReview('AI Bot Review'),
     'lead-predict-list': () => renderLeadPredictListDashboard('Lead Predict List', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
     'lead-setting': () => initLeadSetting(),
     'email-status': () => { $("#dashboardContentInHTML").html(getEmailVerifyContent("Email Verification", false)); initSuppressionListPanel(); },

@@ -1813,6 +1813,9 @@ function callForUpdateCourseFee(roleModuleId, schoolId) {
 					}
 				} else {
 					showMessageTheme2(1, 'Courses Updated');
+					if (typeof REMOVED_TEACHER_SUBJECT_IDS !== 'undefined') {
+						REMOVED_TEACHER_SUBJECT_IDS = [];
+					}
 					$('#assignSubjectsTeacher').modal('hide');
 					//callDashboardPageSchool(roleModuleId,'approved-teachers');
 					//$('.modal-backdrop').remove();
@@ -1874,6 +1877,7 @@ function updateCourseTeacherDTO() {
 	updateProfileTeacherDTO['providerId'] = $('#courseProvider').val();
 
 	updateProfileTeacherDTO['subjectDTO'] = subjectDTOList;
+	updateProfileTeacherDTO['removedSubjectIds'] = typeof REMOVED_TEACHER_SUBJECT_IDS !== 'undefined' ? REMOVED_TEACHER_SUBJECT_IDS : [];
 	console.log("updateProfileTeacherDTO=>", JSON.stringify(updateProfileTeacherDTO));
 	return updateProfileTeacherDTO;
 
@@ -2008,6 +2012,9 @@ function getAssignedSubjectToTeacher(userId) {
 					showMessageTheme2(0, stringMessage[1]);
 				} else {
 					$("#userId").val(userId);
+					if (typeof REMOVED_TEACHER_SUBJECT_IDS !== 'undefined') {
+						REMOVED_TEACHER_SUBJECT_IDS = [];
+					}
 					$('#teacherAssignedCourse').html(htmlContent);
 					getSubjectListToTeacher(userId);
 					

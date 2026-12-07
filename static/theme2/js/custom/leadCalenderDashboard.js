@@ -43,6 +43,10 @@
         // date — normalized "available to book" slots (userId:null -> every counselor), shown on
         // the calendar alongside the /dashboard/school-demo-list meetings, not filtered further.
         availableSlots: [],
+        // /timeavailability/crm-busy-slots response for the fetched range: time the logged-in counselor
+        // has booked in the CRM (copied into CRM_BUSY_SLOT). Shown as grey "Busy · CRM · <title>" chips
+        // in the day / week views, read-only, not counted anywhere.
+        crmBusySlots: [],
         // ADMIN-DASHBOARD-SPACIAL-RIGHTS flag off the latest /timeavailability/get-slots-to-book-event
         // response (same flag as each meeting's .searchUser — see isMyMeeting). false means that
         // response was built across EVERY counselor, so getAvailableSlotsForSelectedDate() merges
@@ -343,6 +347,15 @@
     function getAvailableSlotsForSelectedDate() {
         var selectedKey = leadCalendarState.selectedDate || moment().tz(getLeadTimezone()).format("YYYY-MM-DD");
         return getMergedAvailableSlotsForDateKey(selectedKey);
+    }
+
+    // CRM busy chips for one "YYYY-MM-DD" day (see leadCalendarState.crmBusySlots), by start time.
+    function getCrmBusyForDateKey(dateKey) {
+        return leadCalendarState.crmBusySlots.filter(function(busy) {
+            return busy.localDateKey === dateKey;
+        }).sort(function(left, right) {
+            return left.localStartMoment.valueOf() - right.localStartMoment.valueOf();
+        });
     }
 
     function getTodaySummaryGroups() {
@@ -676,6 +689,23 @@
             </div>`;
     }
 
+    // Time the counselor has booked in the CRM (CRM_BUSY_SLOT copy). Grey, read-only: there is nothing
+    // to open here, the booking lives in the CRM. Rendered next to the green AVAILABLE SLOT cards.
+    var CRM_BUSY_COLOR = "#9e9e9e";
+    function renderCrmBusyCard(busy) {
+        return `
+            <div class="lead-cal-today-event lead-cal-crm-busy-event" data-lead-busy-ref="${escapeHtml(busy.externalRef)}" style="border-color:${CRM_BUSY_COLOR} !important; --dash-color:${CRM_BUSY_COLOR};">
+                <div class="lead-cal-today-content">
+                    <div class="lead-cal-today-title font-weight-semi-bold" style="color:${CRM_BUSY_COLOR};">
+                        <span class="lead-cal-today-badge d-block" style="background:${CRM_BUSY_COLOR};width:fit-content;margin:4px auto 0;">${escapeHtml(busy.label)}</span>
+                    </div>
+                    <div class="lead-cal-today-subtitle">
+                        <b>${escapeHtml(busy.displayTime)}</b>
+                    </div>
+                </div>
+            </div>`;
+    }
+
     // ── Meeting join-time detail modal ──────────────────────────────────────────
     function formatJoinCell(join) {
         var metaParts = [join.city, join.country, (join.timeZone || "").replace("/", "-")].filter(Boolean);
@@ -821,6 +851,7 @@
 
         var meetings = groupBySelectedDate();
         var availableSlots = getAvailableSlotsForSelectedDate();
+        var crmBusy = getCrmBusyForDateKey(selected.format("YYYY-MM-DD"));
         var isToday = selected.isSame(moment().tz(getLeadTimezone()), "day");
 
         // Merge booked demos and available slots into ONE list, sorted by start time, so they
@@ -831,6 +862,8 @@
             return { sortKey: meeting.localStartMoment ? meeting.localStartMoment.valueOf() : Number.MAX_SAFE_INTEGER, html: renderMeetingCard(meeting) };
         }).concat(availableSlots.map(function(slot) {
             return { sortKey: slot.localStartMoment ? slot.localStartMoment.valueOf() : Number.MAX_SAFE_INTEGER, html: renderAvailableSlotCard(slot) };
+        })).concat(crmBusy.map(function(busy) {
+            return { sortKey: busy.localStartMoment.valueOf(), html: renderCrmBusyCard(busy) };
         }));
         combinedItems.sort(function(left, right) { return left.sortKey - right.sortKey; });
 
@@ -870,6 +903,14 @@
             </div>`;
     }
 
+    // Grey, read-only week chip for time booked in the CRM (see renderCrmBusyCard).
+    function renderWeekCrmBusyChip(busy) {
+        return `
+            <div class="lead-cal-week-chip lead-cal-week-crm-busy-chip" data-lead-busy-ref="${escapeHtml(busy.externalRef)}" style="border-color:${CRM_BUSY_COLOR};color:${CRM_BUSY_COLOR};">
+                <span class="t">${escapeHtml(busy.label)}</span>${escapeHtml(busy.displayTime || "")}
+            </div>`;
+    }
+
     function renderLeadWeekView() {
         var body = $(LEAD_CAL_SELECTOR);
         if (!body.length) { return; }
@@ -896,6 +937,8 @@
                 return { sortKey: meeting.localStartMoment ? meeting.localStartMoment.valueOf() : Number.MAX_SAFE_INTEGER, html: renderWeekChip(meeting) };
             }).concat(daySlots.map(function(slot) {
                 return { sortKey: slot.localStartMoment ? slot.localStartMoment.valueOf() : Number.MAX_SAFE_INTEGER, html: renderWeekSlotChip(slot) };
+            })).concat(getCrmBusyForDateKey(dayKey).map(function(busy) {
+                return { sortKey: busy.localStartMoment.valueOf(), html: renderWeekCrmBusyChip(busy) };
             }));
             dayItems.sort(function(left, right) { return left.sortKey - right.sortKey; });
             var dayItemsHtml = dayItems.map(function(item) { return item.html; }).join("");
@@ -1221,6 +1264,52 @@
         });
     }
 
+    // Time the logged-in counselor has booked in the CRM (our copy, CRM_BUSY_SLOT) for the whole
+    // [startKey, endKey] range in one call — same Payload convention / ajaxSetup wrapping as
+    // fetchAvailableSlots. Resolves to {busyList: []} on failure so the calendar still renders.
+    function fetchCrmBusySlots(startKey, endKey) {
+        var requestBody = {
+            timezone: getLeadTimezone(),
+            startDate: startKey,
+            endDate: endKey,
+            userId: USER_ID,
+        };
+        return new Promise(function(resolve) {
+            $.ajax({
+                type: "POST",
+                contentType: APPLICATION_JSON_VALUE,
+                url: getURLForHTML("timeavailability", "crm-busy-slots"),
+                data: JSON.stringify(requestBody),
+                dataType: "json",
+                cache: false,
+                timeout: 600000,
+                success: function(data) {
+                    resolve(data || { busyList: [] });
+                },
+                error: function(error) {
+                    console.warn("Unable to load CRM busy slots (crm-busy-slots)", error);
+                    resolve({ busyList: [] });
+                }
+            });
+        });
+    }
+
+    // {externalRef, title, startAt, endAt} (ISO instants) -> chip model in the calendar's timezone.
+    function normalizeCrmBusySlot(item) {
+        var tz = getLeadTimezone();
+        var startMoment = item.startAt ? moment.utc(item.startAt).tz(tz) : null;
+        var endMoment = item.endAt ? moment.utc(item.endAt).tz(tz) : null;
+        if (!startMoment || !startMoment.isValid() || !endMoment || !endMoment.isValid()) { return null; }
+        return {
+            externalRef: String(item.externalRef || ""),
+            label: "Busy · CRM · " + String(item.title || "Busy").trim(),
+            localStartMoment: startMoment,
+            localEndMoment: endMoment,
+            localDateKey: startMoment.format("YYYY-MM-DD"),
+            displayTime: startMoment.format("hh:mm A") + " - " + endMoment.format("hh:mm A")
+        };
+    }
+
     // Resolves the [start, end] fetch window ("YYYY-MM-DD" moments) for the active view around
     // dateKey — a single day for Today, the containing week for Week, and the containing month's
     // full display grid (including the leading/trailing days from adjacent months) for Month.
@@ -1298,7 +1387,14 @@
             // isMyMeeting only excludes a row when BOTH userId and assignName fail to match the
             // logged-in counselor — everything else is shown as-is.
             leadCalendarState.masterMeetings = list.map(normalizeMeeting).filter(isMyMeeting);
+            // The CRM busy copy (one call for the whole range) is fetched alongside the per-day slots.
+            var crmBusyPromise = fetchCrmBusySlots(range.start.format("YYYY-MM-DD"), range.end.format("YYYY-MM-DD"));
             return Promise.all(slotDateKeys.map(fetchAvailableSlots)).then(function(slotsDataList) {
+                return crmBusyPromise.then(function(busyData) {
+                    leadCalendarState.crmBusySlots = (busyData.busyList || []).map(normalizeCrmBusySlot).filter(Boolean);
+                    return slotsDataList;
+                });
+            }).then(function(slotsDataList) {
                 // Each entry in slotsDataList is one day's {slotList, searchUser} response (see
                 // slotDateKeys above) — slotList itself is an array of arrays (one sub-array per
                 // counselor), so flatten both levels before normalizing.

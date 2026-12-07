@@ -328,7 +328,13 @@ function callManageLmsPasswordModal(userId){
 		}
 	});
 }
+// saved course rows removed from the teacher's list; the save makes only these inactive
+var REMOVED_TEACHER_SUBJECT_IDS = [];
 function removeLi(id){
+	var selectId = parseInt($('#selectedSubject-'+id).attr('data-selectid'), 10);
+	if (selectId > 0 && REMOVED_TEACHER_SUBJECT_IDS.indexOf(selectId) < 0) {
+		REMOVED_TEACHER_SUBJECT_IDS.push(selectId);
+	}
 	$('#selectedSubject-'+id).remove();
 	$("#subjectId-"+id).removeClass("bg-success text-white greenDiv");
 	$('#subjectStartDate-'+id).val('');

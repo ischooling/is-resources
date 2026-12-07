@@ -405,7 +405,7 @@ function getCounselorCotent(data){
 					}else{
 						if(data.timePreferenceSlotName == 'Interview' || data.timePreferenceSlotName == 'Initial-Interview'){
 							html+='';
-						}else if(data.timePreferenceSlotName == 'Follow-up Meeting'){
+						}else if(data.timePreferenceSlotName && data.timePreferenceSlotName != 'School Demo'){ // any other slot type (Follow-up Meeting, School Meeting, ...) shows its own name
 							html+='<h4 class="text-center font-weight-bold px-3 bg-primary-gradient text-white py-3">Book Your '+data.timePreferenceSlotName+'</h4>';
 						}else{
 							html+='<h4 class="text-center font-weight-bold px-3 bg-primary-gradient text-white py-3">Book Your FREE Live School Demo</h4>';
@@ -558,7 +558,7 @@ function getCounselorDatePickerCotent(data){
 						}else{
 							if(data.timePreferenceSlotName == 'Interview' || data.timePreferenceSlotName == 'Initial-Interview'){
 								html += '<h5 class="text-black font-weight-bold">Select the Date & Time for the Interview</h5>';
-							}else if(data.timePreferenceSlotName == 'Follow-up Meeting'){
+							}else if(data.timePreferenceSlotName && data.timePreferenceSlotName != 'School Demo'){
 								html += '<h5 class="text-black font-weight-bold">Select the Date & Time for the '+data.timePreferenceSlotName+'</h5>';
 							}else{
 								html += '<h5 class="text-black font-weight-bold">Select the Date & Time for the School Demo</h5>';
@@ -820,7 +820,7 @@ function thankyouPageContent(data){
 	var counsellorName = '';
 	if(data.forAllCounselor == 'true'){
 		if(data.counselorAutoSelect == 'true'){
-			counsellorName = 'School Demo';
+			counsellorName = data.timePreferenceSlotName || 'School Demo';
 		}else{
 			counsellorName = data.userName.replace('Academic Counselor', data.counselorName.trim());
 		}
