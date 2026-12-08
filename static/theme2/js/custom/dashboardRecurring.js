@@ -58,6 +58,12 @@ function validateRequestForRecurringClass(formId){
 		
 		//formId='recurringClass'
 	}
+	// Elementary two-subject class: the Second Course is required when it is offered (teacher and admin forms)
+	var secondSubjectMessage = typeof secondSubjectRequiredMessage === 'function' ? secondSubjectRequiredMessage(formId) : '';
+	if(secondSubjectMessage){
+		showMessageTheme2(0, secondSubjectMessage);
+		return false;
+	}
 	if($("#" + formId + " #startFromTime").val()==undefined || $("#" + formId + " #startFromTime").val()==''){
 		showMessageTheme2(0, "Start From Time is required");
 		return false;
@@ -200,16 +206,15 @@ function booksclassOutsideAvailabilityConfirmationModal(flag,formId, moduleId){
 function submitRecurringClassWarning(formId,moduleId){
 	$("#booksclassOutsideAvailabilityConfirmationModal").modal("hide");
 	var message;
+	// No course name here (user, 8 Dec 2026): an Elementary class can have two courses, and this text showed only the first.
 	if(formId=='classroomSessionFilter'){
 		message='Are you sure you want to create recurring classes for '
 		+$('#studentName option:selected').text().split(" (")[0]+' of '+$('#standardId option:selected').text()
-		+' for '+$('#subjectIds option:selected').text()
 		+'? Please note that all the classes will be created in about 30 mins from the time of saving.';
 	}else{
 		message='Are you sure you want to create recurring classes for '
 		+$('#studentName').val()+' of '+$('#gradeName').val()
 		+' and '+$('#teacherId option:selected').text().split(" (")[0]
-		+' for '+$('#subjectIds option:selected').text()
 		+'? Please note that all the classes will be created in about 30 mins from the time of saving.';
 	}
 	return sendRecurringWarning(message, 'submitRecurringClass(\''+formId+'\',\''+moduleId+'\')');
@@ -443,6 +448,11 @@ function getRequestForRecurringClass(formId) {
 		// recurringClassDTO['batchIds'] = $("#" + formId + " #batchId").val();
 		recurringClassDTO['studUserId'] = $("#" + formId + " #studentId").val();
 		recurringClassDTO['subjectIds'] = $("#" + formId + " #subjectIds").val();
+		// Elementary two-subject class: sent only when one is picked, so the request is unchanged otherwise
+		var adminSecondSubjectId = getRecurringSecondSubjectId(formId);
+		if(adminSecondSubjectId){
+			recurringClassDTO['secondSubjectId'] = adminSecondSubjectId;
+		}
 		recurringClassDTO['teachUserId'] = $("#" + formId + " #teacherId").val();
 		recurringClassDTO['recurringType'] = 'Complement';
 		recurringClassDTO['meetingVendor'] = $("#" + formId + " #meetingVendor").val();
@@ -453,6 +463,8 @@ function getRequestForRecurringClass(formId) {
 		recurringClassDTO['studentStandardId'] = $('#classroomSessionFilter #studentName option:selected').attr('data-studentStandardId');
 		recurringClassDTO['studUserId'] = $('#classroomSessionFilter #studentName option:selected').attr('data-studentid');
 		recurringClassDTO['subjectIds'] = $("#classroomSessionFilter #subjectIds").val();
+		// Elementary two-subject class: every class of the series gets it (the series itself keeps the first subject)
+		recurringClassDTO['secondSubjectId'] = typeof getSecondSubjectIdForForm === 'function' ? getSecondSubjectIdForForm('classroomSessionFilter') : null;
 		recurringClassDTO['teachUserId'] = $("#userId").val();
 		recurringClassDTO['meetingVendor'] = "LENS";
 		recurringClassDTO['recurringType'] ="Complement";
@@ -590,6 +602,12 @@ function callTeacherBySubject(formId, value, studentId, meetingType, studentEmai
 					}
 				}
 				dropdown.val('');
+				// Elementary: one teacher teaches all the student's courses, so when the list has only that teacher, pick them.
+				// Other grades, or more than one teacher: left on Select as before.
+				if(result && result.length == 1 && typeof isElementaryStandard === 'function'
+						&& isElementaryStandard($("#"+formId+" #standardId").val())){
+					dropdown.val(result[0].key);
+				}
 				if(meetingVendor!=undefined && meetingVendor!=''){
 					$("#"+formId+" #meetingVendor").val(meetingVendor);
 					$("#"+formId+" #meetingVendor").prop('disabled',true);
@@ -775,6 +793,10 @@ function callTimeSlotByStartTime(formId, startTime,endTime, intervalTime, buffer
 					showMessageTheme2(0, data['message']);
 				} else {
 					var result = data['mastersData']['timeTableList'];
+					// getSplitTime passes 'recurringClass' for the teacher's Book a Class form too.
+					var slotFormId = $('#'+formId).length ? formId : 'classroomSessionFilter';
+					var showsHour = typeof elementaryShownEnd === 'function' && typeof isElementaryHourForm === 'function' && isElementaryHourForm(slotFormId);
+					var slotStandardId = $('#'+slotFormId+' #standardId').val();
 					var htmlTime="";
 					var days = [];
 					days.push('Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday');
@@ -786,7 +808,10 @@ function callTimeSlotByStartTime(formId, startTime,endTime, intervalTime, buffer
 						htmlTime = htmlTime + " <label>"+day+"</label></span> ";
 						htmlTime = htmlTime + " <span style=\"width:220px;display:inline-block\"><select name=\"scheduleTime\" class=\"scheduleTime form-control time-selec2\" multiple=\"multiple\" id=\"scheduleTime"+i+"\" onchange='checkUpdates()'> ";
 						$.each(result, function(k, v) {
-							htmlTime = htmlTime + " <option value="+v.startTime+"-"+v.endTime+">"+v.startTime+" - "+v.endTime+"</option>";
+							// Text only: an Elementary 1:1 slot of 50 minutes reads as one hour (elementaryShownEnd in
+							// scheduleClassContent.js); the value, which the overlap check and the save use, stays real.
+							var shownEnd = showsHour ? elementaryShownEnd(slotStandardId, v.startTime, v.endTime) : v.endTime;
+							htmlTime = htmlTime + " <option value="+v.startTime+"-"+v.endTime+">"+v.startTime+" - "+shownEnd+"</option>";
 						});
 						htmlTime = htmlTime + " </select></span></div></div> ";	
 					});
@@ -1075,15 +1100,20 @@ function callRecurringShow(formId) {
 							html+=`<tr class='text-danger'>
 									<td>`+recurringclassForAA[k]['meetingDate']+`</td>`;
 									var slotResult = findMatchingAndMissMatchingSlots(classTimingArray[k].time, givenAvailabilityArray[k].time);
+									// Matched on the real times above; only the text of an Elementary 50-minute class reads as one hour.
+									var shownTiming = function(range){
+										return typeof elementaryShownRange12h === 'function' && typeof isElementaryHourForm === 'function' && isElementaryHourForm(formId)
+											? elementaryShownRange12h($('#'+formId+' #standardId').val(), range) : range;
+									};
 									html+=`<td>`;
 										$.each(slotResult, function(k,classtimingList){
 											if(k == 0){
 												$.each(classtimingList.Matching, function(i,machingTime){
-													html+=`<span class="text-success">${machingTime}</span><br/>`;
+													html+=`<span class="text-success">${shownTiming(machingTime)}</span><br/>`;
 												})
 											}else{
 												$.each(classtimingList.MissMatching, function(index,missMachingTime){
-													html+=`<span class="text-danger">${missMachingTime}</span><br/>`;
+													html+=`<span class="text-danger">${shownTiming(missMachingTime)}</span><br/>`;
 												});
 											}
 										});
@@ -1153,7 +1183,7 @@ function callRecurringShow(formId) {
 					htmlRecu = htmlRecu +"<td>"
 						+'<p class="mb-0">'+recurringclass[i]['studentName']+'</p>'
 						+'<p class="mb-0">'+recurringclass[i]['teachName']+'</p>'
-						+'<p class="mb-0">'+recurringclass[i]['subjects']+'</p>'
+						+'<p class="mb-0">'+recurringPreviewSubjects(formId, recurringclass[i]['subjects'])+'</p>'
 					+"</td>";
 					htmlRecu = htmlRecu +"<td>"
 						+'<p class="mb-0"><b>Teacher Timezone: </b>'+recurringclass[i]['teacherTime']+'</p>'
@@ -1269,6 +1299,98 @@ function checkUpdates(){
 	}
 }
 
+// Elementary two-subject class on the admin Recurring Class page (form recurringClass): the same "Second Course" field as the teacher's
+// Book a Class form, required once offered (secondSubjectRequiredMessage in scheduleClassContent.js). Offered only when the switch (SETTINGS
+// ELEMENTARY_TWO_SUBJECT_CLASS) is Y, the student is Elementary (11-17, 19) and the meeting is a One-Day or
+// Recurring Meeting. The server checks the same rules again (ElementarySecondSubject.resolve) and books with the
+// first subject only when it does not allow the second.
+function isRecurringSecondSubjectAllowed(formId){
+	var form = $('#'+formId);
+	var meetingType = form.find('#meetingType').val();
+	return form.find('#secondSubjectId').length > 0
+		&& (meetingType == 'ODM' || meetingType == 'RM')
+		&& typeof isElementaryStandard === 'function' && isElementaryStandard(form.find('#standardId').val())
+		&& typeof isElementaryTwoSubjectClassOn === 'function' && isElementaryTwoSubjectClassOn();
+}
+
+// Lists the student's courses (all Select Course options, the chosen one too, since the same course may be picked)
+// once a course is chosen. Shows the field only when it is allowed and the student has another course. Keeps the
+// current pick if it is still listed. Picking the same course sends no second subject (getRecurringSecondSubjectId).
+function refreshRecurringSecondSubjectField(formId){
+	var form = $('#'+formId);
+	var dropdown = form.find('#secondSubjectId');
+	if(dropdown.length == 0){
+		return;
+	}
+	var allowed = isRecurringSecondSubjectAllowed(formId);
+	if(!allowed && form.find('#secondSubjectDiv').css('display') == 'none' && !dropdown.val()){
+		// Not allowed and already hidden and empty (always so while the switch is N): leave the form untouched.
+		return;
+	}
+	var primary = form.find('#subjectIds').val();
+	var previous = dropdown.val();
+	dropdown.html('<option value="">Select</option>');
+	var otherCourses = 0;
+	if(allowed && primary){
+		form.find('#subjectIds option').each(function(){
+			var value = $(this).val();
+			if(value){
+				dropdown.append($('<option>').val(value).text($.trim($(this).text())));
+				if(value != primary){
+					otherCourses++;
+				}
+			}
+		});
+	}
+	if(previous && dropdown.find('option').filter(function(){ return $(this).val() == previous; }).length > 0){
+		dropdown.val(previous);
+	}else{
+		dropdown.val('');
+	}
+	form.find('#secondSubjectDiv').toggle(allowed && !!primary && otherCourses > 0);
+	if(typeof refreshRecurringClassCustomFields === 'function'){
+		refreshRecurringClassCustomFields();
+	}
+}
+
+// The second subject id to send from the admin page, or null when none is picked or it is not allowed for this class.
+function getRecurringSecondSubjectId(formId){
+	if(!isRecurringSecondSubjectAllowed(formId)){
+		return null;
+	}
+	var form = $('#'+formId);
+	var value = form.find('#secondSubjectId').val();
+	return value && value != form.find('#subjectIds').val() ? value : null;
+}
+
+// The picked second subject's name ('' when none), for the Title field and the Validate popup.
+function getRecurringSecondSubjectName(formId){
+	return getRecurringSecondSubjectId(formId) ? $.trim($('#'+formId+' #secondSubjectId option:selected').text()) : '';
+}
+
+// The admin page's Title field: "Student (Course)", or "Student (A + B)" when a second subject is picked.
+function setRecurringMeetingSubject(formId){
+	var stname = $("#"+formId+" #studentName").val();
+	var subjectName =$("#"+formId+" #subjectIds option:selected").text();
+	var secondSubjectName = getRecurringSecondSubjectName(formId);
+	// var meetingSubject = "Student Doubt Class - " + stname + " (" + subjectName + ")";
+	// No second subject (always so while the switch is N): exactly the old title, course text untouched.
+	var meetingSubject = stname + " (" + (secondSubjectName ? withSecondSubject($.trim(subjectName), secondSubjectName) : subjectName) + ")";
+	$("#"+formId+" #meetingSubject").val(meetingSubject);
+}
+
+// The course text of a row in the Validate popup: "A + B" when a second subject is picked, on the admin page
+// (form recurringClass) or on the teacher's Book a Class form (classroomSessionFilter).
+function recurringPreviewSubjects(formId, subjects){
+	var second = '';
+	if(formId == 'recurringClass' && $('#recurringClass #secondSubjectId').length > 0){
+		second = getRecurringSecondSubjectName(formId);
+	}else if(typeof getSecondSubjectNameForForm === 'function'){
+		second = getSecondSubjectNameForForm('classroomSessionFilter');
+	}
+	return second && typeof withSecondSubject === 'function' ? withSecondSubject(subjects, second) : subjects;
+}
+
 function getStudentDetails(formId,moduleId) {
 	hideMessage('');
 	var rollNo='';
@@ -1301,6 +1423,10 @@ function getStudentDetails(formId,moduleId) {
 				$('#'+formId+ ' #subjectIds').html('');
 				$('#'+formId+ ' #teacherId').html('');
 				$('#'+formId+ ' #studentStandardId').html('');
+				// Elementary two-subject class: a new student, so clear any second subject picked before
+				if(formId=='recurringClass'){
+					refreshRecurringSecondSubjectField(formId);
+				}
 			}
 			if (data['status'] == '0' || data['status'] == '2') {
 				if(formId=='classroomSessionFilter' && tt=='theme2'){
@@ -1366,12 +1492,11 @@ function getTeacherList(formId){
 	if(formId=='classroomSessionFilter'){
 		studentId=$('#'+formId+ ' #studentName option:selected').attr('data-studentid');
 	}else{
-		var stname = $("#"+formId+" #studentName").val();
-		var subjectName =$("#"+formId+" #subjectIds option:selected").text();
-		// var meetingSubject = "Student Doubt Class - " + stname + " (" + subjectName + ")";
-		var meetingSubject = stname + " (" + subjectName + ")";
-		
-		$("#"+formId+" #meetingSubject").val(meetingSubject);
+		// Elementary two-subject class: the course changed, so the second-subject list changes too
+		if(formId=='recurringClass'){
+			refreshRecurringSecondSubjectField(formId);
+		}
+		setRecurringMeetingSubject(formId);
 	}
 	var subjectId= $("#"+formId+" #subjectIds").val();
 	if(studentId!='' && studentId!=undefined){
@@ -1423,7 +1548,10 @@ function resetRecurring(formId,moduleId){
 	$('#'+formId+ ' #studentName').val("").trigger("change");
 	$('#'+formId+ ' #meetingDate').val("").datepicker("update");
 	$("#timeSlotSession .select2-search__field").css({"width":"100%"});
-	
+	if(formId=='recurringClass'){
+		refreshRecurringSecondSubjectField(formId);
+	}
+
 	// $("#"+formId+" #batchId").html('');
 }
 
@@ -1964,8 +2092,28 @@ function loadTeacherClassCounts(studentStandardId, subjectId) {
 	});
 }
 
+// TEMPORARY (user, 8 Dec 2026: "it will come back in two days"): teachers do not see the balance box for an
+// Elementary student (grade picked on the form = STANDARD_ID 11-17 or 19), neither on the Book a Class form
+// (#teacherFormBalanceTiles) nor in the Validate popup (#teacherBookingTiles). Other grades still show it, and so does
+// the admin Recurring Class page. To bring it back, set this to false. The booking rules card gets its numbers from
+// loadTeacherRuleSettings, so it does not need the tiles call.
+var HIDE_TEACHER_BALANCE_TILES = true;
+
+function hideTeacherBalanceTiles() {
+	if (!HIDE_TEACHER_BALANCE_TILES || typeof USER_ROLE == 'undefined' || USER_ROLE != 'TEACHER') {
+		return false;
+	}
+	// Same range as isElementaryStandard (jquery.commonFunction.js), kept here because that file can be an old cached copy.
+	var standardId = parseInt($('#classroomSessionFilter #standardId').val(), 10);
+	return (standardId >= 11 && standardId <= 17) || standardId === 19;
+}
+
 function loadTeacherBalanceTiles(target, studentStandardId, subjectId, allowAdmin) {
-	var mf = $('#classroomSessionFilter #meetingFor').val() || (allowAdmin ? $('#recurringClass #meetingType').val() : '');
+	if (hideTeacherBalanceTiles()) {
+		$(target).html('');
+		return;
+	}
+	var mf =$('#classroomSessionFilter #meetingFor').val() || (allowAdmin ? $('#recurringClass #meetingType').val() : '');
 	if (mf == 'PTM' || mf == 'CUSTOM') {
 		$(target).html('');
 		return;
@@ -1986,7 +2134,7 @@ function loadTeacherBalanceTiles(target, studentStandardId, subjectId, allowAdmi
 		success: function (response) {
 			var student = $('#classroomSessionFilter #studentName option:selected').text().split(' (')[0] || (allowAdmin ? $.trim($('#recurringClass #studentName').val() || '') : '');
 			var course = $('#classroomSessionFilter #subjectIds option:selected').text().split(' (')[0] || (allowAdmin ? $('#recurringClass #subjectIds option:selected').text().split(' (')[0] : '');
-			var title = student && course ? student + ' · ' + course : '';
+			var title = student && course ? student + ' · ' + tilesCourseWithSecond(course, allowAdmin) : '';
 			$(target).html(response.status == '1' ? teacherBalanceTilesHtml(response.tiles, title) : '');
 			if (response.status == '1' && response.tiles) {
 				loadTeacherClassCounts(studentStandardId, response.tiles.countSubjectId != null ? response.tiles.countSubjectId : subjectId);
@@ -2000,6 +2148,32 @@ function loadTeacherBalanceTiles(target, studentStandardId, subjectId, allowAdmi
 		}
 	});
 }
+
+// The course in the tiles title. An Elementary two-course class shows "A + B" (the balance is shared, SUBJECT_ID 0).
+// The second course name is '' for other grades, when none is picked, and while the switch is N: then the title is as before.
+function tilesCourseWithSecond(course, allowAdmin) {
+	if (!course || typeof withSecondSubject !== 'function') {
+		return course;
+	}
+	var second = '';
+	if ($('#classroomSessionFilter #secondSubjectId').length && typeof getSecondSubjectNameForForm === 'function') {
+		second = getSecondSubjectNameForForm('classroomSessionFilter');
+	}
+	if (!second && allowAdmin && $('#recurringClass #secondSubjectId').length) {
+		second = getRecurringSecondSubjectName('recurringClass');
+	}
+	return second ? withSecondSubject(course, second.split(' (')[0]) : course;
+}
+
+// Teacher form: picking or clearing the second course updates the tiles title (the counts do not change).
+$(document).on('change', '#classroomSessionFilter #secondSubjectId', function () {
+	var titleBox = $('#teacherFormBalanceTiles .tb-title');
+	var student = $('#classroomSessionFilter #studentName option:selected').text().split(' (')[0];
+	var course = $('#classroomSessionFilter #subjectIds option:selected').text().split(' (')[0];
+	if (titleBox.length && student && course) {
+		titleBox.text(student + ' · ' + tilesCourseWithSecond(course, false) + ' · balance before this booking');
+	}
+});
 
 var TEACHER_TILES_TIMER = null;
 $(document).on('change', '#classroomSessionFilter #meetingFor, #classroomSessionFilter #standardId', function () {

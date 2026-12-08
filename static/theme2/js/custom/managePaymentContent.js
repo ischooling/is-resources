@@ -471,10 +471,19 @@ async function getAdvancePaymentSearchResult(formId, data, moduleId) {
 					html += '<span class="btn btn-sm btn-primary  mr-1" onclick="showPaymentPopup(' + apsrSingle.userPaymentDetailsId + ',\'E\');">Edit</span>';
 				}
 			}
-            // for edit invoice
-            // else if(apsrSingle.entityType == "INVOICE"){
-            //     html += '<span class="btn btn-sm btn-primary  mr-1" onclick="(' + apsrSingle.userPaymentDetailsId + ',\'E\');">Edit</span>';
-            // }
+            else if(apsrSingle.paymentTitle=='EXTERNAL_PAYMENT'){
+				var eligibleForEdit=false;
+				if (apsrSingle.paymentStatus != 'SUCCESS') {
+					eligibleForEdit=true;
+				}else{
+					if(USER_ROLE=='DIRECTOR'){
+						eligibleForEdit=true;
+					}
+				}
+				if(eligibleForEdit || isUserAllowed){
+					html += '<span class="btn btn-sm btn-warning  mr-1" onclick="goToEditInvoice(' + apsrSingle.userPaymentDetailsId + ');">Edit Invoice</span>';
+				}
+			}
             else{
 				var eligibleForEdit=false;
 				if (apsrSingle.paymentStatus != 'SUCCESS') {

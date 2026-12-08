@@ -517,9 +517,17 @@ function initPayment() {
 }
 
 function initInvoice() {
+    invoiceEditPayId = null;
     $("#dashboardContentInHTML").hide();
     $("#dashboardContentInHTMLAdditional").show();
     renderInvoiceContent("Y", "Y", "", true);
+}
+
+function goToEditInvoice(payId) {
+    invoiceEditPayId = null;
+    $("#dashboardContentInHTML").hide();
+    $("#dashboardContentInHTMLAdditional").empty().show();
+    editExistingInvoice(payId);
 }
 
 function initLeadReportList() {
@@ -820,6 +828,7 @@ function backToMain(tableId, modalID){
 		location.reload();
 		return;
 	}
+	if(typeof invoiceEditPayId !== "undefined"){ invoiceEditPayId = null; }
 	$("#dashboardContentInHTML").show();
 	$("#dashboardContentInHTMLAdditional").hide();
 	$('html, body').animate({ scrollTop: 0 }, 500);

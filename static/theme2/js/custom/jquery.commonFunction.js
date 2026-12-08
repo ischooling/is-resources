@@ -9361,6 +9361,39 @@ function skipNewReleaseRequest() {
   vcSchedule(VC_DELAY_REPEAT);
 }
 
+// Elementary two-subject class: "A + B" when a class has a second subject, otherwise the name unchanged.
+function withSecondSubject(name, secondName) {
+  var second = (secondName === undefined || secondName === null) ? '' : String(secondName).trim();
+  if (second === '') {
+    return name;
+  }
+  var first = (name === undefined || name === null) ? '' : String(name).trim();
+  return first === '' ? second : first + ' + ' + second;
+}
+
+// Elementary two-subject class switch (SETTINGS CONFIGURATION / ELEMENTARY_TWO_SUBJECT_CLASS = Y), read once per page.
+function isElementaryTwoSubjectClassOn() {
+  if (window.__ELEMENTARY_TWO_SUBJECT_CLASS !== undefined) {
+    return window.__ELEMENTARY_TWO_SUBJECT_CLASS;
+  }
+  try {
+    var value = getSettingMetaValue(getSettingsByTypeAndKey('CONFIGURATION', 'ELEMENTARY_TWO_SUBJECT_CLASS', false));
+    window.__ELEMENTARY_TWO_SUBJECT_CLASS = String(value || '').trim().toUpperCase() === 'Y';
+  } catch (e) {
+    window.__ELEMENTARY_TWO_SUBJECT_CLASS = false;
+  }
+  return window.__ELEMENTARY_TWO_SUBJECT_CLASS;
+}
+
+// Elementary = STANDARD_ID 11-17, or 19 (flex).
+function isElementaryStandard(standardId) {
+  var id = parseInt(standardId, 10);
+  return (id >= 11 && id <= 17) || id === 19;
+}
+
+// secondSubjectRequiredMessage (Elementary Second Course required check) is in scheduleClassContent.js, which loads
+// fresh on every page open; this file stays cached until SETTINGS SCRIPT_VERSION changes.
+
 function isEmailSearchFilterAllowed() {
   if (window.__EMAIL_SEARCH_FILTER_ALLOWED !== undefined) {
     return window.__EMAIL_SEARCH_FILTER_ALLOWED;

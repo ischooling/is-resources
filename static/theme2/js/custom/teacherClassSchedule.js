@@ -140,6 +140,10 @@ async function callTeacherClassSchedule() {
         events.forEach(function (obj) {
             obj.start = convertDatetimeWithFormat(obj.start, obj.timezone, teacherTimezone, DATE_UTC + 'T' + TIME_UTC);
             obj.end = convertDatetimeWithFormat(obj.end, obj.timezone, teacherTimezone, DATE_UTC + 'T' + TIME_UTC);
+            // shownEnd: the end to show (an Elementary 50-minute 1:1 class reads as one hour); status keeps obj.end
+            if (obj.shownEnd) {
+                obj.shownEnd = convertDatetimeWithFormat(obj.shownEnd, obj.timezone, teacherTimezone, DATE_UTC + 'T' + TIME_UTC);
+            }
             finalEvents.push(obj);
         });
     }
@@ -198,7 +202,7 @@ function renderTeacherScheduleTable(events, startDate, endDate) {
                 html += '<tr class="' + event.category + '-teacher-row even-teacher-row" data-event-id="' + event.id + '">' +
                     '<td class="py-2">' + serial++ + '</td>' +
                     '<td class="py-2">' + (event.courseName || 'N/A') + '</td>' +
-                    '<td class="py-2">' + formatTimeRange(event.start, event.end) + '</td>' +
+                    '<td class="py-2">' + formatTimeRange(event.start, event.shownEnd || event.end) + '</td>' +
                     '<td class="py-2">' + typeBadge + '</td>' +
                     '<td class="py-2 teacher-status-cell">' + getStatusBadge(eventStatus) + '</td>' +
                     '<td class="py-2">' + viewSummaryBtn + '</td>' +
@@ -330,7 +334,7 @@ function getTeacherClassSummaryModal() {
 function buildTeacherSummaryBodyHTML(details, eventObj) {
     var courseName = (eventObj && eventObj.courseName) ? eventObj.courseName : (details.subjectName || details.courseName || 'N/A');
     var startMoment = (eventObj && eventObj.start) ? moment(eventObj.start) : null;
-    var endMoment = (eventObj && eventObj.end) ? moment(eventObj.end) : null;
+    var endMoment = (eventObj && (eventObj.shownEnd || eventObj.end)) ? moment(eventObj.shownEnd || eventObj.end) : null;
     var classDate = (startMoment && startMoment.isValid()) ? startMoment.format("MMMM D, YYYY") : 'N/A';
     var classTime = ((startMoment && startMoment.isValid()) ? startMoment.format("hh:mm A") : 'N/A') +
                     ' - ' + ((endMoment && endMoment.isValid()) ? endMoment.format("hh:mm A") : 'N/A');

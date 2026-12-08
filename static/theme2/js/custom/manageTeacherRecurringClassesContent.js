@@ -126,7 +126,7 @@ async function getRecurringClassesContentTeacher(titlle, roleAndModule, schoolId
 
 
 function getRecurringClassesHeaderData(){
-	var html='<th>S.No.</th><th>Student Name/Timezone</th><th>Learning Program/LMS Platform</th><th>Grade/Course Name</th><th>Start Date - End Date/Timezone<br />Timings/Session Count</th><th>Joining Link Before</th><th>Class Duration/ Buffer Time </th><th>Added By/Added Date Time</th><th>Status</th><th>Action</th>';
+	var html='<th>S.No.</th><th>Student Name/Timezone</th><th>Learning Program/LMS Platform</th><th>Grade/Course Name</th><th>Start Date - End Date/Timezone<br />Timings/Session Count</th><th>Class Duration</th><th>Added By/Added Date Time</th><th>Status</th><th>Action</th>';
 	return '<thead><tr>'+html+'</tr></thead><tbody></tbody>';
 }
 
@@ -137,11 +137,36 @@ function getRecurringClassesTable(tableId){
 	return html;
 }
 
+// Teacher view: a 50-minute One-to-One recurring class is shown as 60 minutes (display only, nothing is saved).
+function isTeacherOneToOneRecurring(v){
+	return typeof USER_ROLE !== 'undefined' && USER_ROLE === 'TEACHER'
+		&& String(v.enrollType || '').toLowerCase().indexOf('one-to-one') === 0
+		&& String(v.enrollType || '').toLowerCase().indexOf('flex') === -1
+		&& [11, 12, 13, 14, 15, 16, 17, 19].indexOf(Number(v.standardId)) > -1
+		&& String(v.classDuration) === '50';
+}
+
+// "Mon (09:00 AM-09:50 AM), Wed (...)" -> every 50-minute range gets its end moved 10 minutes later.
+function stretchRecurringTimings(timings){
+	return String(timings || '').replace(/(\d{1,2}):(\d{2})\s*(AM|PM)(\s*-\s*)(\d{1,2}):(\d{2})\s*(AM|PM)/gi, function(all, h1, m1, p1, sep, h2, m2, p2){
+		var to24 = function(h, m, p){ return ((parseInt(h, 10) % 12) + (/pm/i.test(p) ? 12 : 0)) * 60 + parseInt(m, 10); };
+		var start = to24(h1, m1, p1), end = to24(h2, m2, p2);
+		if (((end - start) + 1440) % 1440 !== 50) { return all; }
+		var newEnd = (end + 10) % 1440;
+		var hh = Math.floor(newEnd / 60), mm = newEnd % 60;
+		var h12 = hh % 12 === 0 ? 12 : hh % 12;
+		return h1 + ':' + m1 + ' ' + p1 + sep + (h12 < 10 ? '0' : '') + h12 + ':' + (mm < 10 ? '0' : '') + mm + ' ' + (hh >= 12 ? 'PM' : 'AM');
+	});
+}
+
 function getRecurringClassesBodyData(dataList){
     console.log(dataList);
 
     var html='';
 	$.each(dataList, function(k, v) {
+		var oneToOneStretch = isTeacherOneToOneRecurring(v);
+		var shownTimings = oneToOneStretch ? stretchRecurringTimings(v.timings) : v.timings;
+		var shownDuration = oneToOneStretch ? 60 : v.classDuration;
         html+='<tr>'
                 +'<td>'+(k+1)+'</td>'
                 // +'<td id="recurring_class_'+v.id+'}" class="recurring_class_'+v.id+'">('+v.meetingVendor+')<br/>';
@@ -168,10 +193,11 @@ function getRecurringClassesBodyData(dataList){
            html+='</td>'
                 +'<td>'+v.studentName+'<br/>'+v.timezoneStudent+(isEmailSearchFilterAllowed() ? '<br/>'+(v.studentEmail || '') : '')+'</td>'
                 +'<td>'+v.enrollType+'<br/>'+v.lmsPlatformString+'</td>'
-                +'<td><br/>'+v.grades+'<br/>'+v.subjects+'</td>'
-                +'<td>'+v.startDate+'-'+v.endDate+'<br/>('+v.timezone+')<br/><br/>'+v.timings+'<br/>'+v.sessionCount+' session</td>'
-                +'<td>'+v.showLinkBefore+' Mins</td>'
-                +'<td>'+v.classDuration+' Mins / '+v.buffertime+' Mins</td>'
+                // shownSubjects = "first course + second course" for an Elementary two-subject series (from its meetings)
+                +'<td><br/>'+v.grades+'<br/>'+(v.shownSubjects || v.subjects)+'</td>'
+                +'<td>'+v.startDate+'-'+v.endDate+'<br/>('+v.timezone+')<br/><br/>'+shownTimings+'<br/>'+v.sessionCount+' session</td>'
+                // No "Joining Link Before" column and no buffer time (user, 8 Dec 2026)
+                +'<td>'+shownDuration+' Mins</td>'
                 +'<td>'+v.createdByName+' / '+v.createdAt+'</td>'
                 +'<td>'+v.active+'</td>'
                 +'<td>';

@@ -238,11 +238,26 @@ var FEEDBACK_EVENT_MAP = (typeof FEEDBACK_EVENT_MAP !== "undefined" && FEEDBACK_
         //      
         //     registerCourse(courseId, getCourseLabel(rawEvent), eventType);
         // }
+        // An Elementary (grade 11-17 or 19) 50-minute One-to-One class (STUDENT_DOUBT_SESSION) is shown as 60 minutes, for every role
+        // (same rule as ElementaryClassTime.java). Display only - localEndMoment (live / ended logic, feedback) keeps the backend end;
+        // displayEndMoment is what the times on screen and the calendar block are drawn from. standardId: the class grade, else the student's.
+        var displayEndMoment = endMoment;
+        if (eventType === "class" && !allDay
+            && rawEvent.category === "CLASS" && rawEvent.eventType === "STUDENT_DOUBT_SESSION"
+            && [11, 12, 13, 14, 15, 16, 17, 19].indexOf(Number(rawEvent.standardId)) > -1 && startMoment && endMoment
+            && Math.round(endMoment.diff(startMoment, "minutes", true)) === 50) {
+            displayEndMoment = startMoment.clone().add(60, "minutes");
+        }
         var normalized = $.extend({}, rawEvent, {
             id: rawEvent.id || rawEvent.eventId || ("event-" + Math.random().toString(36).slice(2)),
+            // Elementary two-subject class: show "A + B" wherever eventTitle is shown. The course colour and filter
+            // above still match on the primary subject (rawEvent.eventTitle / subjectId).
+            eventTitle: (rawEvent.secondSubjectName && typeof withSecondSubject === "function")
+                ? withSecondSubject(rawEvent.eventTitle, rawEvent.secondSubjectName) : rawEvent.eventTitle,
             title: ((rawEvent.category == "CLASS" && (rawEvent.eventType == "PTM" || rawEvent.eventType == "CUSTOM" || rawEvent.eventType == "DEMO_TRANSLATION" || rawEvent.eventType == "BATCH")) ? title : rawEvent.category != "CLASS"?title:""),
             start: startMoment ? startMoment.format() : rawEvent.start,
-            end: endMoment ? endMoment.format() : rawEvent.end,
+            // the block is drawn to the shown end (one hour for an Elementary 50-minute 1:1 class); logic reads localEndMoment
+            end: displayEndMoment ? displayEndMoment.format() : rawEvent.end,
             name: "",
             // Original teacher/student name (name is blanked above) — kept for the feedback flow.
             origName: rawEvent.name || rawEvent.teacherName || "",
@@ -252,9 +267,10 @@ var FEEDBACK_EVENT_MAP = (typeof FEEDBACK_EVENT_MAP !== "undefined" && FEEDBACK_
             className: buildEventClassNames(rawEvent, eventType, courseId),
             localStartMoment: startMoment,
             localEndMoment: endMoment,
+            displayEndMoment: displayEndMoment,
             localDateKey: startMoment ? startMoment.format("YYYY-MM-DD") : "",
             eventDate: startMoment ? startMoment.format("MMM D, YYYY") : "",
-            displayTime: startMoment && endMoment ? startMoment.format("hh:mm A") + " - " + endMoment.format("hh:mm A") : "",
+            displayTime: startMoment && displayEndMoment ? startMoment.format("hh:mm A") + " - " + displayEndMoment.format("hh:mm A") : "",
             backgroundColor: "#fff",
             borderColor: getEventTextColor(eventType, courseId),
             textColor: getEventTextColor(eventType, courseId)
@@ -2633,7 +2649,7 @@ var FEEDBACK_EVENT_MAP = (typeof FEEDBACK_EVENT_MAP !== "undefined" && FEEDBACK_
         var status = getEventStatus(event);
         if (event.localStartMoment) {
             if (event.localEndMoment) {
-                var mins = event.localEndMoment.diff(event.localStartMoment, "minutes");
+                var mins = (event.displayEndMoment || event.localEndMoment).diff(event.localStartMoment, "minutes");
                 if (mins > 0) {
                     var hours = Math.floor(mins / 60);
                     var minutes = mins % 60;

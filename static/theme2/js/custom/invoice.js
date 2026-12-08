@@ -1,6 +1,7 @@
 var schoolSettingsTechnical;
 var payIdAfterSave;
 var isDiscountApplied = false;
+var invoiceEditPayId = null;
 var invoice = {
     invoiceNo: $("#invoiceId").val(),
     invoiceDate: $("#invoiceDate").val(),
@@ -211,6 +212,9 @@ function saveInvoice() {
     syncItems();
     if (validateInvoice() !== true) return;
     var payload = updateInvoiceObject();
+    if (invoiceEditPayId) {
+        payload.payId = invoiceEditPayId;
+    }
     $.ajax({
         url: BASE_URL + CONTEXT_PATH + 'v1/invoice/create-invoice/'+ UNIQUEUUID,
         type: "POST",
@@ -223,7 +227,9 @@ function saveInvoice() {
                 showMessageTheme2(0, res.message);
             } else {
                 isDiscountApplied = false;
-                // if(type == 'save'){
+                if (invoiceEditPayId) {
+                    showMessageTheme2(1, "Invoice updated successfully!");
+                } else {
                     showMessageTheme2(1, "Invoice saved successfully!");
                     $("#invoiceButtonWrapper").hide();
                     $("#invoiceCopyButtonWrapper").show();
@@ -251,6 +257,7 @@ function saveInvoice() {
                     } else {
                         $("#invoiceSendMailBtn").hide();
                     }
+                }
                     // setTimeout(() => {
                     //     window.location.href = newUrl;
                     // }, 1000);
@@ -496,3 +503,113 @@ function getInvoicePaymentDetails(payId){
 //         }
 //     });
 // }
+
+async function editExistingInvoice(payId) {
+    invoiceEditPayId = payId;
+    schoolSettingsTechnical = await getSchoolSettingsTechnical(SCHOOL_ID);
+    var payload = { withStamp: "", onlyHtml: "", payId };
+    $.ajax({
+        url: BASE_URL + CONTEXT_PATH + 'v1/invoice/get-payment-details',
+        type: "POST",
+        contentType: "application/json",
+        data: JSON.stringify(payload),
+        global: false,
+        success: function (responseData) {
+            if (responseData.status != "success") {
+                showMessageTheme2(0, responseData.message);
+                return;
+            }
+            var content = invoiceHeader() + invoiceEditorContent();
+            $("#dashboardContentInHTMLAdditional").html(content);
+
+            $("#invoiceId").val(responseData.invoiceNo);
+            $("#invoicePaymentTitle").val(responseData.invoiceTitle ?? "");
+            $("#invoiceDate").datepicker({
+                autoclose: true,
+                format: 'M d, yyyy',
+                startDate: '-2d',
+                todayHighlight: true
+            }).datepicker("setDate", new Date(responseData.invoiceDate));
+            $("#invoiceDescription").val(responseData.description ?? "");
+
+            // Payer phone
+            inputPayerContact = document.querySelector("#payerPhone");
+            var payerPhone = responseData.payer?.phone ?? "";
+            var payerIsd = payerPhone.split("-")[0].replace("+", "") || "1";
+            var payerIso = getIsoFromIsd(payerIsd);
+            itiPayerContcat = initPhoneInputV29(inputPayerContact, {
+                initialCountry: payerIso,
+                onCountryChange: function (country) {
+                    $('#payerCountryData').val(country ? country.iso2 : '');
+                    $('#payerCountryIsd').val(country ? country.dialCode : '');
+                }
+            });
+            $("#payerName").val(responseData.payer?.name ?? "");
+            $("#payerEmail").val(responseData.payer?.email ?? "");
+            $("#payerAddress").val(responseData.payer?.addressLine ?? "");
+            $("#payerPIN").val(responseData.payer?.pinCode ?? "");
+            $("#payerPhone").val(payerPhone.includes("-") ? payerPhone.split("-")[1] : payerPhone);
+            clearContactNumberOnCountryChange(inputPayerContact);
+
+            // Recipient phone
+            inputRecipientContact = document.querySelector("#recipientPhone");
+            var recipientPhone = responseData.payTo?.phone ?? "";
+            var recipientIsd = recipientPhone.split("-")[0].replace("+", "") || "1";
+            var recipientIso = getIsoFromIsd(recipientIsd);
+            itiRecipientContcat = initPhoneInputV29(inputRecipientContact, {
+                initialCountry: recipientIso,
+                onCountryChange: function (country) {
+                    $('#recipientCountryData').val(country ? country.iso2 : '');
+                    $('#recipientCountryIsd').val(country ? country.dialCode : '');
+                }
+            });
+            $("#recipientName").val(responseData.payTo?.name ?? "");
+            $("#recipientEmail").val(responseData.payTo?.email ?? "");
+            $("#recipientAddress").val(responseData.payTo?.addressLine ?? "");
+            $("#recipientPIN").val(responseData.payTo?.pinCode ?? "");
+            $("#recipientPhone").val(recipientPhone.includes("-") ? recipientPhone.split("-")[1] : recipientPhone);
+            clearContactNumberOnCountryChange(inputRecipientContact);
+
+            // Dropdowns
+            $("#payerCountry").select2({ theme: "bootstrap4" });
+            $("#payerState").select2({ theme: "bootstrap4" });
+            $("#payerCity").select2({ theme: "bootstrap4" });
+            getAllCountryList('payerDetails', 'payerCountry');
+            $("select#payerCountry").on("change", function () { callStates('payerDetails', this.value, 'payerCountry', 'payerState'); });
+            $("select#payerState").on("change", function () { callCities('payerDetails', this.value, 'payerState', 'payerCity'); });
+
+            $("#recipientCountry").select2({ theme: "bootstrap4" });
+            $("#recipientState").select2({ theme: "bootstrap4" });
+            $("#recipientCity").select2({ theme: "bootstrap4" });
+            getAllCountryList('recipientDetails', 'recipientCountry');
+            $("select#recipientCountry").on("change", function () { callStates('recipientDetails', this.value, 'recipientCountry', 'recipientState'); });
+            $("select#recipientState").on("change", function () { callCities('recipientDetails', this.value, 'recipientState', 'recipientCity'); });
+
+            $("#payerCountry").val(responseData.payer.countryId).trigger("change");
+            setTimeout(() => {
+                $("#payerState").val(responseData.payer.stateId).trigger("change");
+                setTimeout(() => { $("#payerCity").val(responseData.payer.cityId).trigger("change"); }, 500);
+            }, 500);
+
+            $("#recipientCountry").val(responseData.payTo.countryId).trigger("change");
+            setTimeout(() => {
+                $("#recipientState").val(responseData.payTo.stateId).trigger("change");
+                setTimeout(() => { $("#recipientCity").val(responseData.payTo.cityId).trigger("change"); }, 500);
+            }, 500);
+
+            // Items
+            responseData.items.forEach(item => { addItem(item.title, item.rate, item.quantity); });
+
+            // Change button/heading to indicate edit mode
+            $("button[onclick='saveInvoice();']").text("Update Invoice");
+            $("h4.font-weight-bold").filter(function () { return $(this).text().trim() === "Invoice Editor"; }).text("Edit Invoice");
+
+            if (typeof refreshCustomFieldState === 'function') {
+                setTimeout(function () { refreshCustomFieldState($('#invoiceFormContainer')); }, 0);
+            }
+        },
+        error: function (xhr) {
+            showMessageTheme2(0, JSON.parse(xhr.responseText).message);
+        }
+    });
+}

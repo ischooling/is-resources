@@ -313,7 +313,16 @@ function tdRenderTeachers() {
     this.setAttribute("aria-sort", this.getAttribute("data-sort") === TD.sort ? (TD.sortDir === "asc" ? "ascending" : "descending") : "none");
   });
   var maxH = 0;
-  list.forEach(function (t) { maxH = Math.max(maxH, t.givenSelfHours + t.givenAdminHours + t.bookedOutsideHours); });
+  TD.noSlotMax = 0;
+  list.forEach(function (t) {
+    maxH = Math.max(maxH, t.givenSelfHours + t.givenAdminHours + t.bookedOutsideHours);
+    TD.noSlotMax = Math.max(TD.noSlotMax, (t.askedNoSlot || 0) + (t.askedNearbyNotBooked || 0));
+  });
+  // the second header row sticks just under the first
+  var r1 = $("#tdTeacherHead .td-tt-r1 th.td-grp").outerHeight();
+  if (r1) {
+    $("#tdTeacherHead .td-tt-r2 th").css("top", r1 + "px");
+  }
   $("#tdTeacherRows").html(list.map(function (t, i) { return tdTeacherRowHtml(t, maxH, i + 1); }).join("")
     || '<tr><td colspan="17" class="muted">No teachers for these filters.</td></tr>');
   var label = TD.status ? (TD_STATUS[TD.status] || ["", TD.status])[1] : "";
@@ -478,6 +487,7 @@ async function tdTeacher(teacherUserId, day) {
   if (TD.panelTeacher !== teacherUserId) {
     TD.planBand = null; // a new teacher starts on All | All
     TD.planSide = null;
+    TD.planZone = null; // and in the teacher's own time
   }
   TD.panelTeacher = teacherUserId;
   var call = (TD.panelCall || 0) + 1; // a later click wins; an older answer is dropped
@@ -495,8 +505,11 @@ async function tdTeacher(teacherUserId, day) {
   };
   var pane = function (key, html) { return '<div class="td-pane' + (tab === key ? " on" : "") + '" data-pane="' + key + '">' + html + "</div>"; };
   // Open the panel at once; each tab fills in when its own data arrives, so the faster one is not held back.
-  tdOpen(tdTeacherHeadHtml(t) + '<div class="td-tabs" role="tablist">' + tabBtn("plan", "Weekly plan") + tabBtn("hours", "Hours and classes") + tabBtn("ledger", "Time ledger") + "</div>"
-    + pane("plan", keptPlan || loading) + pane("hours", keptHours || loading) + pane("ledger", loading));
+  tdOpen(tdTeacherHeadHtml(t) + '<div class="td-tabs" role="tablist">' + tabBtn("plan", "Weekly plan") + tabBtn("hours", "Hours and classes") + tabBtn("ledger", "Time ledger") + tabBtn("time", "Teacher's time") + "</div>"
+    + pane("plan", keptPlan || loading) + pane("hours", keptHours || loading) + pane("ledger", loading) + pane("time", ""));
+  if (tab === "time") {
+    tdLoadTeacherTime(teacherUserId, "#tdDrawerBody .td-pane[data-pane='time']");
+  }
   var fill = function (key, html) {
     if (TD.panelCall === call) {
       $("#tdDrawerBody .td-pane[data-pane='" + key + "']").html(html);
@@ -572,6 +585,9 @@ function tdDayToggle(btn) {
 
 function tdPanelTab(tab) {
   TD.panelTab = tab;
+  if (tab === "time" && TD.panelTeacher) {
+    tdLoadTeacherTime(TD.panelTeacher, "#tdDrawerBody .td-pane[data-pane='time']");
+  }
   $("#tdDrawerBody .td-tab, #tdDrawerHead .td-tab").each(function () { $(this).toggleClass("on", $(this).data("tab") === tab); });
   $("#tdDrawerBody .td-pane").each(function () { $(this).toggleClass("on", $(this).data("pane") === tab); });
 }
@@ -587,6 +603,7 @@ async function tdPart(teacherUserId, part, title) {
     return;
   }
   tdEnter("part:" + teacherUserId + ":" + part);
+  TD.partFilter = null;
   tdOpen('<p class="muted">Loading…</p>');
   try {
     var d = await tdPost("drill", $.extend(tdFilters(), { kind: "teacherPart", teacherUserId: teacherUserId, part: part }));
@@ -749,14 +766,117 @@ function tdCsv(name, header, rows) {
   setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
 }
 
+/** The bar of a teacher row: this teacher's requests in these dates, counted by the hour asked for; a count opens those requests date-wise. */
+async function tdTeacherRequests(teacherUserId) {
+  var t = tdFindTeacher(teacherUserId);
+  if (!t) {
+    return;
+  }
+  tdEnter("askedTimes:" + teacherUserId);
+  TD.askZone = null; // the page's zone first
+  tdOpen('<p class="muted">Loading…</p>');
+  try {
+    var d = await tdPost("drill", $.extend(tdFilters(), { kind: "requests", teacherId: teacherUserId }));
+    tdOpen(d.status != "1" ? '<p class="muted">' + tdEsc(d.message) + "</p>" : tdAskedTimesHtml(t, d));
+  } catch (e) {
+    tdOpen('<p class="muted">These requests could not load. Please try again.' + tdWhy(e) + "</p>");
+  }
+}
+
+/** The requests popup tabs: 1 = by asked time, 2 = the teacher's own time (loaded the first time it opens). */
+async function tdReqTab(n, teacherUserId) {
+  var box = $("#tdDrawerBody");
+  box.find(".td-subtab").each(function () { $(this).toggleClass("on", +$(this).attr("data-rt") === n); });
+  box.find(".td-rt-pane").each(function () { $(this).toggle(+$(this).attr("data-rt") === n); });
+  if (n === 2) {
+    tdLoadTeacherTime(teacherUserId, "#tdDrawerBody .td-rt-pane[data-rt='2']");
+  }
+}
+
+/** Fills a Teacher's time pane once (the requests popup tab or the teacher popup tab). */
+async function tdLoadTeacherTime(teacherUserId, sel) {
+  var pane = $(sel);
+  if (!pane.length || pane.data("loaded")) {
+    return;
+  }
+  pane.data("loaded", true).html('<p class="muted">Loading…</p>');
+  try {
+    var d = await tdPost("drill", $.extend(tdFilters(), { kind: "teacherTime", teacherUserId: teacherUserId }));
+    if (d.status != "1") {
+      pane.html('<p class="muted">' + tdEsc(d.message) + "</p>");
+      return;
+    }
+    TD.teacherTime = { t: tdFindTeacher(teacherUserId), d: d, sel: sel };
+    pane.html(tdTeacherTimeHtml(TD.teacherTime.t, d, "view")); // the logged-in user's zone first, like the rest of the page
+  } catch (e) {
+    pane.data("loaded", false).html('<p class="muted">The teacher\'s time could not load. Please try again.' + tdWhy(e) + "</p>");
+  }
+}
+
+/** The zone switch of the Teacher's time tab: the teacher's own zone or the page's. */
+function tdTeacherTimeZone(key) {
+  var c = TD.teacherTime;
+  if (c) {
+    $(c.sel).html(tdTeacherTimeHtml(c.t, c.d, key));
+  }
+}
+
+/** The zone switch of the By asked time tab: the page's zone (default) or the teacher's. */
+function tdAskZone(key) {
+  TD.askZone = key;
+  var c = TD.askCtx;
+  if (c) {
+    $("#tdDrawerBody .td-rt-pane[data-rt='1']").html(tdAskedPaneHtml(c.t, c.d));
+  }
+}
+
+/** One count of the asked-times table: the date-wise requests of that hour, for this teacher only. */
+function tdAskedOpen(teacherUserId, hour, what) {
+  var t = tdFindTeacher(teacherUserId);
+  var c = TD.askCtx;
+  if (c && TD.askZone === "teacher") {
+    // an hour of the teacher's day is not one hour of the page's zone, so the list is cut from the rows already here
+    var shift = tdAskShift(c.d);
+    var keep = { all: function () { return true; }, none: function (r) { return r.result === "NONE"; }, near: function (r) { return r.result === "NEAREST" && !r.booked; }, booked: function (r) { return r.booked; } }[what];
+    var rows = c.d.rows.filter(function (r) { return tdAskAt(r, shift).getHours() === hour && keep(r); });
+    var label = { all: "", none: " · got no slot", near: " · nearby time, not booked", booked: " · booked" }[what];
+    var title = (t ? t.name : "Teacher") + " · " + tdHour(hour) + " " + c.d.teacherZone + label;
+    tdEnter("askedLocal:" + teacherUserId + ":" + hour + ":" + what);
+    TD.lastRequests = rows;
+    TD.lastTitle = title;
+    tdOpen(tdRequestsHtml(title, { total: rows.length, shown: rows.length, rows: rows }, false));
+    return;
+  }
+  var pick = { all: [null, null, ""], none: ["NONE", null, " · got no slot"], near: ["NEAREST", false, " · nearby time, not booked"], booked: [null, true, " · booked"] }[what];
+  tdRequests(pick[0], null, hour, null, (t ? t.name : "Teacher") + " · " + tdHour(hour) + pick[2], null, null, null, pick[1], null, { teacherId: teacherUserId });
+}
+
+/** The held count of a teacher row: each recurring series and whether its student comes. */
+async function tdRecurringSeries(teacherUserId) {
+  var t = tdFindTeacher(teacherUserId);
+  if (!t) {
+    return;
+  }
+  tdEnter("series:" + teacherUserId);
+  tdOpen('<p class="muted">Loading…</p>');
+  try {
+    var d = await tdPost("drill", $.extend(tdFilters(), { kind: "recurringSeries", teacherUserId: teacherUserId }));
+    tdOpen(d.status != "1" ? '<p class="muted">' + tdEsc(d.message) + "</p>" : tdSeriesHtml(t, d));
+  } catch (e) {
+    tdOpen('<p class="muted">The recurring classes could not load. Please try again.' + tdWhy(e) + "</p>");
+  }
+}
+
 function tdExportTeachers() {
   var f = tdFilters();
   tdCsv("teacher-dashboard-" + f.from + "-to-" + f.to,
-    ["Sr.", "Teacher", "Timezone", "Given by teacher (h)", "Added by admin or system (h)", "Booked inside (h)", "Outside own time (h)", "1:1 (h)", "Batch (h)", "Other (h)", "Recurring (h)", "Free (h)",
-      "Leakage (h)", "Booked %", "Recorded (h)", "Accepted (h)", "Contract total (h)", "Live-class contract (h)", "Admin contract (h)", "Contract used %", "Status"],
+    ["Sr.", "Teacher", "Timezone", "Given by teacher (h)", "Added by admin or system (h)", "Booked inside (h)", "Outside own time (h)", "Classes booked", "Booked total (h)", "1:1 (h)", "Batch (h)", "Other (h)", "Recurring (h)",
+      "Recurring classes past", "Recurring classes held", "Recurring held (h)", "Free (h)",
+      "Leakage (h)", "Booked %", "Recorded (h)", "Accepted (h)", "Contract total (h)", "Live-class contract (h)", "Admin contract (h)", "Contract used %", "Requests for this teacher", "Got no slot", "Nearby time, not booked", "Status"],
     tdVisibleTeachers().map(function (t, i) {
-      return [i + 1, t.name, t.timezone, t.givenSelfHours, t.addedHours, t.bookedInsideHours, t.bookedOutsideHours, t.oneToOneHours, t.batchHours, t.otherHours, t.recurringHours, t.freeHours,
-        t.leakageHours, t.bookedPct, t.recordedHours, t.acceptedHours, t.contractTotalHours, t.contractHours, t.contractAdminHours, t.contractUsedPct, (t.statuses || []).join(" ")];
+      return [i + 1, t.name, t.timezone, t.givenSelfHours, t.addedHours, t.bookedInsideHours, t.bookedOutsideHours, t.classCount, t.bookedTotalHours, t.oneToOneHours, t.batchHours, t.otherHours, t.recurringHours,
+        t.recurringPast, t.recurringHeld, t.recurringHeldHours, t.freeHours,
+        t.leakageHours, t.bookedPct, t.recordedHours, t.acceptedHours, t.contractTotalHours, t.contractHours, t.contractAdminHours, t.contractUsedPct, t.askedRequests, t.askedNoSlot, t.askedNearbyNotBooked, (t.statuses || []).join(" ")];
     }));
 }
 
@@ -799,6 +919,115 @@ async function tdPlanSave(teacherId, confirmed) {
     tdPlanMsg(false, "The hours could not be saved. Please try again.");
     $("#tdPlanSave .td-pl-btn").prop("disabled", false);
   }
+}
+
+/** Hours 0-23 covered by a list of [start, end] ranges. */
+function tdHourSet(list) {
+  var s = {};
+  (list || []).forEach(function (r) { for (var h = r[0]; h < r[1]; h++) { s[h % 24] = true; } });
+  return s;
+}
+
+/** The ranges of a set of hours, e.g. {0,1,8} -> [[0,2],[8,9]]. */
+function tdSetRanges(s) {
+  var out = [];
+  for (var h = 0; h < 24; h++) {
+    if (!s[h]) { continue; }
+    var last = out[out.length - 1];
+    if (last && last[1] === h) { last[1] = h + 1; } else { out.push([h, h + 1]); }
+  }
+  return out;
+}
+
+/** The confirm box under a day's row: its hours now and after, as chips and a 24-hour strip, then Yes / Cancel. */
+function tdPlanAskHtml(teacherId, weekday, action, now, to, locked) {
+  var N = tdHourSet(now), A = tdHourSet(to), L = tdHourSet(locked), name = TD_WEEK_LONG[weekday - 1];
+  var count = function (s) { return Object.keys(s).length; };
+  var gone = {}, added = {};
+  for (var h = 0; h < 24; h++) { if (N[h] && !A[h]) { gone[h] = true; } if (A[h] && !N[h]) { added[h] = true; } }
+  var chips = function (s, mark) {
+    var rs = tdSetRanges(s);
+    if (!rs.length) { return "<span class='td-pl-chip'>Off</span>"; }
+    return rs.map(function (r) {
+      var cls = "", pre = "";
+      for (var h = r[0]; h < r[1]; h++) { if (L[h]) { cls = "lock"; pre = "🔒 "; } }
+      if (mark === "now" && !Object.keys(A).some(function (h) { return h >= r[0] && h < r[1]; })) { cls = "gone"; pre = ""; }
+      if (mark === "after" && !Object.keys(N).some(function (h) { return h >= r[0] && h < r[1]; })) { cls = "new"; pre = "+ "; }
+      return "<span class='td-pl-chip " + cls + "'>" + pre + tdClock(r[0]) + " – " + tdClock(r[1]) + "</span>";
+    }).join("");
+  };
+  var strip = function (s, other, after) {
+    var out = "";
+    for (var h = 0; h < 24; h++) {
+      var c = !s[h] ? "" : L[h] ? "lock" : !other[h] ? (after ? "new" : "gone") : "on";
+      out += "<i class='" + c + "' title='" + tdClock(h) + "'></i>";
+    }
+    return "<div class='td-pl-strip'>" + out + "</div>";
+  };
+  var ticks = "";
+  for (var t = 0; t < 24; t++) { ticks += "<span>" + (t % 3 ? "" : tdClock(t).replace(" ", "")) + "</span>"; }
+  var said = [];
+  if (count(gone)) { said.push("<b>" + tdSetRanges(gone).map(function (r) { return tdClock(r[0]) + " – " + tdClock(r[1]); }).join(", ") + "</b> will be removed (−" + count(gone) + " h)."); }
+  if (count(added)) { said.push("<b>" + tdSetRanges(added).map(function (r) { return tdClock(r[0]) + " – " + tdClock(r[1]); }).join(", ") + "</b> " + (action === "saveDay" ? "will be added" : "comes back") + " (+" + count(added) + " h)."); }
+  said.push("Booked class hours stay. The teacher gets an email about " + name + " only.");
+  var verb = action === "saveDay" ? "update" : "revert";
+  return "<div class='td-pl-ask'><h4>" + (action === "saveDay" ? "Update " + name + "'s availability?" : "Revert " + name + " to before its last change?") + "</h4>"
+    + "<div class='td-pl-askgrid'><span class='td-muted'>Now · " + count(N) + " h</span><div class='td-pl-chips'>" + chips(N, "now") + "</div>"
+    + "<span class='td-muted'>After · " + count(A) + " h</span><div class='td-pl-chips'>" + chips(A, "after") + "</div>"
+    + "<span></span><div>" + strip(N, A, false) + strip(A, N, true) + "<div class='td-pl-ticks'>" + ticks + "</div>"
+    + "<div class='td-pl-legend'><span><i class='on'></i>stays</span><span><i class='lock'></i>booked class, stays</span><span><i class='gone'></i>removed</span><span><i class='new'></i>added</span></div></div></div>"
+    + "<div class='td-pl-asksum'><div>" + said.join(" ") + "</div>"
+    + '<button type="button" class="td-pl-btn ghost" onclick="tdPlanRedraw()">Cancel</button>'
+    + '<button type="button" class="td-pl-btn" onclick="tdPlanDay(' + teacherId + ", " + weekday + ", '" + action + "', true)\">Yes, " + verb + " " + name + "</button></div></div>";
+}
+
+/** One day's Update or Revert: asks first in a box under that row, then saves and redraws the plan. */
+async function tdPlanDay(teacherId, weekday, action, confirmed) {
+  var p = TD.planCtx && TD.planCtx.p;
+  var day = p && p.days.filter(function (x) { return x.weekday === weekday; })[0];
+  var cell = $("#tdPlanDay" + weekday);
+  if (!confirmed && p && day) {
+    // revert puts back the hours before the last change, plus hours with a class booked ahead
+    var to = action === "saveDay" ? day.suggested : ((p.revertable[weekday] || {}).before || []).concat(day.locked || []);
+    $(".td-pl-askrow").remove();
+    cell.closest("tr").after("<tr class='td-pl-askrow'><td colspan='8'>" + tdPlanAskHtml(teacherId, weekday, action, day.now || [], to, day.locked || []) + "</td></tr>");
+    return;
+  }
+  var yes = $(".td-pl-askrow .td-pl-btn:not(.ghost)");
+  $(".td-pl-askrow .td-pl-btn").prop("disabled", true);
+  yes.text(action === "saveDay" ? "Saving…" : "Reverting…");
+  try {
+    var r = await tdPost("plan-action", $.extend(tdFilters(), { action: action, teacherUserId: teacherId, weekday: weekday }));
+    if (r.status == "1") {
+      yes.text("Done ✓ · refreshing…");
+      await tdPlanReload(teacherId);
+      tdPlanDone(weekday, true, r.message);
+    } else {
+      tdPlanAskFail(yes, r.message || "That day could not be saved.");
+    }
+    tdPlanMsg(r.status == "1", r.message);
+  } catch (e) {
+    tdPlanAskFail(yes, "That day could not be saved. Please try again.");
+  }
+}
+
+/** A failed day save: the confirm box stays open with the reason, and its buttons work again. */
+function tdPlanAskFail(yes, text) {
+  $(".td-pl-askrow .td-pl-btn").prop("disabled", false);
+  yes.text("Try again");
+  $(".td-pl-askrow .td-pl-asksum>div").html("<span class='td-pl-askerr'>✕ " + tdEsc(text) + "</span>");
+}
+
+/** After a day save the plan is drawn again; this puts the result under that day's row for a few seconds. */
+function tdPlanDone(weekday, ok, text) {
+  var row = $("#tdPlanRow" + weekday);
+  if (!row.length) {
+    return;
+  }
+  var done = $("<tr class='td-pl-done'><td colspan='8'><div class='" + (ok ? "ok" : "err") + "'>" + (ok ? "✓ " : "✕ ") + tdEsc(text) + "</div></td></tr>");
+  row.after(done);
+  row[0].scrollIntoView({ block: "center", behavior: "smooth" });
+  setTimeout(function () { done.fadeOut(400, function () { done.remove(); }); }, 6000);
 }
 
 async function tdPlanToggle(key, on, teacherId) {

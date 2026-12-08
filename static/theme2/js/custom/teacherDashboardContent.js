@@ -132,7 +132,7 @@ function tdEnsureStyles() {
     + ".td thead th{border-top:0;color:var(--td-ink2);font-size:12px;font-weight:600;vertical-align:bottom}.td th small,.td td small{display:block;font-weight:400;color:var(--td-ink3);font-size:11.5px}"
     + ".td .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.td .muted{color:var(--td-ink3)}.td .strong{font-weight:700}"
     + ".td tr.td-band th,.td tr.td-band td{background:#f4f4f1;font-weight:700}.td th.td-indent{padding-left:24px;font-weight:500}.td tr.td-hot .strong{color:var(--td-crit)}"
-    + ".td .td-out{color:var(--td-orange);font-weight:700}.td-scroll{overflow-x:auto}"
+    + ".td .td-out{color:var(--td-orange);font-weight:700}.td-scroll{overflow-x:auto}.td-sticky-head{max-height:calc(100vh - 150px);overflow:auto}.td-sticky-head thead th{position:sticky;top:0;z-index:2;background:#fff;box-shadow:inset 0 -1px 0 var(--td-line)}"
     + ".td-link{text-align:left;background:none;border:0;padding:1px 4px;margin:-1px -4px;border-radius:5px;color:#1f63c4;text-decoration:none;font:inherit;font-weight:500;cursor:pointer}.td-link:hover{background:#eaf2fd;color:#174f9e}.td-link:focus-visible{outline:2px solid var(--td-blue);outline-offset:1px}.td-out .td-link{color:#c2531c}.td-out .td-link:hover{background:#fdeee6}"
     + ".td-heat{border-collapse:separate!important;border-spacing:2px;width:auto!important}.td-heat th,.td-heat td{border:0!important;padding:0!important;text-align:center!important;font-size:11px}"
     + ".td-heat tbody th{padding-right:6px!important;text-align:right!important;color:var(--td-ink2);font-weight:500}"
@@ -145,7 +145,7 @@ function tdEnsureStyles() {
     + ".td-chips{display:flex;flex-direction:column;align-items:flex-start;gap:4px}.td-chip{display:inline-flex;align-items:center;gap:4px;border:0;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:500;line-height:1.5;white-space:nowrap;background:#f1f1ef;color:#4b4a46}"
     + ".td-c-over{background:#fdeee6;color:#a8430f}.td-c-full{background:#fdecec;color:#b32b2b}.td-c-room{background:#e7f1fd;color:#0b5394}.td-c-ok{background:#e7f5e7;color:#1d6b1d}.td-c-none{background:#f1f1ef;color:#5f5e5a}.td table:not(.td-pl-heat):not(.td-heat) tbody tr:hover>td,.td table:not(.td-pl-heat):not(.td-heat) tbody tr:hover>th{background:#f8fafc}.td thead th{font-size:12px;color:#6b6a65;font-weight:600}.td-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:14px}.td-search{position:relative;margin:0}.td-search input{border:1px solid var(--td-line);border-radius:8px;padding:8px 12px 8px 32px;font-size:13px;width:240px;background:#fff}.td-search:before{content:'';position:absolute;left:11px;top:50%;width:14px;height:14px;transform:translateY(-50%);opacity:.55;background:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E\") no-repeat center/contain}.td-full tbody th .td-link,.td-full tbody td:nth-child(3) .td-link{white-space:nowrap}.td-count{font-size:13px;color:var(--td-ink2)}.td .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}.td-filterchip{display:inline-flex;align-items:center;gap:6px;background:#eaf2fd;color:#174f9e;border-radius:999px;padding:3px 4px 3px 10px;font-size:12.5px;font-weight:500}.td-filterchip button{border:0;background:transparent;color:inherit;width:20px;height:20px;border-radius:999px;cursor:pointer;line-height:1}.td-filterchip button:hover{background:#d5e5fb}.td-toolbar .td-btn{margin-left:auto}.td-help{margin:0 0 12px;font-size:13px;color:var(--td-ink2)}.td-help summary{cursor:pointer;color:#1f63c4;font-weight:500;width:max-content}.td-help dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:10px 0 0;padding:12px 14px;background:#f8f8f6;border-radius:8px}.td-help dt{font-weight:600;color:var(--td-ink)}.td-help dd{margin:0}"
     + ".td-drawer{position:fixed;inset:0;z-index:1060;display:none}#tdList{z-index:1055}.td-full .td-panel{width:100%;left:0}.td-full .td-panel-body{padding:16px 24px 32px}.td-full th,.td-full td{padding:10px 6px}.td thead th.n{white-space:normal;min-width:46px}.td-drawer.open{display:block}.td-shade{position:absolute;inset:0;background:rgba(0,0,0,.45)}"
-    + ".td-panel{box-sizing:border-box;position:absolute;top:0;right:0;bottom:0;width:min(max(75vw,760px),100%);background:#fff;overflow-y:auto;padding:0;box-shadow:-12px 0 32px rgba(15,23,42,.18);display:flex;flex-direction:column}"
+    + ".td-panel{box-sizing:border-box;position:absolute;top:0;right:0;bottom:0;width:min(max(85vw,760px),100%);background:#fff;overflow-y:auto;padding:0;box-shadow:-12px 0 32px rgba(15,23,42,.18);display:flex;flex-direction:column}"
     + ".td-panel-bar{position:sticky;top:0;z-index:3;display:flex;align-items:flex-start;gap:16px;padding:18px 24px 14px;background:#fff;border-bottom:1px solid var(--td-line)}"
     + ".td-panel-head{flex:1;min-width:0}.td-panel-head h2{margin:0;font-size:18px;line-height:1.3;font-weight:600}.td-panel-head .td-sub{margin:4px 0 0;font-size:13px;color:var(--td-ink2)}"
     + ".td-panel-body{padding:20px 24px 40px}"
@@ -157,7 +157,7 @@ function tdEnsureStyles() {
   css += ".td-tabs{display:flex;gap:4px;border-bottom:1px solid var(--td-line);margin:-4px 0 16px}.td-tab{border:0;background:none;padding:8px 14px;font:inherit;font-size:14px;color:var(--td-ink2);border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer}"
     + ".td-tab:hover{color:#1f63c4}.td-tab.on{color:#1f63c4;font-weight:600;border-bottom-color:var(--td-blue)}.td-pane{display:none}.td-pane.on{display:block}"
     + ".td-pl-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.td-pl-card{border:1px solid var(--td-line);border-radius:12px;padding:14px 16px;margin-bottom:12px}"
-    + ".td-pl-head3{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}.td-pl-head3 .td-pl-step{margin-bottom:0}.td-pl-step{display:flex;align-items:center;gap:8px;margin-bottom:6px}.td-pl-step h3{margin:0!important;font-size:14.5px}.td-pl-num{flex:none;width:22px;height:22px;border-radius:999px;background:var(--td-blue);color:#fff;font-weight:600;font-size:12.5px;display:flex;align-items:center;justify-content:center}"
+    + ".td-pl-day{white-space:nowrap;text-align:right}.td-pl-day .td-pl-btn+.td-pl-btn{margin-left:6px}.td-pl-sm{padding:5px 12px;font-size:12.5px}.td-pl-askrow>td{background:#f8fafc;padding:0 12px 16px!important}.td-pl-ask{background:#fff;border:1px solid #bfdbfe;border-radius:12px;padding:16px 18px}.td-pl-ask h4{margin:0 0 12px;font-size:15px;font-weight:600}.td-pl-askgrid{display:grid;grid-template-columns:90px minmax(0,1fr);row-gap:10px;align-items:center;font-size:13px}.td-pl-chips{display:flex;gap:8px;flex-wrap:wrap}.td-pl-chip{border-radius:999px;padding:4px 11px;font-size:13px;border:1px solid #d6dbe3;background:#fff;white-space:nowrap}.td-pl-chip.gone{background:#fef2f2;border-color:#fecaca;color:#b91c1c;text-decoration:line-through}.td-pl-chip.new{background:#ecfdf5;border-color:#a7f3d0;color:#047857}.td-pl-chip.lock{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}.td-pl-strip{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;margin-bottom:3px}.td-pl-strip i,.td-pl-legend i{height:14px;border-radius:3px;background:#eef1f5}.td-pl-strip i.on,.td-pl-legend i.on{background:#94a3b8}.td-pl-strip i.gone,.td-pl-legend i.gone{background:#fca5a5}.td-pl-strip i.lock,.td-pl-legend i.lock{background:#3b82f6}.td-pl-strip i.new,.td-pl-legend i.new{background:#34d399}.td-pl-ticks{display:grid;grid-template-columns:repeat(24,1fr);font-size:10.5px;color:#94a3b8;white-space:nowrap}.td-pl-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:#64748b;margin-top:8px}.td-pl-legend span{display:flex;gap:5px;align-items:center}.td-pl-legend i{display:inline-block;width:12px;height:10px}.td-pl-asksum{margin-top:14px;padding-top:12px;border-top:1px solid #eef1f5;display:flex;align-items:center;gap:10px}.td-pl-asksum>div{flex:1;color:#334155;font-size:13px}.td-pl-done>td{padding:0 12px 12px!important;background:#f8fafc}.td-pl-done div{border-radius:10px;padding:10px 14px;font-size:13.5px;font-weight:500}.td-pl-done .ok{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}.td-pl-done .err{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}.td-pl-askerr{color:#b91c1c;font-weight:500}.td-tday{display:flex;align-items:center;gap:12px}.td-tday small{display:block;color:var(--td-ink3);font-size:12px;margin-top:2px;white-space:normal;max-width:260px}.td-tl{position:relative;display:inline-block;width:200px;height:30px;flex:none}.td-tl i{position:absolute;display:block}.td-tl .ax{left:0;right:0;top:10px;height:8px;background:#f1f5f9;border-radius:4px}.td-tl .gv{top:10px;height:8px;background:#86c79b;border-radius:3px}.td-tl .bz{top:10px;height:8px;background:#93c5fd;border-radius:3px}.td-tl .ask{top:6px;height:16px;border:2px solid #2563eb;border-radius:4px;box-sizing:border-box;background:rgba(37,99,235,.08)}.td-tl .cut{top:6px;height:16px;background:repeating-linear-gradient(45deg,#e5484d 0 3px,transparent 3px 6px);opacity:.75}.td-tl .lb{position:absolute;top:20px;font-size:10px;color:#94a3b8;transform:translateX(-50%);white-space:nowrap}.td-tl-key{display:block;font-weight:400;color:var(--td-ink3);font-size:11px;white-space:nowrap}.td-tl-key i{display:inline-block;width:14px;height:8px;border-radius:2px;margin:0 3px 0 6px;vertical-align:middle}.td-tl-key i.gv{background:#86c79b}.td-tl-key i.bz{background:#93c5fd}.td-tl-key i.ask{border:2px solid #2563eb;box-sizing:border-box}.td-tl-key i.cut{background:repeating-linear-gradient(45deg,#e5484d 0 3px,transparent 3px 6px)}.td-ug{white-space:nowrap}.td-ug+small{display:block;color:var(--td-ink3);font-size:12px}.td-ct.tt-no{background:#f1f5f9;color:#475569}.td-ct.tt-part{background:#fffbeb;color:#b45309}.td-ct.tt-busy{background:#eff6ff;color:#1d4ed8}.td-ct.tt-free{background:#ecfdf5;color:#047857}.td-rt-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}.td-rt-bar .td-slegend{margin:0}.td-rt-bar .td-seg2{margin-left:auto}.td-rt-two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}.td-rt-card{border:1px solid var(--td-line);border-radius:12px;overflow:hidden}.td-rt-card h3{margin:0!important;padding:11px 14px;font-size:14.5px;background:#fafbfc;border-bottom:1px solid var(--td-line)}.td-rt-card table th,.td-rt-card table td{padding:9px 14px;vertical-align:top}.td-rt-card th small{display:block;font-weight:400;color:var(--td-ink3)}.td-slot{display:inline-block;background:#eef2f7;border-radius:6px;padding:3px 9px;margin:2px 4px 2px 0;font-size:13px;white-space:nowrap}.td-slot.hit{background:#fef3c7;outline:1px solid #f59e0b}.td-hs{display:grid;grid-template-columns:repeat(24,1fr);gap:1px;width:220px;margin-top:6px}.td-hs i{height:8px;background:#f1f5f9;border-radius:1px}.td-hs i.g{background:#86c79b}.td-hs i.d{background:#e5484d}.td-hs i.gd{background:linear-gradient(#86c79b 50%,#e5484d 50%)}.td-ct-tile.rt-blue b{color:#2563eb}.td-ct-tile.rt-red b{color:#b91c1c}.td-ct-tile.rt-green b{color:#047857}@media(max-width:1000px){.td-rt-two{grid-template-columns:minmax(0,1fr)}}.td-pl-zone{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 0 12px}.td-pending{color:#b45309!important}.td-ct-tiles.five{grid-template-columns:repeat(5,minmax(0,1fr))}.td-ct-held{background:#ecfdf5}.td-ct-held b{color:#047857}.td-ct.at-held{background:#ecfdf5;color:#047857}.td-ct.at-st{background:#fef2f2;color:#b91c1c}.td-ct.at-te{background:#fffbeb;color:#b45309}.td-ct.at-no{background:#f1f5f9;color:#475569}.td-ct.at-cx{background:#f1f5f9;color:#94a3b8}.td-ct.at-up{background:#fff;border:1px dashed #cbd5e1;color:#64748b}.td-ct-tile.bad{background:#fef2f2}.td-ct-tile.bad b{color:#b91c1c}.td-sdots{display:inline-flex;flex-wrap:wrap;gap:3px;max-width:260px}.td-sd{display:inline-block;width:13px;height:13px;border-radius:3px;box-sizing:border-box}.td-sd.held{background:#22c55e}.td-sd.st{background:#ef4444}.td-sd.te{background:#f59e0b}.td-sd.no{background:#94a3b8}.td-sd.cx{background:#e2e8f0}.td-sd.up{background:#fff;border:1.5px dashed #cbd5e1}.td-slegend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--td-ink2);margin:0 0 10px}.td-slegend span{display:inline-flex;align-items:center;gap:6px}.td-sflag{border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}.td-sflag.bad{background:#fef2f2;color:#b91c1c}.td-sflag.ok{background:#ecfdf5;color:#047857}.td-srow-bad>td{background:#fff7f7}.td-tt .td-tt-r1 th.td-grp{height:20px;line-height:20px}.td-sticky-head .td-tt .td-tt-r2 th{top:34px}.td-tt th.td-grp{text-align:center;color:#1f1e1b;font-weight:600;border-bottom:2px solid #c7d2fe}.td-tt .gs{border-left:1px solid var(--td-line)}.td-tt .g{background:#fafbfd}.td-tt thead th.g{background:#f7f8fb}.td .td-tt .td-tt-r2 th{text-align:right;font-weight:400;font-size:12px;color:var(--td-ink2);white-space:nowrap;vertical-align:bottom}.td-tt thead th{vertical-align:bottom}.td-tt th.td-tt-name{min-width:200px}.td-tt-name small{white-space:nowrap}.td-tt td.n small{display:block}.td-tt-name small+small{margin-top:1px}.td-held{display:inline-block;font-size:11.5px;font-weight:600;border-radius:999px;padding:1px 8px}.td-held.ok{background:#ecfdf5}.td-held.mid{background:#fffbeb}.td-held.bad{background:#fef2f2}.td-held.ok .td-link{color:#047857!important}.td-held.mid .td-link{color:#b45309!important}.td-held.bad .td-link{color:#b91c1c!important}.td-tt-ns{margin-top:5px}.td-ns-none{font-size:11.5px;color:var(--td-ink3);font-weight:400}.td-ns{display:flex;align-items:center;gap:6px;width:210px;border:0;background:none;padding:0;cursor:pointer;font:inherit;color:inherit}.td-ns-track{flex:1;height:10px;border-radius:999px;background:#f1f5f9;overflow:hidden;display:flex}.td-ns-track i{display:block;height:100%}.td-ns-track i.no{background:#e5484d}.td-ns-track i.near{background:#f5a524}.td-ns-n{font-size:12.5px;white-space:nowrap;color:var(--td-ink2)}.td-ns-n b{color:var(--td-blue)}.td-ns:hover .td-ns-track{filter:brightness(.92)}.td-at-bar{display:flex;width:170px;height:8px;margin-top:6px}.td-ns-track i.ok{background:#86c79b}.td-ct-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}.td-ct-tile{background:#f5f7fb;border:1px solid transparent;border-radius:10px;padding:10px 14px;cursor:pointer;text-align:left;font:inherit;color:inherit}.td-ct-tile b{display:block;font-size:20px}.td-ct-tile span{font-size:12.5px;color:var(--td-ink2)}.td-ct-tile.on{border-color:var(--td-blue);background:#eef4ff}.td-ct-tile[disabled]{opacity:.5;cursor:default}.td-ct{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:500;white-space:nowrap}.td-ct.mini{font-size:11.5px;padding:2px 8px}.td-ct.rec{background:#f3e8ff;color:#7e22ce}.td-ct.one{background:#f1f5f9;color:#334155}.td-ct.stu{background:#ecfdf5;color:#047857}.td-ct.stf{background:#eff6ff;color:#1d4ed8}.td-ct.self{background:#fef3c7;color:#92400e}.td-ct-mix{display:inline-flex;gap:6px;margin-left:10px;vertical-align:middle}@media(max-width:700px){.td-ct-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}.td-pl-head3{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}.td-pl-head3 .td-pl-step{margin-bottom:0}.td-pl-step{display:flex;align-items:center;gap:8px;margin-bottom:6px}.td-pl-step h3{margin:0!important;font-size:14.5px}.td-pl-num{flex:none;width:22px;height:22px;border-radius:999px;background:var(--td-blue);color:#fff;font-weight:600;font-size:12.5px;display:flex;align-items:center;justify-content:center}"
     + ".td-pl-big{font-size:32px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums;margin-top:4px}.td-pl-big small{font-size:14px;font-weight:500;color:var(--td-ink2)}"
     + ".td-pl-cmp{display:grid;grid-template-columns:130px minmax(0,1fr) 56px;gap:10px;align-items:center;padding:3px 0;font-size:13px}.td-pl-track{height:12px;background:#eeede9;border-radius:6px;overflow:hidden}"
     + ".td-pl-track i{display:block;height:100%;border-radius:6px}.td-pl-track i.need{background:#b9c7da}.td-pl-track i.used{background:#3f9b4f}"
@@ -543,13 +543,13 @@ function tdNotBookedHtml(title, d, only) {
 
 var TD_CONTRACT = { DRAFT: "Draft", PENDING: "Pending (not accepted or not started)", EXPIRED: "Expired", NO_PAYOUT: "Accepted, no payout", NONE: "No contract" };
 
-/** Active teachers left out of every count because they have no current contract for these dates. */
+/** Active teachers shown and counted but with no current contract for these dates, so their contract columns are blank. */
 function tdNoContractHtml(list) {
   if (!list || !list.length) {
     return "";
   }
   return '<div class="td-note td-note-info" role="note"><b>' + list.length.toLocaleString() + " active teacher" + (list.length === 1 ? "" : "s")
-    + "</b> without a current contract for these dates " + (list.length === 1 ? "is" : "are") + " left out of every count and total. "
+    + "</b> " + (list.length === 1 ? "has" : "have") + " no current contract for these dates, so their contract columns (target, contract used, status) are blank. "
     + tdLink("See who →", 'onclick="tdNoContract()"') + "</div>";
 }
 
@@ -561,7 +561,7 @@ function tdNoContractListHtml(list) {
     return "<tr><td class='n td-muted'>" + (i + 1) + "</td><td>" + tdEsc(t.name) + "</td><td>" + tdEsc(TD_CONTRACT[t.status] || t.status) + "</td></tr>";
   }).join("");
   return "<h2 id='tdDrawerTitle'>Teachers without a current contract</h2><div class='td-sub'>" + list.length + " active teachers · " + tdEsc(summary) + "</div>"
-    + "<p class='td-booked-note' style='margin-top:0'>Contract status follows Contract Management: the latest agreement must be published, accepted, have a payout, and its duration must cover these dates. Fix the contract and they join every count.</p>"
+    + "<p class='td-booked-note' style='margin-top:0'>Contract status follows Contract Management: the latest agreement must be published, accepted, have a payout, and its duration must cover these dates. They are already listed and counted; fix the contract to fill their target columns.</p>"
     + "<table><thead><tr><th class='n'>Sr.</th><th>Teacher</th><th>Contract</th></tr></thead><tbody>" + rows + "</tbody></table>";
 }
 
@@ -841,17 +841,27 @@ function tdTeachersHtml() {
     + "<dt>Free · Leakage</dt><dd>Free time a whole class still fits in, and free pieces too short for a class.</dd>"
     + "<dt>Booked %</dt><dd>One-to-one and batch class time as a share of Given, without buffers.</dd>"
     + "<dt>Recorded / Accepted</dt><dd>Class time from the attendance records for the same dates, and the approved part of it.</dd>"
-    + "<dt>Contract used</dt><dd>Class time as a share of the live-class contract hours (total = live class + admin).</dd>"
+    + "<dt>Contract used</dt><dd>Class time as a share of the live-class contract hours. The contract split (total = live class + admin) is under the teacher's name.</dd>"
+    + "<dt>Total</dt><dd>How many classes were booked in these dates, and their hours (inside + outside).</dd>"
+    + "<dt>Held</dt><dd>Recurring classes whose time has passed, and how many really happened: marked Completed, or the student joined the class link. Cancelled and rescheduled classes are left out.</dd>"
+    + "<dt>No slot (under the teacher's name)</dt><dd>Class requests that asked for this teacher in these dates. Red = got no slot at the asked time; orange = offered a nearby time and not booked.</dd>"
     + "</dl></details>"
-    + '<div class="td-scroll"><table><thead><tr id="tdTeacherHead"><th class="n">Sr.</th>' + tdSortTh("name", "Teacher", "", true) + tdSortTh("givenSelfHours", "Given by teacher") + tdSortTh("addedHours", "Added", "admin + system")
-    + tdSortTh("bookedInsideHours", "Booked inside") + tdSortTh("bookedOutsideHours", "Outside own time") + tdSortTh("oneToOneHours", "1:1") + tdSortTh("batchHours", "Batch") + tdSortTh("otherHours", "Other")
-    + tdSortTh("recurringHours", "Recurring", "of 1:1") + tdSortTh("freeHours", "Free") + tdSortTh("leakageHours", "Leakage", "pieces too short") + tdSortTh("bookedPct", "Booked %")
-    + tdSortTh("recordedHours", "Recorded / Accepted") + tdSortTh("contractUsedPct", "Contract used", "of live-class hours") + '<th>Status</th></tr></thead><tbody id="tdTeacherRows"></tbody></table></div>';
+    + '<div class="td-scroll td-sticky-head"><table class="td-tt"><thead id="tdTeacherHead"><tr class="td-tt-r1"><th class="n" rowspan="2">Sr.</th>'
+    + tdSortTh("name", "Teacher", "", true, "rowspan='2'")
+    + "<th colspan='2' class='td-grp gs'>Given</th><th colspan='3' class='td-grp gs g'>Booked</th><th colspan='4' class='td-grp gs'>Class type</th><th colspan='2' class='td-grp gs g'>Free</th>"
+    + tdSortTh("recordedHours", "Recorded /<br>accepted", "", false, "rowspan='2'", "gs") + tdSortTh("bookedPct", "Booked<br>%", "", false, "rowspan='2'")
+    + tdSortTh("contractUsedPct", "Contract<br>used", "", false, "rowspan='2'")
+    + "<th rowspan='2'>Status</th></tr><tr class='td-tt-r2'>"
+    + tdSortTh("givenSelfHours", "teacher", "", false, "", "gs") + tdSortTh("addedHours", "admin added")
+    + tdSortTh("bookedInsideHours", "inside", "", false, "", "gs g") + tdSortTh("bookedOutsideHours", "outside", "", false, "", "g") + tdSortTh("classCount", "total", "", false, "", "g")
+    + tdSortTh("oneToOneHours", "1:1", "", false, "", "gs") + tdSortTh("batchHours", "batch") + tdSortTh("otherHours", "other") + tdSortTh("recurringHours", "recurring")
+    + tdSortTh("freeHours", "free", "", false, "", "gs g") + tdSortTh("leakageHours", "leakage", "", false, "", "g")
+    + '</tr></thead><tbody id="tdTeacherRows"></tbody></table></div>';
 }
 
 /** A teacher-table header that sorts by its column; a second click flips the order. */
-function tdSortTh(key, label, sub, text) {
-  return '<th class="' + (text ? "" : "n ") + 'td-sortable" data-sort="' + key + '" role="button" tabindex="0" aria-sort="none" onclick="tdSortBy(\'' + key + '\')" title="Sort">'
+function tdSortTh(key, label, sub, text, attrs, cls) {
+  return '<th ' + (attrs || "") + ' class="' + (text ? "" : "n ") + (cls ? cls + " " : "") + 'td-sortable" data-sort="' + key + '" role="button" tabindex="0" aria-sort="none" onclick="tdSortBy(\'' + key + '\')" title="Sort">'
     + label + '<span class="td-sortmark" aria-hidden="true"></span>' + (sub ? "<small>" + sub + "</small>" : "") + "</th>";
 }
 
@@ -862,29 +872,343 @@ function tdTeacherRowHtml(t, maxH, sr) {
   }).join(" ");
   var id = t.teacherUserId;
   var name = tdEsc(t.name);
-  function num(v, part, label, cls) {
-    if (!v) {
-      return "<td class='n'><span class='muted'>0</span></td>";
-    }
-    return "<td class='n" + (cls ? " " + cls : "") + "'>" + tdLink(tdH(v), 'onclick="tdPart(' + id + ", '" + part + "', '" + label + '\')"') + "</td>";
+  function link(v, part, label, cls) {
+    return v ? "<span class='" + (cls || "") + "'>" + tdLink(tdH(v), 'onclick="tdPart(' + id + ", '" + part + "', '" + label + '\')"') + "</span>" : "<span class='muted'>0</span>";
+  }
+  function num(v, part, label, cls, td) {
+    return "<td class='n" + (td ? " " + td : "") + "'>" + link(v, part, label, cls) + "</td>";
+  }
+  var total = t.classCount ? tdLink("<b>" + t.classCount + "</b>", 'onclick="tdPart(' + id + ", 'booked', 'Classes booked'" + ')"') + "<small>" + tdH(t.bookedTotalHours) + "</small>"
+    : "<span class='muted'>0</span>";
+  var held = "";
+  if (t.recurringPast) {
+    var pct = t.recurringHeld / t.recurringPast;
+    held = "<small><span class='td-held " + (pct >= 0.8 ? "ok" : pct >= 0.6 ? "mid" : "bad") + "'>" + tdLink(t.recurringHeld + " of " + t.recurringPast + " held", 'onclick="tdRecurringSeries(' + id + ')"') + "</span>"
+      + "</small><small>" + tdH(t.recurringHeldHours) + " of " + tdH(t.recurringPastHours) + "</small>";
   }
   var hours = t.recordedHours || t.acceptedHours
     ? tdLink(tdH(t.recordedHours) + " / " + tdH(t.acceptedHours), 'onclick="tdPart(' + id + ", 'hours', 'Recorded and accepted class time')\"")
     : '<span class="muted">0 / 0</span>';
   var contract = t.contractHours == null ? '<span class="muted">no contract</span>'
-    : tdLink(tdPct(t.contractUsedPct), 'onclick="tdTeacher(' + id + ')"') + "<small>of " + tdH(t.contractHours)
-      + (t.contractTotalHours == null ? "" : "<br>" + tdNum(t.contractTotalHours) + " = " + tdNum(t.contractHours) + " + " + tdNum(t.contractAdminHours)) + "</small>";
-  return "<tr><td class='n muted'>" + sr + "</td><th>" + tdLink(name, 'onclick="tdTeacher(' + id + ')"') + "<small>" + tdEsc(t.timezone) + "</small></th>"
-    + num(t.givenSelfHours, "given", "Availability given") + num(t.addedHours, "added", "Availability added by admin or system")
-    + num(t.bookedInsideHours, "inside", "Classes inside own availability") + num(t.bookedOutsideHours, "outside", "Classes outside own availability", "td-out")
-    + num(t.oneToOneHours, "oneToOne", "One-to-one classes") + num(t.batchHours, "batch", "Batch classes") + num(t.otherHours, "other", "Other meetings and activities")
-    + "<td class='n'>" + (t.recurringHours ? tdH(t.recurringHours) : "<span class='muted'>0</span>") + "</td>"
-    + num(t.freeHours, "free", "Free time a class fits in") + num(t.leakageHours, "leakage", "Pieces too short for a class")
+    : tdLink(tdPct(t.contractUsedPct), 'onclick="tdTeacher(' + id + ')"') + "<small>of " + tdH(t.contractHours) + "</small>"
+      + (t.contractNewerPending ? "<small class='td-pending' title='Counted by the last accepted agreement; a newer one is not accepted yet'>new agreement pending</small>" : "");
+  var split = t.contractHours == null || t.contractTotalHours == null ? ""
+    : "<small>Contract " + tdNum(t.contractTotalHours) + " = " + tdNum(t.contractHours) + " + " + tdNum(t.contractAdminHours) + "</small>";
+  return "<tr><td class='n muted'>" + sr + "</td><th class='td-tt-name'>" + tdLink(name, 'onclick="tdTeacher(' + id + ')"') + "<small>" + tdEsc(t.timezone) + "</small>" + split + "<div class='td-tt-ns'>" + tdNoSlotBar(t) + "</div></th>"
+    + num(t.givenSelfHours, "given", "Availability given", "", "gs") + num(t.addedHours, "added", "Availability added by admin or system")
+    + num(t.bookedInsideHours, "inside", "Classes inside own availability", "", "gs g") + num(t.bookedOutsideHours, "outside", "Classes outside own availability", "td-out", "g")
+    + "<td class='n g'>" + total + "</td>"
+    + num(t.oneToOneHours, "oneToOne", "One-to-one classes", "", "gs") + num(t.batchHours, "batch", "Batch classes") + num(t.otherHours, "other", "Other meetings and activities")
+    + "<td class='n'>" + link(t.recurringHours, "recurring", "Recurring classes") + held + "</td>"
+    + num(t.freeHours, "free", "Free time a class fits in", "", "gs g") + num(t.leakageHours, "leakage", "Pieces too short for a class", "", "g")
+    + "<td class='n gs'>" + hours + "</td>"
     + "<td class='n'>" + (t.bookedPct == null ? "—" : tdLink(tdPct(t.bookedPct), 'onclick="tdTeacher(' + id + ')"')) + "</td>"
-    + "<td class='n'>" + hours + "</td><td class='n'>" + contract + "</td><td><div class='td-chips'>" + chips + "</div></td></tr>";
+    + "<td class='n'>" + contract + "</td><td><div class='td-chips'>" + chips + "</div></td></tr>";
+}
+
+/** The asked-for bar of a teacher row: red = no slot, orange = nearby time offered and not booked, scaled to the busiest teacher shown. */
+function tdNoSlotBar(t) {
+  if (!t.askedRequests) {
+    return "<span class='td-ns-none'>No slot requests</span>";
+  }
+  var max = TD.noSlotMax || 1;
+  var tip = t.askedNoSlot + " got no slot · " + t.askedNearbyNotBooked + " offered a nearby time, not booked · " + t.askedRequests + " requests for this teacher";
+  return '<button type="button" class="td-ns" title="' + tip + '" onclick="tdTeacherRequests(' + t.teacherUserId + ')"><span class="td-ns-track"><i class="no" style="width:'
+    + (t.askedNoSlot / max * 100) + '%"></i><i class="near" style="width:' + (t.askedNearbyNotBooked / max * 100) + '%"></i></span><span class="td-ns-n">No slot <b>' + t.askedNoSlot
+    + "</b> / " + t.askedRequests + "</span></button>";
+}
+
+// whether the teacher gave the asked class time: [chip class, label, why]
+var TD_TEACHER_TIME = { NOT_GIVEN: ["tt-no", "Not given", "the teacher gave no time here"], PART_GIVEN: ["tt-part", "Partly given", "only part of the class time is given"],
+  BUSY: ["tt-busy", "Given · booked", "a class already holds this time"], FREE: ["tt-free", "Given · free", "given and free now, can be booked"] };
+
+var TD_NEAR_HOURS = 4; // hours either side of an asked time the server sends given and booked time for
+
+function tdAt(iso) { return new Date(iso.length === 16 ? iso + ":00" : iso); }
+function tdClockOf(d) { return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }
+function tdSpanText(sp, shift) {
+  var k = (shift || 0) * 60000;
+  return tdClockOf(new Date(tdAt(sp[0]).getTime() + k)) + " – " + tdClockOf(new Date(tdAt(sp[1]).getTime() + k));
+}
+
+/** The first span that overlaps [from, to). */
+function tdOverlap(spans, from, to) {
+  return (spans || []).filter(function (sp) { return tdAt(sp[0]) < to && tdAt(sp[1]) > from; })[0] || null;
+}
+
+/** The given time that holds an asked class, as "9:00 PM – 11:00 PM", or null when none touches it. */
+function tdGivenAround(r, shift) {
+  var g = r.classEnd ? tdOverlap(r.teacherGiven, tdAt(r.wanted), tdAt(r.classEnd)) : null;
+  return g ? tdSpanText(g, shift) : null;
+}
+
+/** Why the asked class time did or did not fit, in the teacher's own given and booked time that day. */
+function tdTeacherReason(r) {
+  var at = tdAt(r.wanted), end = tdAt(r.classEnd), g = tdOverlap(r.teacherGiven, at, end);
+  switch (r.teacherTime) {
+  case "PART_GIVEN":
+    return "gave " + tdSpanText(g) + "; class needs " + (tdAt(g[1]) < end ? "till " + tdClockOf(end) : "from " + tdClockOf(at));
+  case "BUSY":
+    var b = tdOverlap(r.teacherBusy, at, end);
+    return "gave " + tdSpanText(g) + (b ? "; " + tdSpanText(b) + " class already there" : "; a class already there");
+  case "FREE":
+    return "gave " + tdSpanText(g) + "; free now, can be booked";
+  default:
+    return (r.teacherGiven || []).length ? "gave only " + r.teacherGiven.map(tdSpanText).join(", ") + " near this time"
+      : "gave nothing between " + tdClockOf(new Date(at.getTime() - TD_NEAR_HOURS * 3600000)) + " and " + tdClockOf(new Date(at.getTime() + TD_NEAR_HOURS * 3600000));
+  }
+}
+
+/** The day around an asked class: given time (green), booked classes (light blue), the class asked (blue box), the part outside the given time (red). */
+function tdTeacherDayHtml(r) {
+  var x = TD_TEACHER_TIME[r.teacherTime];
+  if (!x) {
+    return "<span class='td-muted'>—</span>";
+  }
+  var at = tdAt(r.wanted), end = tdAt(r.classEnd);
+  var from = at.getTime() - 4 * 3600000, to = at.getTime() + 3 * 3600000;
+  var pos = function (d) { return Math.max(0, Math.min(100, (d.getTime() - from) / (to - from) * 100)); };
+  var box = function (cls, a, b) { return "<i class='" + cls + "' style='left:" + pos(a) + "%;width:" + (pos(b) - pos(a)) + "%'></i>"; };
+  var html = "<span class='td-tl'><i class='ax'></i>";
+  (r.teacherGiven || []).forEach(function (sp) { html += box("gv", tdAt(sp[0]), tdAt(sp[1])); });
+  (r.teacherBusy || []).forEach(function (sp) { html += box("bz", tdAt(sp[0]), tdAt(sp[1])); });
+  html += box("ask", at, end);
+  // the asked minutes no given span covers
+  var cut = [[at, end]];
+  (r.teacherGiven || []).forEach(function (sp) {
+    var gs = tdAt(sp[0]), ge = tdAt(sp[1]), next = [];
+    cut.forEach(function (c) {
+      if (ge <= c[0] || gs >= c[1]) { next.push(c); return; }
+      if (gs > c[0]) { next.push([c[0], gs]); }
+      if (ge < c[1]) { next.push([ge, c[1]]); }
+    });
+    cut = next;
+  });
+  cut.forEach(function (c) { html += box("cut", c[0], c[1]); });
+  for (var h = 0; h <= 7; h += 2) {
+    var t = new Date(from + h * 3600000);
+    html += "<span class='lb' style='left:" + (h / 7 * 100) + "%'>" + tdClockOf(t).replace(":00", "").replace(" ", "").toLowerCase() + "</span>";
+  }
+  html += "</span>";
+  return "<div class='td-tday'>" + html + "<div><span class='td-ct " + x[0] + "'>" + x[1] + "</span><small>" + tdEsc(tdTeacherReason(r)) + "</small></div></div>";
+}
+
+/** An hour of the asked-time list: the given time that most often holds those requests, how often, and how the class fared. */
+function tdUsuallyGivesHtml(x) {
+  var n = Object.keys(x.tt).reduce(function (a, k) { return a + x.tt[k]; }, 0);
+  if (!n) {
+    return "<span class='td-muted'>—</span>";
+  }
+  var best = Object.keys(x.win).sort(function (a, b) { return x.win[b] - x.win[a]; })[0];
+  var head = best ? "<b>" + best + "</b> on " + x.win[best] + " of " + n + " asked days" : "<b>Not given</b> on " + (x.tt.NOT_GIVEN || 0) + " of " + n + " asked days";
+  var parts = [];
+  if (x.tt.PART_GIVEN) { parts.push("class does not fully fit on " + x.tt.PART_GIVEN); }
+  if (x.tt.BUSY) { parts.push("a class already holds it on " + x.tt.BUSY); }
+  if (x.tt.FREE) { parts.push("free on " + x.tt.FREE); }
+  if (best && x.tt.NOT_GIVEN) { parts.push("nothing given on " + x.tt.NOT_GIVEN); }
+  return "<div class='td-ug'>" + head + "</div>" + (parts.length ? "<small>" + parts.join(" · ") + "</small>" : "");
+}
+
+/** A teacher's requests by the hour asked for (in the page's zone), busiest first, with the weekdays that asked most. */
+function tdAskedTimesHtml(t, d) {
+  TD.askCtx = { t: t, d: d };
+  return "<h2 id='tdDrawerTitle'>Requests for " + tdEsc(t.name) + "</h2><div class='td-sub'>" + d.total + " requests · " + tdEsc($("#tdFrom").val()) + " to " + tdEsc($("#tdTo").val())
+    + (d.rows.length < d.total ? " · counted from the first " + d.rows.length : "") + "</div>"
+    + "<div class='td-subtabs'><button type='button' class='td-subtab on' data-rt='1' onclick='tdReqTab(1, " + t.teacherUserId + ")'>By asked time</button>"
+    + "<button type='button' class='td-subtab' data-rt='2' onclick='tdReqTab(2, " + t.teacherUserId + ")'>Teacher's time</button></div><div class='td-rt-pane' data-rt='1'>"
+    + tdAskedPaneHtml(t, d) + "</div><div class='td-rt-pane' data-rt='2' style='display:none'></div>";
+}
+
+/** Minutes to add to page-zone times to show them in the teacher's zone, or 0 while the page's zone is picked. */
+function tdAskShift(d) {
+  return TD.askZone === "teacher" && d.teacherOffset != null && d.viewOffset != null ? d.teacherOffset - d.viewOffset : 0;
+}
+
+/** A request's asked time in the picked zone. */
+function tdAskAt(r, shift) {
+  return new Date(tdAt(r.wanted).getTime() + shift * 60000);
+}
+
+/** The By asked time tab: the zone switch, then the teacher's requests by the hour asked for, in the picked zone. */
+function tdAskedPaneHtml(t, d) {
+  var shift = tdAskShift(d);
+  var zoneCtl = d.teacherZone && d.teacherOffset !== d.viewOffset
+    ? "<div class='td-rt-bar'><span class='td-muted'>Show times in</span>" + tdSegHtml([[null, tdTzName()], ["teacher", "Teacher's time · " + d.teacherZone]], TD.askZone || null, "tdAskZone") + "</div>" : "";
+  var by = {};
+  d.rows.forEach(function (r) {
+    var at = tdAskAt(r, shift), h = at.getHours();
+    var x = by[h] || (by[h] = { hour: h, all: 0, none: 0, near: 0, booked: 0, days: {}, tt: {}, win: {} });
+    x.all++;
+    if (r.teacherTime) {
+      x.tt[r.teacherTime] = (x.tt[r.teacherTime] || 0) + 1;
+      var w = tdGivenAround(r, shift);
+      if (w) { x.win[w] = (x.win[w] || 0) + 1; }
+    }
+    if (r.result === "NONE") { x.none++; } else if (r.result === "NEAREST" && !r.booked) { x.near++; }
+    if (r.booked) { x.booked++; }
+    var wd = TD_WEEK[(at.getDay() + 6) % 7];
+    x.days[wd] = (x.days[wd] || 0) + 1;
+  });
+  var list = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.all - a.all || a.hour - b.hour; });
+  var max = list.length ? list[0].all : 1;
+  var id = t.teacherUserId;
+  var cell = function (n, hour, what, cls) {
+    return "<td class='n'>" + (n ? tdLink(n, (cls ? 'class="' + cls + '" ' : "") + 'onclick="tdAskedOpen(' + id + ", " + hour + ", '" + what + "')\"") : "<span class='muted'>0</span>") + "</td>";
+  };
+  var rows = list.map(function (x) {
+    var days = Object.keys(x.days).sort(function (a, b) { return x.days[b] - x.days[a]; }).slice(0, 3).map(function (k) { return k + " " + x.days[k]; }).join(" · ");
+    return "<tr><th style='white-space:nowrap'>" + tdHour(x.hour) + "<span class='td-ns-track td-at-bar'><i class='no' style='width:" + (x.none / max * 100) + "%'></i><i class='near' style='width:" + (x.near / max * 100)
+      + "%'></i><i class='ok' style='width:" + ((x.all - x.none - x.near) / max * 100) + "%'></i></span></th>"
+      + cell(x.all, x.hour, "all") + cell(x.none, x.hour, "none", "td-notbooked") + cell(x.near, x.hour, "near") + cell(x.booked, x.hour, "booked", "td-isbooked")
+      + "<td>" + tdUsuallyGivesHtml(x) + "</td>"
+      + "<td class='td-muted' style='white-space:nowrap'>" + days + "</td></tr>";
+  }).join("");
+  return zoneCtl + "<div class='td-slegend'><span><i class='td-sd' style='background:#e5484d'></i>Got no slot</span><span><i class='td-sd' style='background:#f5a524'></i>Nearby time offered, not booked</span>"
+    + "<span><i class='td-sd' style='background:#86c79b'></i>Got the time or booked</span></div>"
+    + (rows ? "<div class='td-scroll'><table><thead><tr><th>Asked time <small class='td-muted' style='display:block;font-weight:400'>" + tdEsc(shift ? d.teacherZone : tdTzName()) + "</small></th><th class='n'>Requests</th><th class='n'>Got no slot</th><th class='n'>Nearby, not booked</th>"
+      + "<th class='n'>Booked</th><th>Teacher usually gives</th><th>Busiest days</th></tr></thead><tbody>" + rows + "</tbody></table></div>"
+      + "<p class='td-sub'>Click a number to see those requests date by date, each drawn against the time the teacher gave that day.</p>"
+      : "<p class='muted'>No requests for this teacher in these dates.</p>");
+}
+
+/** The teacher's own Time Availability, as their page shows it: top numbers, weekly slots, date-specific hours, and the hours students asked for. */
+function tdTeacherTimeHtml(t, d, zoneKey) {
+  var side = d[zoneKey];
+  var h = function (m) { return m % 60 ? Math.floor(m / 60) + "h " + (m % 60) + "m" : m / 60 + "h"; };
+  var clock = function (x) { var p = x.split(":"), hh = +p[0]; return String(hh % 12 || 12).padStart(2, "0") + ":" + p[1] + " " + (hh < 12 ? "AM" : "PM"); };
+  var slotText = function (sp) { return clock(sp[0]) + " – " + clock(sp[1]); };
+  var askedOn = function (wd) { return (side.asked && side.asked[wd]) || {}; };
+  var hits = function (sp, wd) { // a slot students asked for: any asked hour inside it
+    var a = askedOn(wd), s0 = +sp[0].split(":")[0], e0 = +sp[1].split(":")[0] + (+sp[1].split(":")[1] ? 1 : 0);
+    if (e0 <= s0) { e0 += 24; }
+    for (var x = s0; x < e0; x++) { if (a[x % 24]) { return true; } }
+    return false;
+  };
+  var strip = function (slots, wd) {
+    var a = askedOn(wd), g = {};
+    (slots || []).forEach(function (sp) {
+      var s0 = +sp[0].split(":")[0] * 60 + +sp[0].split(":")[1], e0 = +sp[1].split(":")[0] * 60 + +sp[1].split(":")[1];
+      if (e0 <= s0) { e0 += 1440; }
+      for (var m = s0; m < e0; m += 60) { g[Math.floor(m / 60) % 24] = 1; }
+    });
+    var out = "";
+    for (var x = 0; x < 24; x++) {
+      out += "<i class='" + (g[x] && a[x] ? "gd" : g[x] ? "g" : a[x] ? "d" : "") + "' title='" + clock(x + ":00") + (a[x] ? " · " + a[x] + " asked" : "") + "'></i>";
+    }
+    return "<span class='td-hs'>" + out + "</span>";
+  };
+  var week = [7, 1, 2, 3, 4, 5, 6].map(function (wd) { // Sunday first, as on the teacher's page
+    var slots = side.weekly[wd] || [];
+    return "<tr><th>" + TD_WEEK[wd - 1] + "</th><td>" + (slots.length ? slots.map(function (sp) { return "<span class='td-slot" + (hits(sp, wd) ? " hit" : "") + "'>" + slotText(sp) + "</span>"; }).join("")
+      : "<span class='td-muted'>Unavailable</span>") + strip(slots, wd) + "</td><td class='n'>" + h(side.weeklyMinutes[wd] || 0) + "</td></tr>";
+  }).join("");
+  var dates = side.dates.map(function (x) {
+    var dd = new Date(x.date + "T00:00:00");
+    return "<tr><th>" + dd.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + "<small>" + TD_WEEK[(dd.getDay() + 6) % 7] + "</small></th><td>"
+      + (x.slots.length ? x.slots.map(function (sp) { return "<span class='td-slot'>" + slotText(sp) + "</span>"; }).join("") : "<span class='td-muted'>Unavailable</span>")
+      + "</td><td class='n'>" + h(x.minutes) + "</td></tr>";
+  }).join("");
+  var kpi = function (v, label, cls) { return "<div class='td-ct-tile" + (cls ? " " + cls : "") + "'><b>" + v + "</b><span>" + label + "</span></div>"; };
+  var zoneBtn = function (k, label) { return "<button type='button' class='" + (zoneKey === k ? "on" : "") + "' onclick='tdTeacherTimeZone(\"" + k + "\")'>" + label + "</button>"; };
+  return "<div class='td-ct-tiles five'>"
+    + kpi(t.contractTotalHours == null ? "—" : tdNum(t.contractTotalHours) + "h", "Contract" + (t.contractHours == null ? "" : " · " + tdNum(t.contractHours) + " live class + " + tdNum(t.contractAdminHours) + " admin"))
+    + kpi(tdH((t.givenSelfHours || 0) + (t.addedHours || 0)), "Availability in these dates", "rt-blue")
+    + kpi(tdH((t.bookedTotalHours || 0) + (t.batchHours || 0)), "Booked · 1:1 " + tdH(t.oneToOneHours) + " · batch " + tdH(t.batchHours), "rt-red")
+    + kpi(tdH(t.freeHours), "Remaining (free)", "rt-green") + kpi(tdH(t.acceptedHours), "Accepted working hours") + "</div>"
+    + "<div class='td-rt-bar'><div class='td-slegend'><span><i class='td-sd' style='background:#86c79b'></i>Given</span><span><i class='td-sd' style='background:#e5484d'></i>Hours students asked for</span>"
+    + "<span><i class='td-sd' style='background:#fef3c7;outline:1px solid #f59e0b'></i>Given slot students asked for</span></div>"
+    + "<span class='td-seg2'>" + zoneBtn("view", tdEsc(d.viewZone)) + zoneBtn("teacher", "Teacher's time · " + tdEsc(d.zone)) + "</span></div>"
+    + "<div class='td-rt-two'><div class='td-rt-card'><h3>Weekly availability</h3><table><thead><tr><th>Weekday</th><th>Live class slots</th><th class='n'>Total</th></tr></thead><tbody>" + week + "</tbody></table></div>"
+    + "<div class='td-rt-card'><h3>Date-specific hours</h3>" + (dates ? "<table><thead><tr><th>Date</th><th>Live class slots</th><th class='n'>Total</th></tr></thead><tbody>" + dates + "</tbody></table>"
+      : "<p class='td-muted' style='padding:0 14px'>None in these dates.</p>") + "<p class='td-sub' style='padding:0 14px'>A date-specific row replaces the weekly hours on that date, as on the Time Availability page.</p></div></div>";
+}
+
+var TD_SERIES_DOT = { HELD: ["held", "Held"], STUDENT: ["st", "Missed by student / no show"], TEACHER: ["te", "Missed by teacher"], NONE: ["no", "No record: not marked, student did not join"],
+  CANCELLED: ["cx", "Cancelled / rescheduled"], UPCOMING: ["up", "Coming up"] };
+
+/** Each recurring series of one teacher: its weekly time, one square per class, held count, and whether the student still comes. */
+function tdSeriesHtml(t, d) {
+  var hhmm = function (x) { var p = x.split(":"), h = +p[0]; return (h % 12 || 12) + ":" + p[1] + (h < 12 ? " AM" : " PM"); };
+  var weekly = function (list) {
+    var byTime = {};
+    list.forEach(function (k) { var p = k.split("|"); (byTime[p[1]] = byTime[p[1]] || []).push(TD_WEEK[+p[0] - 1]); });
+    return Object.keys(byTime).map(function (tm) { return byTime[tm].join(", ") + " " + hhmm(tm); }).join("<br>");
+  };
+  var rows = d.series.map(function (s) {
+    var dots = s.classes.map(function (c) {
+      var x = TD_SERIES_DOT[c.status] || ["no", c.status];
+      return "<i class='td-sd " + x[0] + "' title='" + tdEsc(tdTime(c.start)) + ": " + x[1] + "'></i>";
+    }).join("");
+    var flag = s.notAttending ? "<span class='td-sflag bad'>Not attending · " + s.missedInARow + " missed in a row</span>"
+      : s.past ? "<span class='td-sflag ok'>Attending</span>" : "<span class='td-muted'>No class yet</span>";
+    return "<tr" + (s.notAttending ? " class='td-srow-bad'" : "") + "><td>" + tdEsc(s.student || "—") + "<small>" + tdEsc(s.grade || "") + "</small></td><td>" + tdEsc(s.course || "—")
+      + "</td><td style='white-space:nowrap'>" + weekly(s.weekly) + "</td><td><span class='td-sdots'>" + dots + "</span></td><td class='n'><b" + (s.notAttending ? " class='td-out'" : "") + ">"
+      + s.held + " of " + s.past + "</b></td><td>" + (s.lastHeld ? tdDay(s.lastHeld) : "<span class='td-muted'>—</span>") + "</td><td>" + flag + "</td></tr>";
+  }).join("");
+  var legend = Object.keys(TD_SERIES_DOT).map(function (k) { return "<span><i class='td-sd " + TD_SERIES_DOT[k][0] + "'></i>" + TD_SERIES_DOT[k][1] + "</span>"; }).join("");
+  return "<h2 id='tdDrawerTitle'>Recurring classes: are students attending?</h2><div class='td-sub'>" + tdEsc(t.name) + " · " + tdEsc($("#tdFrom").val()) + " to " + tdEsc($("#tdTo").val())
+    + " · times in " + tdEsc(tdTzName()) + "</div>"
+    + "<div class='td-ct-tiles'><div class='td-ct-tile'><b>" + d.seriesCount + "</b><span>Recurring series</span></div>"
+    + "<div class='td-ct-tile'><b>" + d.held + " of " + d.past + "</b><span>Past classes held · " + tdH(d.heldHours) + " of " + tdH(d.pastHours) + "</span></div>"
+    + "<div class='td-ct-tile" + (d.notAttending ? " bad" : "") + "'><b>" + d.notAttending + "</b><span>Series not attending: " + d.notAttendingRun + "+ missed in a row</span></div>"
+    + "<div class='td-ct-tile'><b>" + tdH(d.notAttendingWeekHours) + " a week</b><span>Slot time those series keep booked</span></div></div>"
+    + "<div class='td-slegend'>" + legend + "</div>"
+    + (rows ? "<div class='td-scroll'><table><thead><tr><th>Student</th><th>Course</th><th>Weekly time</th><th>Classes in these dates</th><th class='n'>Held</th><th>Last attended</th><th></th></tr></thead><tbody>"
+      + rows + "</tbody></table></div><p class='td-sub'>Held = the class was marked Completed, or the student joined the class link. Red rows keep a slot booked that the student is not using.</p>"
+      : "<p class='muted'>No recurring classes for these dates.</p>");
 }
 
 var TD_KIND = { ONE_TO_ONE: "One-to-one", BATCH: "Batch", OTHER: "Other meeting", ACTIVITY: "Activity" };
+// the filter boxes of a class popup
+var TD_CLASS_PICK = {
+  all: function () { return true; },
+  recurring: function (r) { return !!r.recurring; },
+  single: function (r) { return !r.recurring && (r.kind === "ONE_TO_ONE" || r.kind === "OTHER"); },
+  student: function (r) { return r.createdByType === "STUDENT"; }
+};
+
+/** Recurring (part of a series) or a single class, with its kind under it. */
+function tdSeriesTypeHtml(r) {
+  var kind = tdEsc(TD_KIND[r.kind] || r.kind);
+  if (r.recurring) {
+    return "<span class='td-ct rec'>🔁 Recurring</span><small>" + kind + " · part of a series</small>";
+  }
+  return r.kind === "ONE_TO_ONE" || r.kind === "OTHER" ? "<span class='td-ct one'>Single class</span><small>" + kind + "</small>" : kind;
+}
+
+// a recurring class: [chip class, mark, label]
+var TD_ATTEND = { HELD: ["at-held", "✓", "Held"], STUDENT: ["at-st", "✕", "Missed by student"], TEACHER: ["at-te", "!", "Missed by teacher"], NONE: ["at-no", "?", "No record"],
+  CANCELLED: ["at-cx", "–", "Cancelled"], UPCOMING: ["at-up", "", "Coming up"] };
+
+/** Whether a recurring class happened, with the reason under it; other classes show a dash. */
+function tdAttendHtml(r) {
+  var x = r.attend && TD_ATTEND[r.attend];
+  if (!x) {
+    return "<span class='td-muted'>—</span>";
+  }
+  return "<span class='td-ct " + x[0] + "'>" + (x[1] ? x[1] + " " : "") + x[2] + "</span>" + (r.attendWhy ? "<small>" + tdEsc(r.attendWhy) + "</small>" : "");
+}
+
+/** Who booked the class: the student themself, staff, or the teacher. */
+function tdBookedByHtml(r) {
+  var who = tdEsc(r.createdBy || "");
+  switch (r.createdByType) {
+  case "STUDENT": return "<span class='td-ct stu'>Student</span><small>booked it themself</small>";
+  case "STAFF": return "<span class='td-ct stf'>Staff</span><small>" + who + "</small>";
+  case "TEACHER": return "<span class='td-ct stf'>Teacher</span><small>" + who + "</small>";
+  case "SELF": return "<span class='td-ct self'>Teacher</span><small>the teacher themself</small>";
+  default: return r.kind === "BATCH" ? "<span class='td-muted'>Batch class</span>" : "<span class='td-muted'>—</span>";
+  }
+}
+
+/** A class popup's filter box: redraws the same rows with only that kind of class. */
+function tdPartPick(key) {
+  var c = TD.partCtx;
+  if (c) {
+    TD.partFilter = { part: c.d.part, key: key };
+    tdOpen(tdPartHtml(c.t, c.title, c.d));
+  }
+}
 var TD_WHERE = { INSIDE: "Inside", OUTSIDE: "▲ Outside", PARTLY_OUTSIDE: "▲ Partly outside" };
 
 function tdPartHtml(t, title, d) {
@@ -900,9 +1224,26 @@ function tdPartHtml(t, title, d) {
       + "</b><span class='td-lbl'>Deducted</span></div></div><h3>Classes (" + d.classes.length + ")</h3>"
       + (list || '<p class="muted">No classes recorded for these dates.</p>');
   }
-  var classes = ["inside", "outside", "oneToOne", "batch", "other"].indexOf(d.part) >= 0;
+  var classes = ["inside", "outside", "booked", "oneToOne", "recurring", "batch", "other"].indexOf(d.part) >= 0;
+  var tiles = "";
+  var rows = d.rows;
+  if (classes) {
+    TD.partCtx = { t: t, title: title, d: d };
+    var pick = TD.partFilter && TD.partFilter.part === d.part ? TD.partFilter.key : "all";
+    var tile = function (key, label) {
+      var list = d.rows.filter(TD_CLASS_PICK[key]), mins = list.reduce(function (a, r) { return a + (r.minutes || 0); }, 0);
+      return '<button type="button" class="td-ct-tile' + (pick === key ? " on" : "") + '"' + (list.length ? ' onclick="tdPartPick(\'' + key + '\')"' : " disabled")
+        + "><b>" + list.length + "</b><span>" + label + " · " + tdMin(mins) + "</span></button>";
+    };
+    var past = d.rows.filter(function (r) { return r.attend && r.attend !== "UPCOMING" && r.attend !== "CANCELLED"; });
+    var held = past.filter(function (r) { return r.attend === "HELD"; });
+    var sumMin = function (list) { return list.reduce(function (a, r) { return a + (r.minutes || 0); }, 0); };
+    var heldTile = past.length ? "<div class='td-ct-tile td-ct-held'><b>" + held.length + " of " + past.length + "</b><span>Past recurring classes held · " + tdMin(sumMin(held)) + " of " + tdMin(sumMin(past)) + "</span></div>" : "";
+    tiles = "<div class='td-ct-tiles" + (heldTile ? " five" : "") + "'>" + tile("all", "All classes") + tile("recurring", "🔁 Recurring") + tile("single", "Single class") + tile("student", "Booked by student") + heldTile + "</div>";
+    rows = d.rows.filter(TD_CLASS_PICK[pick]);
+  }
   var byDay = {}, days = [];
-  d.rows.forEach(function (r) {
+  rows.forEach(function (r) {
     var k = r.start.slice(0, 10);
     if (!byDay[k]) {
       byDay[k] = [];
@@ -916,17 +1257,26 @@ function tdPartHtml(t, title, d) {
       return "<tr><td>" + when + "</td><td class='n'>" + tdMin(r.minutes) + "</td><td>" + tdEsc(r.source) + "</td></tr>";
     }
     return "<tr><td>" + when + "</td><td>" + tdEsc(r.student || TD_KIND[r.kind] || "—") + "<small>" + tdEsc([r.grade, r.course].filter(Boolean).join(" · ")) + "</small></td>"
-      + "<td>" + tdEsc(TD_KIND[r.kind] || r.kind) + "</td><td class='n'>" + r.minutes + "m</td><td>" + (r.where === "INSIDE" ? "Inside" : '<span class="td-out">' + tdEsc(TD_WHERE[r.where] || r.where) + "</span>")
-      + (r.addedBy === "SYSTEM" ? "<small>System added the time</small>" : "") + (r.createdByType && r.createdByType !== "UNKNOWN" ? "<small>Booked by " + tdCreatorText(r) + "</small>" : "") + "</td></tr>";
+      + "<td>" + tdSeriesTypeHtml(r) + "</td><td>" + tdAttendHtml(r) + "</td><td>" + tdBookedByHtml(r) + "</td><td class='n'>" + r.minutes + "m</td><td>" + (r.where === "INSIDE" ? "Inside" : '<span class="td-out">' + tdEsc(TD_WHERE[r.where] || r.where) + "</span>")
+      + (r.addedBy === "SYSTEM" ? "<small>System added the time</small>" : "") + "</td></tr>";
   };
-  var headRow = classes ? "<tr><th>Time (" + tdTzName() + ")</th><th>Student</th><th>Type</th><th class='n'>Length</th><th>Where it sits</th></tr>"
+  var headRow = classes ? "<tr><th>Time (" + tdTzName() + ")</th><th>Student</th><th>Class type</th><th>Did it happen?</th><th>Booked by</th><th class='n'>Length</th><th>Where it sits</th></tr>"
     : "<tr><th>Time (" + tdTzName() + ")</th><th class='n'>Length</th><th>Added by / kind</th></tr>";
   // Same collapsible day groups as the teacher's "Classes day by day".
   var groups = days.map(function (k) {
     var list = byDay[k], mins = list.reduce(function (a, r) { return a + (r.minutes || 0); }, 0);
-    return tdDayGroup(k, list.length + (classes ? " class" + (list.length === 1 ? "" : "es") : " slot" + (list.length === 1 ? "" : "s")) + " · " + tdMin(mins), headRow, list.map(rowHtml).join(""));
+    var rec = classes ? list.filter(TD_CLASS_PICK.recurring).length : 0, single = classes ? list.filter(TD_CLASS_PICK.single).length : 0;
+    var mix = classes && (rec || single) ? " <span class='td-ct-mix'>" + (rec ? "<span class='td-ct rec mini'>🔁 " + rec + " recurring</span>" : "")
+      + (single ? "<span class='td-ct one mini'>" + single + " single</span>" : "") + "</span>" : "";
+    var att = {};
+    list.forEach(function (r) { if (r.attend) { att[r.attend] = (att[r.attend] || 0) + 1; } });
+    mix += Object.keys(att).length ? " <span class='td-ct-mix'>" + Object.keys(TD_ATTEND).filter(function (a) { return att[a]; }).map(function (a) {
+      return "<span class='td-ct " + TD_ATTEND[a][0] + " mini'>" + TD_ATTEND[a][1] + " " + att[a] + " " + TD_ATTEND[a][2].toLowerCase() + "</span>";
+    }).join("") + "</span>" : "";
+    return tdDayGroup(k, list.length + (classes ? " class" + (list.length === 1 ? "" : "es") : " slot" + (list.length === 1 ? "" : "s")) + " · " + tdMin(mins) + mix, headRow, list.map(rowHtml).join(""));
   }).join("");
-  return head + "<p class='td-sub'>" + d.count + " row" + (d.count === 1 ? "" : "s") + " · " + tdH(d.hours) + " in all · " + days.length + " day" + (days.length === 1 ? "" : "s") + "</p>"
+  return head + "<p class='td-sub'>" + d.count + " row" + (d.count === 1 ? "" : "s") + " · " + tdH(d.hours) + " in all · " + days.length + " day" + (days.length === 1 ? "" : "s")
+    + (classes ? " · click a box to show only those classes" : "") + "</p>" + tiles
     + (groups || '<p class="muted">Nothing for these dates.</p>');
 }
 
@@ -966,6 +1316,7 @@ function tdWantedHead(localFirst) {
 }
 
 function tdRequestsHtml(title, d, localFirst) {
+  var hasTT = d.rows.some(function (r) { return r.teacherTime; });
   var byDay = {}, days = [];
   d.rows.forEach(function (r, i) {
     var k = String(localFirst && r.wantedLocal ? r.wantedLocal : r.wanted).slice(0, 10);
@@ -980,9 +1331,10 @@ function tdRequestsHtml(title, d, localFirst) {
     return "<tr><td class='n td-muted'>" + (i + 1) + "</td><td>" + tdWantedCell(r, localFirst, true) + "</td><td>" + tdEsc(r.student)
       + "<small>" + tdEsc(r.grade) + "</small></td><td>" + tdEsc(r.course) + "</td><td>" + tdEsc(TD_RESULT[r.result] || r.result)
       + (r.booked ? "<small class='td-isbooked'>" + (r.bookedAt && r.bookedAt !== r.wanted ? "Booked " + tdTime(r.bookedAt) : "Booked this time") + "</small>" : "<small class='td-notbooked'>Not booked</small>")
-      + "</td><td>" + tdEsc(r.teacher || "—") + "</td></tr>";
+      + "</td>" + (hasTT ? "<td>" + tdTeacherDayHtml(r) + "</td>" : "") + "<td>" + tdEsc(r.teacher || "—") + "</td></tr>";
   };
-  var headRow = "<tr><th class='n'>Sr. No</th><th>" + tdWantedHead(localFirst) + "</th><th>Student</th><th>Course</th><th>Result</th><th>Teacher</th></tr>";
+  var headRow = "<tr><th class='n'>Sr. No</th><th>" + tdWantedHead(localFirst) + "</th><th>Student</th><th>Course</th><th>Result</th>" + (hasTT ? "<th>Teacher's time that day <small class='td-tl-key'><i class='gv'></i>given <i class='bz'></i>booked <i class='ask'></i>class asked <i class='cut'></i>outside given</small></th>" : "")
+    + "<th>Teacher</th></tr>";
   var groups = days.map(function (k) {
     var list = byDay[k], booked = list.filter(function (p) { return p[0].booked; }).length;
     return tdDayGroup(k, list.length + " request" + (list.length === 1 ? "" : "s") + " · <span class='td-isbooked'>" + booked + " booked</span> · <span class='td-notbooked'>"
@@ -1006,6 +1358,7 @@ function tdLedgerHtml(l) {
 }
 
 var TD_WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+var TD_WEEK_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 var TD_PLAN_TAG = { ADD: ["+ Add", "td-c-ok"], REDUCE: ["− Reduce", "td-c-full"], KEEP: ["Keep", "td-c-none"], OFF: ["Off", "td-c-none"] };
 
 function tdClock(h) {
@@ -1045,7 +1398,9 @@ function tdPlanHtml(t, p) {
   }
   top += "</div>";
   var compare = "";
-  // classes by weekday and hour, every hour of the teacher's day (0–23)
+  // classes by weekday and hour, every hour of the day (0–23), in the teacher's zone or moved to the viewer's
+  var shift = tdPlanShift(p), G = tdPlanGrid(C, p.offered, shift), O = G.offered;
+  C = G.classes;
   var cols = [];
   var max = 0;
   for (var h = 0; h < 24; h++) {
@@ -1054,17 +1409,19 @@ function tdPlanHtml(t, p) {
       max = Math.max(max, C[d][h]);
     }
   }
-  var grid = '<table class="td-pl-heat"><thead><tr><th></th>' + cols.map(function (x) { return "<th>" + x + "</th>"; }).join("") + '<th class="tot">Classes</th></tr></thead><tbody>';
+  var colLabel = function (x) { return G.mm ? x + ":" + String(G.mm).padStart(2, "0") : String(x); };
+  var grid = '<table class="td-pl-heat"><thead><tr><th></th>' + cols.map(function (x) { return "<th>" + colLabel(x) + "</th>"; }).join("") + '<th class="tot">Classes</th></tr></thead><tbody>';
   var busiest = [], quiet = [];
   for (var d2 = 0; d2 < 7; d2++) {
     var row = C[d2], best = Math.max.apply(null, row), total = row.reduce(function (a, b) { return a + b; }, 0);
-    var open = p.offered[d2].filter(Boolean).length;
+    var open = O[d2].filter(Boolean).length;
     if (total) { busiest.push([total, TD_WEEK[d2]]); }
     if (open >= 4 && total <= 2) { quiet.push(TD_WEEK[d2]); }
     grid += "<tr><th>" + TD_WEEK[d2] + "</th>" + cols.map(function (x) {
-      var v = row[x], cls = "s" + (v ? Math.min(4, 1 + Math.floor((v - 1) * 4 / Math.max(1, max))) : 0) + (p.offered[d2][x] ? (v ? "" : " free") : v ? " out" : " closed") + (v && v === best ? " top" : "");
-      var click = v ? ' onclick="tdPlanCell(' + p.teacherUserId + ", " + (d2 + 1) + ", " + x + ')" role="button" tabindex="0"' : "";
-      return '<td class="' + cls + (v ? " click" : "") + '"' + click + ' title="' + TD_WEEK[d2] + " " + tdClock(x) + ": " + v + " class" + (v === 1 ? "" : "es") + (p.offered[d2][x] ? (v ? "" : " · given, free") : " · not in the weekly availability") + '">' + (v || "") + "</td>";
+      var v = row[x], cls = "s" + (v ? Math.min(4, 1 + Math.floor((v - 1) * 4 / Math.max(1, max))) : 0) + (O[d2][x] ? (v ? "" : " free") : v ? " out" : " closed") + (v && v === best ? " top" : "");
+      var src = G.from[d2][x]; // the teacher's weekday and hour behind this cell, as the cell list asks for them
+      var click = v ? ' onclick="tdPlanCell(' + p.teacherUserId + ", " + src[0] + ", " + src[1] + ')" role="button" tabindex="0"' : "";
+      return '<td class="' + cls + (v ? " click" : "") + '"' + click + ' title="' + TD_WEEK[d2] + " " + tdPlanClock(x * 60 + G.mm) + ": " + v + " class" + (v === 1 ? "" : "es") + (O[d2][x] ? (v ? "" : " · given, free") : " · not in the weekly availability") + '">' + (v || "") + "</td>";
     }).join("") + '<td class="tot">' + (total || "—") + "</td></tr>";
   }
   grid += "</tbody></table>";
@@ -1072,26 +1429,105 @@ function tdPlanHtml(t, p) {
   var facts = '<div class="td-pl-facts"><div><b>Busiest: ' + (busiest.length ? busiest.slice(0, 3).map(function (x) { return x[1]; }).join(", ") : "—") + "</b>"
     + (busiest.length ? busiest[0][0] + " classes on the busiest day" : "No classes in these dates") + "</div><div><b>Quiet: " + (quiet.length ? quiet.join(", ") : "none") + "</b>"
     + (quiet.length ? "2 classes or fewer in these dates, 4+ hours open" : "Every open day is used") + "</div><div><b>Closed: "
-    + (TD_WEEK.filter(function (x, i) { return !p.offered[i].some(Boolean); }).join(", ") || "none") + "</b>Days with no weekly availability</div></div>";
-  var days = p.days.map(function (x) {
+    + (TD_WEEK.filter(function (x, i) { return !O[i].some(Boolean); }).join(", ") || "none") + "</b>Days with no weekly availability</div></div>";
+  // Sunday first, then Monday to Saturday
+  var days = p.days.slice().sort(function (a, b) { return a.weekday % 7 - b.weekday % 7; }).map(function (x, i) {
     var tag = TD_PLAN_TAG[x.tag] || [x.tag, ""];
     // only a day whose hours change shows the new hours; the rest say there is nothing to do
     var changed = JSON.stringify(x.now || []) !== JSON.stringify(x.suggested || []);
-    return "<tr><th>" + TD_WEEK[x.weekday - 1] + "</th><td>" + tdRanges(x.now) + "</td><td>"
-      + (changed ? "<b>" + tdRanges(x.suggested) + "</b>" : "<span class='td-muted' style='white-space:nowrap'>" + (x.now && x.now.length ? "No change" : "Stays off") + "</span>")
-      + (x.extra && x.extra.length ? "<small class='td-pl-extra'>Extra (booked, over contract): " + tdRanges(x.extra) + "</small>" : "")
-      + "</td><td class='n'>" + (changed ? (x.changeHours > 0 ? "+" : x.changeHours < 0 ? "−" : "") + Math.abs(x.changeHours) + " h" : "<span class='td-muted'>—</span>") + "</td><td><span class='td-chip " + tag[1] + "'>" + tag[0] + "</span></td><td class='td-pl-why'>" + tdEsc(x.why) + "</td></tr>";
+    return "<tr id='tdPlanRow" + x.weekday + "'><td>" + (i + 1) + "</td><th>" + TD_WEEK[x.weekday - 1] + "</th><td>" + tdPlanRanges(x.now, shift) + "</td><td>"
+      + (changed ? "<b>" + tdPlanRanges(x.suggested, shift) + "</b>" : "<span class='td-muted' style='white-space:nowrap'>" + (x.now && x.now.length ? "No change" : "Stays off") + "</span>")
+      + (x.extra && x.extra.length ? "<small class='td-pl-extra'>Extra (booked, over contract): " + tdPlanRanges(x.extra, shift) + "</small>" : "")
+      + "</td><td class='n'>" + (changed ? (x.changeHours > 0 ? "+" : x.changeHours < 0 ? "−" : "") + Math.abs(x.changeHours) + " h" : "<span class='td-muted'>—</span>") + "</td><td><span class='td-chip " + tag[1] + "'>" + tag[0] + "</span></td><td class='td-pl-why'>" + tdEsc(x.why) + "</td>"
+      + "<td class='td-pl-day' id='tdPlanDay" + x.weekday + "'>" + tdPlanDayBtns(p, x, changed) + "</td></tr>";
   }).join("");
-  return top + compare
-    + '<div class="td-pl-card"><div class="td-pl-head3">' + step(3, "When the classes are booked, day by day") + planCtl + '</div><p class="td-sub">Classes in ' + tdEsc(p.dates) + " at each hour, in the teacher's own time (" + tdEsc(p.timezone)
-    + "), 0 to 23. Outlined = the busiest hour of that day." + (TD.planBand || TD.planSide ? " Batch classes and students with no known band or zone count only under All." : "") + "</p><div class='td-scroll'>" + grid + "</div>"
+  var zoneName = shift == null ? "the teacher's own time (" + tdEsc(p.timezone) + ")" : tdEsc(p.viewZone) + ", moved from the teacher's own time (" + tdEsc(p.timezone) + ")";
+  return tdPlanZoneCtl(p) + top + compare
+    + '<div class="td-pl-card"><div class="td-pl-head3">' + step(3, "When the classes are booked, day by day") + planCtl + '</div><p class="td-sub">Classes in ' + tdEsc(p.dates) + " at each hour, in " + zoneName
+    + ", 0 to 23. Outlined = the busiest hour of that day." + (TD.planBand || TD.planSide ? " Batch classes and students with no known band or zone count only under All." : "") + "</p><div class='td-scroll'>" + grid + "</div>"
     + "<div class='td-pl-key'><span><i class='k-booked'></i>Booked (darker = more classes)</span><span><i class='k-out'></i>Booked outside availability</span>"
     + "<span><i class='k-free'></i>Given, free</span><span><i class='k-closed'></i>Not given</span></div>" + facts + "</div>"
-    + '<div class="td-pl-card">' + step(4, "Suggested availability") + '<p class="td-sub">As many hours as the live-class contract needs each week, at the hours with the most demand. Hours with a class booked ahead are never removed; hours are only taken away when the week is above the contract.</p>'
-    + "<div class='td-scroll'><table class='td-table'><thead><tr><th>Day</th><th>Now</th><th>Suggested</th><th class='n'>Change</th><th></th><th>Why</th></tr></thead><tbody>" + days + "</tbody></table></div>"
+    + '<div class="td-pl-card">' + step(4, "Suggested availability") + '<p class="td-sub">As many hours as the live-class contract needs each week, at the hours with the most demand. Hours with a class booked ahead are never removed; hours are only taken away when the week is above the contract. '
+    + (shift == null ? "<b>Times are in the teacher's own time (" + tdEsc(p.timezone) + ")</b>, as on their Time Availability page."
+      : "<b>Times are in " + tdEsc(p.viewZone) + "</b>; Update and Revert still save the teacher's own time (" + tdEsc(p.timezone) + "). The Why text stays in the teacher's time.") + "</p>"
+    + "<div class='td-scroll'><table class='td-table'><thead><tr><th>Sr.</th><th>Day</th><th>Now</th><th>Suggested</th><th class='n'>Change</th><th></th><th>Why</th><th></th></tr></thead><tbody>" + days + "</tbody></table></div>"
     + '<div class="td-pl-total"><span>Availability now: <b>' + p.nowHours + " hours a week</b></span><span>Suggested: <b>" + p.suggestedHours + " hours a week</b>"
     + (p.extraHours ? ' <span class="td-pl-extra" style="display:inline">(' + p.targetHours + " contract + " + p.extraHours + " extra)</span>" : "") + "</span></div>"
     + tdPlanActionsHtml(p) + "</div>";
+}
+
+/** The Weekly plan zone switch: the teacher's own zone (default) or the viewer's. */
+function tdPlanZoneCtl(p) {
+  if (p.viewZone == null || p.viewZone === p.timezone || p.viewOffset === p.teacherOffset) {
+    return "";
+  }
+  return "<div class='td-pl-zone'><span class='td-muted'>Show times in</span>" + tdSegHtml([[null, "Teacher's time · " + p.timezone], ["view", p.viewZone]], TD.planZone || null, "tdPlanZone") + "</div>";
+}
+
+function tdPlanZone(key) {
+  TD.planZone = key;
+  tdPlanRedraw();
+}
+
+/** Minutes the viewer's zone is ahead of the teacher's, or null when the plan shows the teacher's own time. */
+function tdPlanShift(p) {
+  return TD.planZone === "view" && p.viewOffset != null && p.teacherOffset != null && p.viewOffset !== p.teacherOffset ? p.viewOffset - p.teacherOffset : null;
+}
+
+/** "1:30 pm" from minutes after midnight (any day). */
+function tdPlanClock(min) {
+  var m = ((min % 1440) + 1440) % 1440, h = Math.floor(m / 60), mm = m % 60;
+  return (h % 12 === 0 ? 12 : h % 12) + (mm ? ":" + String(mm).padStart(2, "0") : "") + (h < 12 ? " am" : " pm");
+}
+
+/** Hour ranges of a teacher weekday, as text, moved by {@code shift} minutes; a range that lands on another day says so. */
+function tdPlanRanges(list, shift) {
+  if (shift == null) {
+    return tdRanges(list);
+  }
+  if (!list || !list.length) {
+    return "Off";
+  }
+  return list.map(function (r) {
+    var s = r[0] * 60 + shift, e = r[1] * 60 + shift, day = Math.floor(s / 1440);
+    return "<span style='white-space:nowrap'>" + tdPlanClock(s) + " – " + tdPlanClock(e) + (day > 0 ? " <small class='td-muted' style='display:inline'>(next day)</small>" : day < 0 ? " <small class='td-muted' style='display:inline'>(day before)</small>" : "") + "</span>";
+  }).join("<br>");
+}
+
+/**
+ * The classes grid and the given hours, by weekday (0 = Mon) and hour, moved by {@code shift} minutes into the viewer's zone.
+ * from[d][h] keeps the teacher's weekday (1-7) and hour behind each cell; mm is the minutes past the hour every cell starts at.
+ */
+function tdPlanGrid(classes, offered, shift) {
+  var k = shift || 0, mm = ((k % 60) + 60) % 60, C = [], O = [], F = [];
+  for (var d = 0; d < 7; d++) {
+    C.push(new Array(24).fill(0));
+    O.push(new Array(24).fill(false));
+    F.push([]);
+    for (var h0 = 0; h0 < 24; h0++) {
+      F[d].push([d + 1, h0]);
+    }
+  }
+  for (var td = 0; td < 7; td++) {
+    for (var th = 0; th < 24; th++) {
+      var m = th * 60 + k - mm, ds = Math.floor(m / 1440), vh = Math.floor((((m % 1440) + 1440) % 1440) / 60), vd = (((td + ds) % 7) + 7) % 7;
+      C[vd][vh] += classes[td][th];
+      O[vd][vh] = O[vd][vh] || offered[td][th];
+      F[vd][vh] = [td + 1, th];
+    }
+  }
+  return { classes: C, offered: O, from: F, mm: mm };
+}
+
+/** A day's own buttons: Update saves that day's suggestion, Revert puts back its hours from before its latest change. */
+function tdPlanDayBtns(p, x, changed) {
+  if (!p.saveEnabled) {
+    return "";
+  }
+  var id = p.teacherUserId;
+  var up = changed && p.neededWeek != null ? '<button type="button" class="td-pl-btn td-pl-sm" onclick="tdPlanDay(' + id + ", " + x.weekday + ", 'saveDay', false)\">Update</button>" : "";
+  var back = p.revertable && p.revertable[x.weekday] ? '<button type="button" class="td-pl-btn ghost td-pl-sm" onclick="tdPlanDay(' + id + ", " + x.weekday + ", 'revertDay', false)\">Revert</button>" : "";
+  return up + back;
 }
 
 /** Save, the two settings and the change history under the suggestion. */
@@ -1120,7 +1556,7 @@ function tdPlanActionsHtml(p) {
     + '<div class="td-pl-hist"><button type="button" class="td-link" onclick="tdPlanHistory(' + id + ')">Show past changes</button><div id="tdPlanHist"></div></div>';
 }
 
-var TD_PLAN_SOURCE = { ADMIN: "Saved", CRON: "Weekly auto-save", UNDO: "Undo" };
+var TD_PLAN_SOURCE = { ADMIN: "Saved", CRON: "Weekly auto-save", UNDO: "Undo", ADMIN_DAY: "Day updated", UNDO_DAY: "Day reverted" };
 
 /** The teacher's saved changes, newest first; only the latest can be undone. */
 function tdPlanHistHtml(rows, teacherId) {
@@ -1134,7 +1570,7 @@ function tdPlanHistHtml(rows, teacherId) {
       }).map(function (d) { return TD_WEEK[d - 1] + ": " + tdRanges((r.after || {})[d] || []); });
       return "<tr><td>" + tdTime(r.at) + "</td><td>" + tdEsc(TD_PLAN_SOURCE[r.source] || r.source) + (r.undone ? " <span class='td-chip td-c-none'>Undone</span>" : "")
         + "<small>" + (days.join("; ") || "No day changed") + "</small></td><td>" + tdEsc(r.by || "—") + "</td><td class='n'>" + tdNum(r.beforeHours) + " → " + tdNum(r.afterHours)
-        + "</td><td>" + (r.canUndo && r.source !== "UNDO" ? '<button type="button" class="td-link" onclick="tdPlanUndo(' + r.id + ", " + teacherId + ', false)">Undo</button>' : "") + "</td></tr>";
+        + "</td><td>" + (r.canUndo && r.source !== "UNDO" && r.source !== "UNDO_DAY" ? '<button type="button" class="td-link" onclick="tdPlanUndo(' + r.id + ", " + teacherId + ', false)">Undo</button>' : "") + "</td></tr>";
     }).join("") + "</tbody></table>";
 }
 

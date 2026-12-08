@@ -9,9 +9,26 @@ function getClassroomHeader(role){
 	return '<thead class="bg-primary text-white"><tr>'+html+'</tr></thead><tbody></tbody>';
 }
 
+// Teacher view: a 50-minute One-to-One class (STUDENT_DOUBT_SESSION) is shown as 60 minutes. Display only, the backend value is untouched.
+// "Dec 04,2026 08:00 AM-Dec 04,2026 08:50 AM<br/>tz" -> the end moves 10 minutes later when the range is exactly 50 minutes.
+function stretchClassTimeText(text){
+	return String(text || '').replace(/([A-Za-z]{3} \d{1,2},\s?\d{4}) (\d{1,2}:\d{2} [AP]M)(\s*-\s*)([A-Za-z]{3} \d{1,2},\s?\d{4}) (\d{1,2}:\d{2} [AP]M)/, function(all, d1, t1, sep, d2, t2){
+		var fmt = 'MMM D YYYY h:mm A';
+		var s = moment(d1.replace(',', ' ') + ' ' + t1, fmt), e = moment(d2.replace(',', ' ') + ' ' + t2, fmt);
+		if (!s.isValid() || !e.isValid() || e.diff(s, 'minutes') !== 50) { return all; }
+		var n = s.clone().add(60, 'minutes');
+		return d1 + ' ' + t1 + sep + n.format('MMM DD,YYYY') + ' ' + n.format('hh:mm A');
+	});
+}
+
 function getClassroomBody(result, userId, role, resetMeetingRights, showClassCancelOption){
 	var html='';
 	$.each(result, function(k, v) {
+		if('TEACHER'==role && v.meetingType=='STUDENT_DOUBT_SESSION' && [11,12,13,14,15,16,17,19].indexOf(Number(v.standardId))>-1 && !v.__timeStretched){
+			v.studentTimezone=stretchClassTimeText(v.studentTimezone);
+			v.teacherTimezone=stretchClassTimeText(v.teacherTimezone);
+			v.__timeStretched=true;
+		}
 		joinClassStatus = "Link not generated yet";
 		if (v.externalMeetingUrl!='' && v.externalMeetingUrlCreated!='') {
 			joinClassStatus = "External Link Added<br/> Link created On: " + v.externalMeetingUrlCreated;
@@ -101,6 +118,10 @@ function getClassroomBody(result, userId, role, resetMeetingRights, showClassCan
 				}
 			}else if(v.externalUserLink!==''){
 				var subjectBaseName = (v.subjectName||'').split('(')[0].trim().replace(/\s+v\d+$/i, '');
+				if(v.secondSubjectName && typeof withSecondSubject === 'function'){
+					// Elementary two-subject class: "A + B" in the invitation text
+					subjectBaseName = withSecondSubject(subjectBaseName, v.secondSubjectName.split('(')[0].trim().replace(/\s+v\d+$/i, ''));
+				}
 				joinClass+='<br/>'
 				+'<input class="tinyUrl" style="display: none;" type="text" id="copyURL'+k+'" value="'+v.externalUserLink+'">'
 				+'<b class="copy-msg-'+k+'"></b>'
@@ -216,7 +237,7 @@ function getClassroomBody(result, userId, role, resetMeetingRights, showClassCan
 			var showStudentEmail = (USER_ROLE=='DIRECTOR' || isEmailSearchFilterAllowed());
 			studentTeacher=(USER_ROLE=='DIRECTOR'?v.meetingId+' | '+v.meetingIdVendor+'<br><br>':'') +v.studentStringId+"<br/>" +v.studentName+(showStudentEmail ? '<br/>'+(v.studentEmail || '') : '')+'<br><br>'+v.applicationNo+"<br/>"+v.teacherName+'<br>'+v.teacherOfficialEmail+'<br>'+(USER_ROLE=='DIRECTOR'?v.teacherEmail:'')+'<br>';
 		}
-		courseStandard=v.subjectName+'<br>'+v.standardName;
+		courseStandard=(v.secondSubjectName && typeof withSecondSubject === 'function' ? withSecondSubject(v.subjectName, v.secondSubjectName) : v.subjectName)+'<br>'+v.standardName;
 		//'/'+v.meetingId+'/'+v.bookedDate+
 		html+=
 			'<tr id="classrommTr'+v.meetingId+'" class="'+className+'">'

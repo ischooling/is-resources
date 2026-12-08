@@ -28,12 +28,8 @@ function meetingDataByType(data, userId){
 }
 
 function getMeetingTitle(){
-	var stname = $('#classroomSessionFilter #studentName option:selected').text().split('(')[0].trim();
-	var subjectName =$('#classroomSessionFilter #subjectIds option:selected').text();
-	//var meetingSubject = "Student Doubt Class - " + stname + " (" + subjectName + ")";
-	var meetingSubject =  stname + " | " + subjectName;
-	
-	$('#classroomSessionFilter #meetingSubject').val(meetingSubject);
+	refreshSecondSubjectField('classroomSessionFilter');
+	setScheduleMeetingTitle();
 	var subjectId = $('#classroomSessionFilter #subjectIds').val();
 	var studentUserId = $('#classroomSessionFilter #studentName option:selected').attr('data-studentid');
 	if($('#classroomSessionFilter #meetingFor').val()=='RM' && subjectId && studentUserId && typeof callTeacherBySubject === 'function'){
@@ -41,6 +37,239 @@ function getMeetingTitle(){
 	}
 	refreshScheduleCustomFields('classroomSessionFilter');
 	// getTeacherList('classroomSessionFilter');
+}
+
+// "Student | Course" in the hidden Meeting Title; "Student | A + B" when an Elementary second subject is picked.
+function setScheduleMeetingTitle(){
+	var stname = $('#classroomSessionFilter #studentName option:selected').text().split('(')[0].trim();
+	var subjectName =$('#classroomSessionFilter #subjectIds option:selected').text();
+	//var meetingSubject = "Student Doubt Class - " + stname + " (" + subjectName + ")";
+	var secondSubjectName = getSecondSubjectNameForForm('classroomSessionFilter');
+	// No second subject (always so while the switch is N): exactly the old title, subject text untouched.
+	var meetingSubject =  stname + " | " + (secondSubjectName ? withSecondSubject($.trim(subjectName), secondSubjectName) : subjectName);
+	$('#classroomSessionFilter #meetingSubject').val(meetingSubject);
+}
+
+// Elementary 1:1 class shown as one hour (display only). A 1:1 class of an Elementary student (STANDARD_ID 11-17, or
+// 19 Flexy) is saved 50 minutes long; screens show it as 60 (4:00-4:50 is shown 4:00-5:00). Same rule as
+// ElementaryClassTime.java (mails and the server-built screens). The Duration field keeps the real value 50 (that is
+// what is sent and saved) and only its text reads "60"; a real 60 is not offered for these classes, so a "60" there
+// always means the saved 50. Logic (overlap, status, live checks) keeps using the real times.
+var ELEMENTARY_SHOWN_AS_HOUR_MINUTES = 50;
+var ELEMENTARY_EXTRA_MINUTES = 10;
+
+// Kept here (not only isElementaryStandard in jquery.commonFunction.js) because this file loads fresh on every page
+// open while that one stays cached until SETTINGS SCRIPT_VERSION changes.
+function isElementaryHourStandard(standardId){
+	var id = parseInt(standardId, 10);
+	return (id >= 11 && id <= 17) || id === 19;
+}
+
+// The end time ("HH:mm") to show for a class of this grade from startHHmm to endHHmm: 10 minutes later when the grade
+// is Elementary and the class is exactly 50 minutes (a class past midnight counts its real length), else endHHmm.
+function elementaryShownEnd(standardId, startHHmm, endHHmm){
+	if(!isElementaryHourStandard(standardId)){
+		return endHHmm;
+	}
+	var s = /^\s*(\d{1,2}):(\d{2})/.exec(startHHmm || '');
+	var e = /^\s*(\d{1,2}):(\d{2})/.exec(endHHmm || '');
+	if(!s || !e){
+		return endHHmm;
+	}
+	var startMin = parseInt(s[1], 10) * 60 + parseInt(s[2], 10);
+	var endMin = parseInt(e[1], 10) * 60 + parseInt(e[2], 10);
+	if((endMin - startMin + 1440) % 1440 != ELEMENTARY_SHOWN_AS_HOUR_MINUTES){
+		return endHHmm;
+	}
+	var shown = (endMin + ELEMENTARY_EXTRA_MINUTES) % 1440;
+	var hh = Math.floor(shown / 60), mm = shown % 60;
+	return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+}
+
+// The same for a 12-hour range as the availability table shows it ("04:00 PM - 04:50 PM" reads "04:00 PM - 05:00 PM").
+// Anything else comes back unchanged.
+function elementaryShownRange12h(standardId, range){
+	var m = /^(\s*(\d{1,2}):(\d{2}) ?([AaPp][Mm])\s*-\s*)(\d{1,2}):(\d{2}) ?([AaPp][Mm])(\s*)$/.exec(range || '');
+	if(!m || !isElementaryHourStandard(standardId)){
+		return range;
+	}
+	var toMinutes = function(h, mi, ampm){
+		return (parseInt(h, 10) % 12 + (ampm.toUpperCase() == 'PM' ? 12 : 0)) * 60 + parseInt(mi, 10);
+	};
+	var startMin = toMinutes(m[2], m[3], m[4]);
+	var endMin = toMinutes(m[5], m[6], m[7]);
+	if((endMin - startMin + 1440) % 1440 != ELEMENTARY_SHOWN_AS_HOUR_MINUTES){
+		return range;
+	}
+	var shown = (endMin + ELEMENTARY_EXTRA_MINUTES) % 1440;
+	var h24 = Math.floor(shown / 60), mm = shown % 60, h12 = h24 % 12 || 12;
+	return m[1] + (h12 < 10 ? '0' : '') + h12 + ':' + (mm < 10 ? '0' : '') + mm + ' ' + (h24 >= 12 ? 'PM' : 'AM') + m[8];
+}
+
+// Whether this create form is a 1:1 class of an Elementary student: the admin Recurring Class page (recurringClass,
+// One-Day or Recurring Meeting) or the Book a Class form (classroomSessionFilter, One Day or Recurring Class).
+function isElementaryHourForm(formId){
+	var form = $('#'+formId);
+	if(form.length == 0){
+		return false;
+	}
+	var type = formId == 'recurringClass' ? form.find('#meetingType').val() : form.find('#meetingFor').val();
+	return (type == 'ODM' || type == 'RM') && isElementaryHourStandard(form.find('#standardId').val());
+}
+
+// The real minutes of a Duration field (select #classDuration or input #duration): a "60" on an Elementary 1:1 form is
+// the shown text of the saved 50.
+function realDurationOf(formId, field){
+	var value = field.val();
+	return (value == '60' && isElementaryHourForm(formId)) ? String(ELEMENTARY_SHOWN_AS_HOUR_MINUTES) : value;
+}
+
+// Shows the Duration fields of one form as described above. Select #classDuration: the 50 option reads "60" and the
+// 60 option is hidden (a picked 60 becomes 50, which reads "60"). Input #duration: 50 reads "60" (not while it is
+// being typed in); back to 50 when the form stops being an Elementary 1:1 class. Nothing changes on other forms.
+function refreshElementaryHourDuration(formId){
+	var form = $('#'+formId);
+	if(form.length == 0){
+		return;
+	}
+	var on = isElementaryHourForm(formId);
+	var select = form.find('select#classDuration');
+	if(select.length){
+		var fifty = select.find('option[value="50"]');
+		var sixty = select.find('option[value="60"]');
+		// read the pick from :selected: jQuery val() skips a disabled option and would return null
+		var picked = select.find('option:selected').val();
+		fifty.text(on ? '60' : '50');
+		sixty.prop('hidden', on).prop('disabled', on);
+		if(on && picked == '60'){
+			select.val('50');
+		}
+		if(select.hasClass('select2-hidden-accessible')){
+			select.trigger('change.select2');
+		}
+	}
+	var input = form.find('input#duration');
+	if(input.length){
+		if(on){
+			if(input.val() == '50' && !input.is(':focus')){
+				input.val('60');
+			}
+			input.attr('data-elementary-hour', '1');
+		}else if(input.attr('data-elementary-hour')){
+			if(input.val() == '60'){
+				input.val('50');
+			}
+			input.removeAttr('data-elementary-hour');
+		}
+	}
+}
+
+function refreshElementaryHourDurations(){
+	refreshElementaryHourDuration('recurringClass');
+	refreshElementaryHourDuration('classroomSessionFilter');
+}
+
+$(document).on('change', '#classroomSessionFilter #standardId, #classroomSessionFilter #meetingFor, #classroomSessionFilter #duration, #recurringClass #meetingType, #recurringClass #classDuration', function(){
+	setTimeout(refreshElementaryHourDurations, 0);
+});
+// The admin form fills its hidden #standardId after the student lookup, and both forms reset Duration in ajax callbacks.
+$(document).ajaxComplete(function(){
+	setTimeout(refreshElementaryHourDurations, 0);
+});
+
+// Elementary two-subject class: the "Second Course" field (required once offered, see secondSubjectRequiredMessage) is offered only when the switch
+// (SETTINGS ELEMENTARY_TWO_SUBJECT_CLASS) is Y, the grade is Elementary (11-17, 19) and the class is a 1:1
+// one-day or recurring class. The server checks the same rules again and silently drops a second subject it
+// does not allow, so the class is then booked with the first subject only.
+function isSecondSubjectAllowedForForm(formId){
+	var form = $('#'+(formId || 'classroomSessionFilter'));
+	var meetingFor = form.find('#meetingFor').val();
+	return form.find('#secondSubjectId').length > 0
+		&& (meetingFor == 'ODM' || meetingFor == 'RM')
+		&& typeof isElementaryStandard === 'function' && isElementaryStandard(form.find('#standardId').val())
+		&& typeof isElementaryTwoSubjectClassOn === 'function' && isElementaryTwoSubjectClassOn();
+}
+
+// Lists the student's courses (all Course Name options, the first one too, since the same course may be picked) and
+// shows the field only when it is allowed and the student has another course. Keeps the current pick if it is still
+// in the list. Picking the same course sends no second subject (getSecondSubjectIdForForm), so the class is one course.
+function refreshSecondSubjectField(formId){
+	formId = formId || 'classroomSessionFilter';
+	var form = $('#'+formId);
+	var dropdown = form.find('#secondSubjectId');
+	if(dropdown.length == 0){
+		return;
+	}
+	var allowed = isSecondSubjectAllowedForForm(formId);
+	if(!allowed && form.find('#secondSubjectDiv').css('display') == 'none' && !dropdown.val()){
+		// Not allowed and already hidden and empty (always so while the switch is N): leave the form untouched.
+		return;
+	}
+	var primary = form.find('#subjectIds').val();
+	var previous = dropdown.val();
+	dropdown.html('<option value="">Select</option>');
+	var otherCourses = 0;
+	if(allowed){
+		form.find('#subjectIds option').each(function(){
+			var value = $(this).val();
+			if(value){
+				dropdown.append($('<option>').val(value).text($.trim($(this).text())));
+				if(value != primary){
+					otherCourses++;
+				}
+			}
+		});
+	}
+	if(previous && dropdown.find('option').filter(function(){ return $(this).val() == previous; }).length > 0){
+		dropdown.val(previous);
+	}else{
+		dropdown.val('');
+	}
+	form.find('#secondSubjectDiv').toggle(allowed && otherCourses > 0);
+	refreshScheduleCustomFields(formId);
+}
+
+// The second subject id to send, or null when none is picked or it is not allowed for this class.
+function getSecondSubjectIdForForm(formId){
+	formId = formId || 'classroomSessionFilter';
+	if(!isSecondSubjectAllowedForForm(formId)){
+		return null;
+	}
+	var form = $('#'+formId);
+	var value = form.find('#secondSubjectId').val();
+	return value && value != form.find('#subjectIds').val() ? value : null;
+}
+
+// The picked second subject's name ('' when none), for the title and the recurring preview.
+function getSecondSubjectNameForForm(formId){
+	formId = formId || 'classroomSessionFilter';
+	return getSecondSubjectIdForForm(formId) ? $.trim($('#'+formId+' #secondSubjectId option:selected').text()) : '';
+}
+
+// The "Second Course" field (#secondSubjectId) is required on the teacher Book a Class form (classroomSessionFilter)
+// and the admin Recurring Class page (recurringClass), for One-Day and Recurring 1:1 classes, whenever the field is
+// offered: switch Y, Elementary grade, a course chosen and at least one other course to pick. The list also holds the
+// first course, and picking it is allowed (the class is then one course). Returns the message to show, or '' when
+// nothing is missing. While the switch is N the field is never offered, so this always returns '' and the forms
+// behave as before.
+// It lives here, not in jquery.commonFunction.js: this file loads fresh on every page open (scriptLoad.js adds ?t=),
+// while the JSP-loaded common file stays cached until SETTINGS SCRIPT_VERSION changes. An old cached copy there
+// refused the same course ("Second Course is required"); this definition loads later and replaces it.
+function secondSubjectRequiredMessage(formId) {
+	var form = $('#' + formId);
+	var dropdown = form.find('#secondSubjectId');
+	if (dropdown.length == 0 || !form.find('#subjectIds').val()) {
+		return '';
+	}
+	var allowed = formId == 'recurringClass'
+		? typeof isRecurringSecondSubjectAllowed === 'function' && isRecurringSecondSubjectAllowed(formId)
+		: typeof isSecondSubjectAllowedForForm === 'function' && isSecondSubjectAllowedForForm(formId);
+	// Any pick counts, the first course too: picking the same course books a one-course class (only one name shows).
+	var picked = allowed && !!dropdown.val();
+	// Required only when the student has another course to pick (the field is hidden otherwise).
+	var primary = form.find('#subjectIds').val();
+	var choices = dropdown.find('option').filter(function () { return $(this).val() && $(this).val() != primary; }).length;
+	return allowed && !picked && choices > 0 ? 'Second Course is required' : '';
 }
 
 function getRequestForSubmitMeetingForStudentSessionSlotsNew(formId,moduleId,controllType, requestType){
@@ -82,6 +311,12 @@ function getRequestForSubmitMeetingForStudentSessionSlotsNew(formId,moduleId,con
 			meetingSlotDTO['anotherWeekStartDate'] = $("#" + formId + " #boughtWeek").val().split(" - ")[0];
 			meetingSlotDTO['anotherWeekEndDate'] = $("#" + formId + " #boughtWeek").val().split(" - ")[1];
 		}
+		// Elementary two-subject class (admin Recurring Class page, One-Day Meeting): sent only when one is picked,
+		// so the request is unchanged otherwise. getRecurringSecondSubjectId is in dashboardRecurring.js.
+		var adminSecondSubjectId = typeof getRecurringSecondSubjectId === 'function' ? getRecurringSecondSubjectId(formId) : null;
+		if(adminSecondSubjectId){
+			meetingSlotDTO['secondSubjectId'] = adminSecondSubjectId;
+		}
 	}else{
 		 mType = $('#classroomSessionFilter #meetingType').val();
 		var studentStandardId = $('#classroomSessionFilter #studentName').val();
@@ -96,8 +331,10 @@ function getRequestForSubmitMeetingForStudentSessionSlotsNew(formId,moduleId,con
 		meetingSlotDTO['studentStandardId'] = studentStandardId;
 		meetingSlotDTO['standardId'] = stndard;
 		meetingSlotDTO['timezone'] = $("#classroomSessionFilter #countryTimezone").val();
-		meetingSlotDTO['durationMins'] = mFor=="PTM" ? 15 : $('#classroomSessionFilter #duration').val();
+		// realDurationOf: an Elementary 1:1 class shows its saved 50 minutes as "60" (display only).
+		meetingSlotDTO['durationMins'] = mFor=="PTM" ? 15 : realDurationOf('classroomSessionFilter', $('#classroomSessionFilter #duration'));
 		meetingSlotDTO['subjectId'] = $("#classroomSessionFilter #subjectIds").val();
+		meetingSlotDTO['secondSubjectId'] = getSecondSubjectIdForForm('classroomSessionFilter');
 		authentication['userId'] = $("#classroomSessionFilter #userId").val().trim();
 	}
 	
@@ -285,6 +522,13 @@ function meetingSlotModalForValidateScheduleClass(formId,moduleId){
 		showMessageTheme2(0, "Start Time field is required");
 		return false;
 	}
+	// Elementary two-subject class: the Second Course is required when it is offered (One-Day and Recurring)
+	var secondSubjectMessage = typeof secondSubjectRequiredMessage === 'function' ? secondSubjectRequiredMessage(formId) : '';
+	if(secondSubjectMessage){
+		$(".meetingSlotAdd").prop("disabled", false);
+		showMessageTheme2(0, secondSubjectMessage);
+		return false;
+	}
 	$(".meetingSlotAdd").prop("disabled", true);
 	hideMessageTheme2('');
 	customLoader(true);
@@ -359,10 +603,11 @@ function meetingSlotModalForValidateScheduleClass(formId,moduleId){
 						htmlRecu = htmlRecu +"<tr class='"+outOfAvailabilityClass.trim()+"'>";
 					}
 					htmlRecu = htmlRecu +" <td>"+(inc++)+"</td>";
+					// Course: an Elementary two-course class shows "A + B", as in the recurring preview. Other grades (and switch N): as before.
 					htmlRecu = htmlRecu +"<td>"
 					+'<p class="mb-0">'+recurringclass[i]['studentName']+'</p>'
 					+'<p class="mb-0">'+recurringclass[i]['teachName']+'</p>'
-					+'<p class="mb-0">'+recurringclass[i]['subjects']+'</p>'
+					+'<p class="mb-0">'+(typeof recurringPreviewSubjects === 'function' ? recurringPreviewSubjects(formId, recurringclass[i]['subjects']) : recurringclass[i]['subjects'])+'</p>'
 					+"</td>";
 					htmlRecu = htmlRecu +"<td>"
 						+'<p class="mb-0"><b>Teacher Timezone: </b>'+recurringclass[i]['teacherTime']+'</p>'
@@ -572,6 +817,13 @@ function meetingSlotModalForScheduleClass(formId,moduleId){
 		showMessageTheme2(0, "Start Time field is required");
 		return false;
 	}
+	// Elementary two-subject class: checked again here, in case the Second Course was cleared after Validate
+	var secondSubjectMessage = typeof secondSubjectRequiredMessage === 'function' ? secondSubjectRequiredMessage(formId) : '';
+	if(secondSubjectMessage){
+		$(".meetingSlotAdd").prop("disabled", false);
+		showMessageTheme2(0, secondSubjectMessage);
+		return false;
+	}
 	$(".meetingSlotAdd").prop("disabled", true);
 	hideMessage('');
 	customLoader(true);
@@ -604,6 +856,10 @@ function meetingSlotModalForScheduleClass(formId,moduleId){
 					$('#subjectIds').find('option').remove();
 					$('#studentId').val('');
 					meetingDataByType('STUDENT_DOUBT_SESSION');
+					if(formId=='recurringClass' && typeof refreshRecurringSecondSubjectField === 'function'){
+						// Elementary two-subject class: hide the admin page's second subject again with the rest of the reset form
+						refreshRecurringSecondSubjectField(formId);
+					}
 					$("#recurringClassShowModel").modal('hide');
 					if(meetingType=="CUSTOM"){
 						$("#meetingLinkInput").val(data.extra);
@@ -677,6 +933,7 @@ function showHideMeetingCreationForm(data, moduleId){
 		customLoader(false);
 	}
 
+	refreshSecondSubjectField('classroomSessionFilter');
 	refreshScheduleCustomFields('classroomSessionFilter');
 }
 function getScheduleCustomField(columnClass, label, fieldHtml, wrapperAttr){
@@ -818,6 +1075,13 @@ function getScheduleSessionFilter(roleAndModule, schoolId, userId, role){
 						'id="courseNameDiv"'
 					);
 					if(role=='TEACHER'){
+						// Elementary only, when SETTINGS ELEMENTARY_TWO_SUBJECT_CLASS is Y (see refreshSecondSubjectField)
+						html+=getScheduleCustomField(
+							'col-lg-3 col-md-4 col-sm-6 col-12',
+							'Second Course',
+							getScheduleSelect('secondSubjectId', 'secondSubjectId', '<option value="">Select</option>', 'onchange="setScheduleMeetingTitle()"'),
+							'id="secondSubjectDiv" style="display:none;"'
+						);
 						html+='<div class="col-12" id="teacherFormBalanceTiles"></div>';
 					}
 					if(role!='TEACHER'){
@@ -881,8 +1145,11 @@ function getRecurringClassContent(moduleId){
 					getScheduleSelect('classDuration', 'classDuration', '<option value="50" selected>50</option>', 'onchange="createClassButtonHide()"'),
 					'style="display: none;"'
 				)
+				// Buffer Time stays in the form with its only value, 10 (the RM slot split and the
+				// "Please select buffer Time" checks read it), but the box is never shown: d-none and
+				// no hide-on-odm, so switching to RM does not bring it back. All students, all grades.
 				+getScheduleCustomField(
-					'col-md-2 col-sm-6 col-12 hide-on-odm',
+					'col-md-2 col-sm-6 col-12 d-none bufferTimeWrapper',
 					'Buffer Time',
 					getScheduleSelect('bufferTime', 'bufferTime', '<option value="10" selected>10</option>'),
 					'style="display: none;"'
@@ -923,7 +1190,7 @@ function booksclassOutsideAvailabilityConfirmationModalContent(){
 					+'<div class="modal-body">'
 						+'<div class="text-center text-warning mb-2"></div>'
 						+'<div class="full my-2">'
-							+' <p class="text-center mb-1 font-weight-semi-bold text-primary">The class for <span id="studentBatchName"></span> - <span id="courseActivity"></span> will be scheduled<span id="meetingDateTime"></span>. If this class is outside your current availability, it will be added to your availability. Do you wish to proceed?</p>'
+							+' <p class="text-center mb-1 font-weight-semi-bold text-primary">The class for <span id="studentBatchName"></span> will be scheduled<span id="meetingDateTime"></span>. If this class is outside your current availability, it will be added to your availability. Do you wish to proceed?</p>'
 						+'</div>'
 					+'</div>'
 					+'<div class="modal-footer justify-content-between">'

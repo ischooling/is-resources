@@ -960,6 +960,7 @@ function getTeacherAssignedStudent(standardId, userId, batchId){
 	$('#classroomSessionFilter #studentName').html('');
 	$('#classroomSessionFilter #meetingSubject').val('');
 	$('#classroomSessionFilter #subjectIds').html('');
+	if(typeof refreshSecondSubjectField === 'function'){ refreshSecondSubjectField('classroomSessionFilter'); }
 	$('#classroomSessionFilter #meetingDate').val('');
 	$('#classroomSessionFilter #duration').val('50');
 	$('#classroomSessionFilter #startTimeHours').val("").trigger('change');
@@ -1005,6 +1006,7 @@ function callCoursesAssignedToteacher(studentStandardId, teacherUserId){
 		return false;
 	}
 	$('#classroomSessionFilter #subjectIds').html('');
+	if(typeof refreshSecondSubjectField === 'function'){ refreshSecondSubjectField('classroomSessionFilter'); }
 	$.ajax({
 		type : "POST",
 		contentType : APPLICATION_JSON_VALUE,
