@@ -31569,6 +31569,34 @@ right:15px
 	margin-bottom: 0;
 }
 
+/* Update Class Status rail button (masterContent.js: getAnnouncementAndNewsContent(), teacher only).
+   A ring expands and fades around the button only while has-pending-status is set (dashboardStudentTeacherSession.js
+   toggles it from the actual pending count), so the motion means "something is waiting", not decoration.
+   Kept id-scoped so it never touches the other icon buttons sharing .custom-btn-open-options, and uses
+   var(--pc) (the school's own theme color) rather than a fixed hex. */
+#updateClassStatusBtn {
+	position: relative;
+}
+#updateClassStatusBtn.has-pending-status::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	border: 2px solid var(--pc, #007bff);
+	animation: update-class-status-ring 2s ease-out infinite;
+	pointer-events: none;
+}
+@keyframes update-class-status-ring {
+	0% { transform: scale(1); opacity: 0.6; }
+	100% { transform: scale(1.6); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+	#updateClassStatusBtn.has-pending-status::after {
+		animation: none;
+		opacity: 0;
+	}
+}
+
 /* Get App button (masterContent.js: getAnnouncementAndNewsContent()) - a 3D
    flip card where Android and iOS are two back-to-back faces of the same
    container, so exactly one is ever visible at a time. Kept out of

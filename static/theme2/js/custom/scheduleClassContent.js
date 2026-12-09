@@ -366,25 +366,31 @@ function getRequestForSubmitMeetingForStudentSessionSlotsNew(formId,moduleId,con
 		meetingSlotDTO['createOverLimit'] = true;
 		meetingSlotDTO['overLimitReason'] = adminOverLimitReason();
 	}
+	// reason for a class from another week's classes (showAnotherWeekReason in dashboardRecurring.js); sent only when one is needed
+	if(typeof anotherWeekReason === 'function' && anotherWeekReason()){
+		meetingSlotDTO['anotherWeekReason'] = anotherWeekReason();
+	}
 	request['meetingSlotsDTO'] = meetingSlotDTO;
 	return request;
 }
 
 // Pink background and a red border for a validate row whose slot is outside the teacher's availability; the text keeps
 // its own colour. The border is drawn with inset shadows, not borders: in a collapsed table the header's bottom border
-// wins over the row's top border and hides it.
+// wins over the row's top border and hides it. The "table " prefix makes these rules beat the teal another-week row
+// style (same selectors otherwise), so a row that is both stays pink; its "From another week" tag still shows.
 function ensureOutOfAvailabilityRowStyle(){
 	if(document.getElementById('outOfAvailabilityRowStyle')){
 		return;
 	}
 	var red = '#dc3545';
 	var topBottom = 'inset 0 2px 0 ' + red + ',inset 0 -2px 0 ' + red;
+	var row = 'table #trRecurring > tr.rc-out-of-availability';
 	$('<style id="outOfAvailabilityRowStyle"></style>').text(
-		'#trRecurring > tr.rc-out-of-availability,#trRecurring > tr.rc-out-of-availability:hover,'
-		+ '#trRecurring > tr.rc-out-of-availability > td{background:#f5c6cb !important}'
-		+ '#trRecurring > tr.rc-out-of-availability > td{box-shadow:' + topBottom + ' !important}'
-		+ '#trRecurring > tr.rc-out-of-availability > td:first-child{box-shadow:' + topBottom + ',inset 2px 0 0 ' + red + ' !important}'
-		+ '#trRecurring > tr.rc-out-of-availability > td:last-child{box-shadow:' + topBottom + ',inset -2px 0 0 ' + red + ' !important}'
+		row + ',' + row + ':hover,'
+		+ row + ' > td{background:#f5c6cb !important}'
+		+ row + ' > td{box-shadow:' + topBottom + ' !important}'
+		+ row + ' > td:first-child{box-shadow:' + topBottom + ',inset 2px 0 0 ' + red + ' !important}'
+		+ row + ' > td:last-child{box-shadow:' + topBottom + ',inset -2px 0 0 ' + red + ' !important}'
 	).appendTo('head');
 }
 
@@ -581,9 +587,9 @@ function meetingSlotModalForValidateScheduleClass(formId,moduleId){
 				$('.meetingSlotAdd').html('<i class="fa fa-check"></i> Create Class');
 				$('#recurringClassShowModel .proceedRecurringClassbtn').hide();
 				var plannedRows = recurringclass.some(function(r){ return !!r['bookingStatus']; });
-				// Admin one-day class (ODM, PTM, CUSTOM): a non-empty recurringClassListForAvailability means this slot is outside
-				// the teacher's availability. That row gets a red background (text colour unchanged) and "Out of Availability".
-				var outOfAvailability = meetingTypeValue != "RM" && USER_ROLE != 'TEACHER' && recurringclassForAA.length > 0;
+				// One-day class (ODM, PTM, CUSTOM), admin and teacher: a non-empty recurringClassListForAvailability means this slot
+				// is outside the teacher's availability. That row gets a red background (text colour unchanged) and "Out of Availability".
+				var outOfAvailability = meetingTypeValue != "RM" && recurringclassForAA.length > 0;
 				if(outOfAvailability){
 					ensureOutOfAvailabilityRowStyle();
 				}
@@ -696,6 +702,10 @@ function meetingSlotModalForValidateScheduleClass(formId,moduleId){
 					$(".hide-on-rm, #meetingTypeNote").hide();
 				}
 				$(".meetingSlotAdd").prop("disabled", false);
+				// teal rows + reason box for a class from another week's classes; locks the Book button again until it is filled
+				if(typeof showAnotherWeekReason === 'function'){
+					showAnotherWeekReason(recurringclass);
+				}
 				// if(USER_ROLE == 'TEACHER'){
 				// 	showMessageTheme2(0, data['message']);
 				// }else{
@@ -718,6 +728,10 @@ function meetingSlotModalForValidateScheduleClass(formId,moduleId){
 }
 
 function meetingSlotModalForScheduleClass(formId,moduleId){
+	if(typeof anotherWeekReasonOk === 'function' && !anotherWeekReasonOk()){
+		showMessageTheme2(0, "Please enter at least " + ANOTHER_WEEK_REASON_MIN + " characters in the reason for booking from another week's classes");
+		return false;
+	}
 	$(".meetingSlotAdd").prop("disabled", true);
 	var controllType ='ADD';
 	var meetingType = $('#'+formId+' #meetingType').val();

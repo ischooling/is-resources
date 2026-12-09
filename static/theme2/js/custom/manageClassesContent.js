@@ -206,7 +206,8 @@ function getClassroomBody(result, userId, role, resetMeetingRights, showClassCan
 		}else{
 			statusText=meetingResultContent;
 		}
-		if(role!='TEACHER' && role!='STUDENT' && role!='PARENT'){
+		// History: admins, and teachers for their own classes (ClassHistoryUtil.canViewMeeting); never a student or parent
+		if(role!='STUDENT' && role!='PARENT'){
 			statusActions.push(mcStatusButton('', 'showClassHistory(\'class\', '+v.meetingId+')', 'History', 'fa-history', 'btn-outline-secondary'));
 		}
 		markSession=mcStatusCellHtml(statusText, statusActions);

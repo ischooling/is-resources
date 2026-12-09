@@ -4160,6 +4160,18 @@ function getAnnouncementAndNewsContent() {
           <i class="fa fa-rocket fa-w-16"></i>
           <span class="counts-badge badge badge-pill badge-danger ml-0 mr-2 d-none" id="releaseNoteBadge"></span>
         </button>`;
+
+      if (!showOnlyReleaseNote && USER_ROLE == "TEACHER") {
+        // fa-calendar-check-o reads as "class + done" at a glance, closer to what this button is
+        // for than a bare checkmark. The ring/badge are toggled by callTeacherClassesToUpdateStatus
+        // only while classes are actually waiting (see dashboardStudentTeacherSession.js) so the
+        // motion means something instead of pulsing all the time.
+        html +=
+        `<button type="button" class="custom-btn-open-options btn btn-primary" id="updateClassStatusBtn" onclick="callTeacherClassesToUpdateStatus(true)" data-toggle="tooltip" data-placement="left" title="Update Class Status">
+          <i class="fa fa-calendar-check-o fa-w-16"></i>
+          <span class="counts-badge badge badge-pill badge-danger ml-0 mr-2 d-none" id="updateClassStatusBadge"></span>
+        </button>`;
+      }
       
       if (
         !showOnlyReleaseNote &&

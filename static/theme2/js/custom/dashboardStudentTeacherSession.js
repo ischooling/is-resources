@@ -3713,7 +3713,7 @@ function getAvailability(userId){
 	customLoader(false)
 }
 
-function callTeacherClassesToUpdateStatus() {
+function callTeacherClassesToUpdateStatus(forceShow) {
 	var data = {};
 	data['userId'] = USER_ID;
 	// Current time as Singapore wall clock (the zone MEETINGS dates/times are stored in), so the server compares
@@ -3739,10 +3739,28 @@ function callTeacherClassesToUpdateStatus() {
 					//showMessageTheme2(2, "",'',true);
 				}
 			} else {
-				if($("#teacherMeetingStatus").length<1){
-					$("body").append(meetingStatusUpdateModal(data.details))
+				// Rebuild on every call (login, refresh, or the manual button) so the table never
+				// shows stale data from an earlier fetch.
+				if($("#teacherMeetingStatus").length>0){
+					$("#teacherMeetingStatus").remove();
 				}
-				if(data.details.classDetails.classCount >0 && data.details.showUpdateClassPopupStatus){
+				$("body").append(meetingStatusUpdateModal(data.details));
+				// Rail button: pulse + badge only while something is actually pending, and say so
+				// in the tooltip (not just a bare count) for screen reader users.
+				var pendingCount = data.details.classDetails.classCount || 0;
+				var $statusBtn = $("#updateClassStatusBtn");
+				if(pendingCount > 0){
+					$statusBtn.addClass("has-pending-status");
+					$("#updateClassStatusBadge").removeClass("d-none").text(pendingCount);
+					$statusBtn.attr("data-original-title", "Update Class Status (" + pendingCount + " pending)");
+				}else{
+					$statusBtn.removeClass("has-pending-status");
+					$("#updateClassStatusBadge").addClass("d-none").text("");
+					$statusBtn.attr("data-original-title", "Update Class Status");
+				}
+				// Opens regardless of classCount (0 shows an empty table) on every login/refresh.
+				// A manual click (forceShow) always opens, even if the admin setting is off.
+				if(forceShow || data.details.showUpdateClassPopupStatus){
 					$("#teacherMeetingStatus").modal("show");
 				}
 			}

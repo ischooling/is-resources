@@ -225,6 +225,10 @@ function submitRecurringClass(formId,moduleId) {
 	if(!validateRequestForRecurringClass(formId)){
 		return false;
 	}
+	if(!anotherWeekReasonOk()){
+		showMessageTheme2(0, "Please enter at least " + ANOTHER_WEEK_REASON_MIN + " characters in the reason for booking from another week's classes");
+		return false;
+	}
 	var teacherWait = USER_ROLE == 'TEACHER';
 	if (teacherWait) {
 		showBookingWait();
@@ -421,13 +425,131 @@ function adminOverLimitControls(rows, oneDay) {
 		+ '<textarea id="adminOverLimitReason" class="form-control mb-2" rows="2" placeholder="Reason for creating classes over the School-added limit (required)"></textarea>'
 		+ '<button type="button" id="adminCreateAnywayBtn" class="btn btn-warning btn-sm float-right" disabled><i class="fa fa-exclamation-triangle"></i>&nbsp;Create anyway (' + (can + over) + ')</button>');
 	if (footer.length) { footer.prepend(box); } else { $('#trRecurring').closest('table').parent().after(box); }
-	$('#adminOverLimitReason').on('input', function () { $('#adminCreateAnywayBtn').prop('disabled', adminOverLimitReason() == ''); });
+	$('#adminOverLimitReason').on('input', function () { $('#adminCreateAnywayBtn').prop('disabled', adminOverLimitReason() == '' || !anotherWeekReasonOk()); });
 	$('#adminCreateAnywayBtn').on('click', function () {
-		if (adminOverLimitReason() == '') { return; }
+		if (adminOverLimitReason() == '' || !anotherWeekReasonOk()) { return; }
 		ADMIN_CREATE_OVER_LIMIT = true;
 		ADMIN_SKIP_SCHOOL_ADDED = false;
 		bookBtn.first().trigger('click');
 	});
+}
+
+// ---- A class that draws from another week's classes (teacher and admin Validate popups) ----
+// A bookable row whose class comes from another week's Complimentary or Carry Forward (fromAnotherWeek from the server) gets
+// a teal row and a "From another week" tag, and the popup asks for one reason (10 to 1000 characters) before any Book/Create
+// button works. The reason is saved in MEETING_ACTION_LOG (BOOK_FROM_ANOTHER_WEEK) for each such class; the server does
+// not check it. Students never see this.
+var ANOTHER_WEEK_REASON_MIN = 10;
+var ANOTHER_WEEK_REASON_MAX = 1000;
+var ANOTHER_WEEK_REASON_NEEDED = false;
+var ANOTHER_WEEK_REASON_VALUE = '';
+
+function ensureAnotherWeekStyles() {
+	if (document.getElementById('anotherWeekStyles')) {
+		return;
+	}
+	$('<style id="anotherWeekStyles"></style>').text(
+		'#trRecurring > tr.rc-another-week,#trRecurring > tr.rc-another-week:hover,#trRecurring > tr.rc-another-week > td{background:#e6f6f4 !important}'
+		+ '#trRecurring > tr.rc-another-week > td:first-child{box-shadow:inset 4px 0 0 #0f9488 !important}'
+		+ '.rc-aw-tag{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:999px;background:#0f9488;color:#fff !important;font-size:11px;font-weight:600;white-space:nowrap}'
+		+ '#anotherWeekReasonBox{flex:1 1 100%;width:100%;background:#f0fbf9;border:1px solid #99dcd3;border-radius:12px;padding:12px 14px;margin:0 0 8px}'
+		+ '#anotherWeekReasonBox label{display:block;font-weight:600;font-size:13px;margin:0 0 6px;color:#115e59}'
+		+ '#anotherWeekReasonBox textarea{display:block;width:100%;border-radius:10px;border:1px solid #99dcd3;padding:8px 10px;font-size:13px;resize:vertical}'
+		+ '#anotherWeekReasonBox textarea::placeholder{font-weight:700;color:#5b6472;opacity:1}'
+		+ '#anotherWeekReasonError{color:#dc3545;font-size:12px;margin-top:4px;display:none}'
+	).appendTo('head');
+}
+
+/** The reason to send with the booking: empty when this booking needs none. */
+function anotherWeekReason() {
+	return ANOTHER_WEEK_REASON_NEEDED ? $.trim(ANOTHER_WEEK_REASON_VALUE || '') : '';
+}
+
+/** True when the booking needs no reason, or the reason has at least 10 characters. */
+function anotherWeekReasonOk() {
+	return !ANOTHER_WEEK_REASON_NEEDED || anotherWeekReason().length >= ANOTHER_WEEK_REASON_MIN;
+}
+
+/**
+ * No week date for teachers and admins: they found "the week of 13 Jun 2027" confusing (tester, 9 Dec 2026). MEETING_ACTION_LOG
+ * keeps the week. The short label asks the question; the bold placeholder gives the full line (same text as Booking Status).
+ */
+var ANOTHER_WEEK_LABEL = 'Why do you want to book a class from another week?';
+var ANOTHER_WEEK_PLACEHOLDER = 'This week\'s class limit is already used. Why do you want to book a class from another week?';
+
+/**
+ * Called after every Validate (one-day and recurring, teacher and admin), once the rows and buttons are drawn: paints the
+ * teal rows, adds or removes the reason box and locks the Book/Create buttons until the reason is long enough.
+ */
+function showAnotherWeekReason(rows) {
+	$('#anotherWeekReasonBox').remove();
+	ANOTHER_WEEK_REASON_NEEDED = false;
+	ANOTHER_WEEK_REASON_VALUE = '';
+	if (!rows || !$('#trRecurring').length) {
+		return;
+	}
+	ensureAnotherWeekStyles();
+	$('#trRecurring > tr').each(function (i) {
+		var r = rows[i] || {};
+		var tr = $(this);
+		tr.removeClass('rc-another-week').find('.rc-aw-tag').remove();
+		if (r.bookingStatus == 'Can be booked' && r.fromAnotherWeek) {
+			tr.addClass('rc-another-week');
+			tr.children('td').last().append('<div><span class="rc-aw-tag">From another week</span></div>');
+		}
+	});
+	if (!$('#trRecurring > tr.rc-another-week').length) {
+		return;
+	}
+	ANOTHER_WEEK_REASON_NEEDED = true;
+	var box = $('<div id="anotherWeekReasonBox"></div>');
+	box.append($('<label for="anotherWeekReason"></label>').text(ANOTHER_WEEK_LABEL).append('<span class="text-danger"> *</span>'));
+	box.append($('<textarea id="anotherWeekReason" rows="2"></textarea>').attr('maxlength', ANOTHER_WEEK_REASON_MAX).attr('placeholder', ANOTHER_WEEK_PLACEHOLDER));
+	box.append('<div id="anotherWeekReasonError">Please enter at least ' + ANOTHER_WEEK_REASON_MIN + ' characters</div>');
+	var teacherActions = $('#teacherBookingActions');
+	if (teacherActions.length && teacherActions.closest('.modal-content').find('#trRecurring').length) {
+		box.insertBefore(teacherActions);
+	} else {
+		var footer = $('#trRecurring').closest('.modal-content').find('.modal-footer').first();
+		if (footer.length) {
+			footer.prepend(box);
+		} else {
+			$('#trRecurring').closest('table').parent().after(box);
+		}
+	}
+	$(document).off('input.anotherWeek blur.anotherWeek')
+		.on('input.anotherWeek', '#anotherWeekReason', function () {
+			ANOTHER_WEEK_REASON_VALUE = $(this).val();
+			gateAnotherWeekButtons();
+		})
+		.on('blur.anotherWeek', '#anotherWeekReason', function () {
+			$('#anotherWeekReasonBox').data('touched', true);
+			gateAnotherWeekButtons();
+		});
+	gateAnotherWeekButtons();
+}
+
+/** Locks every Book/Create button of the popup while the reason is too short; otherwise leaves them to the popup's own rules. */
+function gateAnotherWeekButtons() {
+	var box = $('#anotherWeekReasonBox');
+	if (!box.length) {
+		return;
+	}
+	var ok = anotherWeekReasonOk();
+	$('#anotherWeekReasonError').toggle(!ok && (anotherWeekReason().length > 0 || !!box.data('touched')));
+	var buttons = box.closest('.modal-content').find('.meetingSlotAdd, .proceedRecurringClassbtn, #adminWithinBtn, #adminCreateAnywayBtn, .tbModeBtn');
+	if (!ok) {
+		buttons.prop('disabled', true);
+		return;
+	}
+	buttons.prop('disabled', false);
+	if (typeof USER_ROLE != 'undefined' && USER_ROLE == 'TEACHER') {
+		if (typeof TEACHER_VALIDATION_GATE === 'function') {
+			TEACHER_VALIDATION_GATE();
+		}
+	} else {
+		$('#adminCreateAnywayBtn').prop('disabled', adminOverLimitReason() == '');
+	}
 }
 
 function getRequestForRecurringClass(formId) {
@@ -437,6 +559,7 @@ function getRequestForRecurringClass(formId) {
 	recurringClassDTO['createOverLimit'] = ADMIN_CREATE_OVER_LIMIT;
 	recurringClassDTO['skipSchoolAdded'] = ADMIN_SKIP_SCHOOL_ADDED;
 	recurringClassDTO['overLimitReason'] = ADMIN_CREATE_OVER_LIMIT ? adminOverLimitReason() : '';
+	recurringClassDTO['anotherWeekReason'] = anotherWeekReason();
 
     recurringClassDTO['userId'] =$("#userId").val();
     recurringClassDTO['schoolId'] = SCHOOL_ID;
@@ -1258,6 +1381,7 @@ function callRecurringShow(formId) {
 					adminOverLimitControls(recurringclass, false);
 					tidyAdminValidation(recurringclass, false);
 				}
+				showAnotherWeekReason(recurringclass);
 				if(isTeacherForm){
 					$('#recurringClassShowModel .meetingSlotAdd').hide();
 					if(saveForcefully != 'Y' && daysDifference > dateSpecificDays && recurringclassForAA.length > 0){
@@ -1962,6 +2086,8 @@ function applyHolidayDisabledDates(picker, days) {
 }
 
 var TEACHER_BOOKING_CTX = null;
+// the teacher popup's own button rule (Notify-admin reason); showAnotherWeekReason re-runs it once its own reason is long enough
+var TEACHER_VALIDATION_GATE = null;
 var TB_LAST_COUNTS = {};
 var TEACHER_BOOK_MODE = 'ALL_NOTIFY';
 
@@ -2204,6 +2330,7 @@ function escapeTeacherText(value) {
 }
 
 function enhanceTeacherValidation(rows, ctx) {
+	TEACHER_VALIDATION_GATE = null;
 	var table = $('#trRecurring').closest('table');
 	if (table.find('thead th').length < 8) {
 		return;
@@ -2224,7 +2351,9 @@ function enhanceTeacherValidation(rows, ctx) {
 		if (r.notifyAdmin) { notify++; }
 		var schoolAddedRow = status == 'Can be booked' && r.drawsFrom && String(r.drawsFrom).indexOf('School-added') == 0;
 		if (schoolAddedRow) { pill = 'tb-pill tb-pill-ok tb-sa-pill'; }
-		var reason = r.bookingReason ? '<div class="font-12">' + escapeTeacherText(r.bookingReason).split('~').join('<br>') + '</div>' : '';
+		// a class from another week: the server's ANOTHER_WEEK_MESSAGE in bold (no week date for teacher/admin)
+		var reasonBold = status == 'Can be booked' && r.fromAnotherWeek;
+		var reason = r.bookingReason ? '<div class="font-12' + (reasonBold ? ' font-weight-bold' : '') + '">' + escapeTeacherText(r.bookingReason).split('~').join('<br>') + '</div>' : '';
 		var saBg = '';
 		$(this).append('<td' + saBg + '>' + (status ? '<span class="' + pill + '"' + (schoolAddedRow ? ' style="background:#ffc107 !important;color:#000 !important"' : '') + '>' + escapeTeacherText(status) + '</span>' : '') + reason + '</td>');
 		$(this).append('<td' + saBg + '>' + (r.drawsFrom ? '<span class="rc-badge ' + 'rc-badge-holiday' + '">' + escapeTeacherText(r.drawsFrom) + '</span>' : '—') + '</td>');
@@ -2317,13 +2446,16 @@ function enhanceTeacherValidation(rows, ctx) {
 	}
 	var gate = function () {
 		var ok = notify == 0 || $.trim($('#teacherAdminReason').val() || '') != '';
-		saveBtn.prop('disabled', !ok);
+		// a class from another week's classes also needs its own reason (showAnotherWeekReason)
+		var anotherWeekOk = anotherWeekReasonOk();
+		saveBtn.prop('disabled', !ok || !anotherWeekOk);
 		notifyBtn.prop('disabled', !ok);
-		$.each(modeBtns, function (i, b) { b.prop('disabled', b.data('needsReason') && !ok); });
+		$.each(modeBtns, function (i, b) { b.prop('disabled', (b.data('needsReason') && !ok) || !anotherWeekOk); });
 		var needReasonVisible = !ok && (modeBtns.length == 0 || notify > 0);
 		$('#teacherAdminReasonHint').toggle(needReasonVisible);
 	};
 	$(document).off('input.teacherReason').on('input.teacherReason', '#teacherAdminReason', gate);
+	TEACHER_VALIDATION_GATE = gate;
 	gate();
 }
 

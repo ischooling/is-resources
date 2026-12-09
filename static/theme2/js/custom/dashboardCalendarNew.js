@@ -1368,8 +1368,8 @@ var FEEDBACK_EVENT_MAP = (typeof FEEDBACK_EVENT_MAP !== "undefined" && FEEDBACK_
                     var status = getEventStatus(ev);
                     var displayStatus = getEventDisplayStatus(ev);
                     // For TEACHER: a missed / late-joined class uses the status color (missed = red,
-                    // late join = #ff6d00) for both border and text; other classes stay as-is.
-                    if (typeof USER_ROLE !== "undefined" && USER_ROLE === "TEACHER" && ev.eventKind === "class" && (displayStatus === "missed" || displayStatus === "lateJoin")) {
+                    // late join keeps the normal on-time color) for both border and text; other classes stay as-is.
+                    if (typeof USER_ROLE !== "undefined" && USER_ROLE === "TEACHER" && ev.eventKind === "class" && displayStatus === "missed") {
                         textColor = getDisplayStatusColor(displayStatus, ev.eventKind, ev.courseId);
                     }
                     var isLive = status === "live";
@@ -1892,7 +1892,7 @@ var FEEDBACK_EVENT_MAP = (typeof FEEDBACK_EVENT_MAP !== "undefined" && FEEDBACK_
         // its My Courses (course) color regardless of missed/late-join status.
         if (event.eventKind === "class" && typeof USER_ROLE !== "undefined" && USER_ROLE === "TEACHER") {
             var classDisplayStatus = getEventDisplayStatus(event);
-            if (classDisplayStatus === "missed" || classDisplayStatus === "lateJoin") {
+            if (classDisplayStatus === "missed") {
                 displayColor = getDisplayStatusColor(classDisplayStatus, event.eventKind, event.courseId);
             }
         }
@@ -2619,6 +2619,8 @@ var FEEDBACK_EVENT_MAP = (typeof FEEDBACK_EVENT_MAP !== "undefined" && FEEDBACK_
     // event in FEEDBACK_EVENT_MAP so openClassFeedbackById() (feedbackStudentTeacher.js)
     // can resolve it on click. data-dismiss closes this details modal before the feedback
     // modal opens.
+
+    
     function renderModalFeedbackButton(event) {
         if (typeof openClassFeedbackById !== "function" || !canShowFeedbackButton(event)) {
             return "";
@@ -2722,10 +2724,13 @@ var FEEDBACK_EVENT_MAP = (typeof FEEDBACK_EVENT_MAP !== "undefined" && FEEDBACK_
                 //     '<span class="text-black-80 font-weight-semi-bold font-14 pr-2 text-left" style="min-width:90px">Join Status</span>' +
                 //     '<span class="font-14 font-weight-semi-bold" style="color:' + getDisplayStatusColor(getEventDisplayStatus(event), event.eventKind, event.courseId) + '">' + getDisplayStatusLabel(getEventDisplayStatus(event))+ '</span>' +
                 // '</li>' +
-                (event.lateSeconds>0 ? row("Late", LatetimeText, ""):"") +
+                // Late row hidden for now (teacher end). To bring it back, restore the line below.
+                // (event.lateSeconds>0 ? row("Late", LatetimeText, ""):"") +
                 (event.category != "BATCH" ? (teacherName && teacherName !== "Teacher" ? row(teacherLabel, teacherName, event.salutation) : "") :"") +
                 
             '</ul>' +
+            // 
+            
             '<div class="full text-right mt-3">' +
                 rateBtn +
                 '<button type="button" class="btn btn-pill btn-light px-3" data-dismiss="modal">Close</button>' +
