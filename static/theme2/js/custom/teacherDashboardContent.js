@@ -41,7 +41,7 @@ function tdTime(iso) {
   if (isNaN(d)) {
     return tdEsc(iso);
   }
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " · " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " · " + tdClockOf(d);
 }
 
 function tdLink(label, attrs) {
@@ -92,6 +92,16 @@ function tdEnsureStyles() {
     + ".td-reasons{display:grid;gap:8px;margin-bottom:8px}.td-reason{display:flex;flex-direction:column;gap:6px;text-align:left;border:1px solid var(--td-line);background:#fff;border-radius:10px;padding:10px 12px;font:inherit;color:inherit;cursor:pointer}"
     + ".td-reason:hover{border-color:#b9cfee}.td-reason.on{border-color:var(--td-blue);box-shadow:0 0 0 1px var(--td-blue)}.td-reason[disabled]{opacity:.55;cursor:default}"
     + ".td-reason-top{display:flex;justify-content:space-between;gap:12px;font-size:13.5px}.td-reason-top i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:-1px}"
+    + ".td-skel{display:block;border-radius:8px;background:linear-gradient(90deg,#eeede9 25%,#f7f6f3 50%,#eeede9 75%);background-size:200% 100%;animation:tdSkel 1.2s ease-in-out infinite}"
+    + "@keyframes tdSkel{0%{background-position:200% 0}100%{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){.td-skel{animation:none}}"
+    + ".td-skel-card{background:#fff;border-radius:4px;box-shadow:0 2px 12px rgba(15,23,42,.08);padding:18px 22px;margin-bottom:16px;display:flex;flex-direction:column;gap:12px}"
+    + ".td-skel-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}@media(max-width:1100px){.td-skel-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}"
+    + ".td-wm-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 12px}.td-wm-q{margin-left:auto;height:36px;border:1px solid var(--td-line);border-radius:8px;padding:0 12px;font:inherit;font-size:13px;min-width:220px}"
+    + ".td-wm-reasons{grid-template-columns:repeat(2,minmax(0,1fr))}.td-wm-stu{border:1px solid var(--td-line);border-radius:10px;margin-bottom:8px;overflow:hidden}"
+    + ".td-wm-head{display:grid;grid-template-columns:20px minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr);gap:12px;align-items:center;width:100%;text-align:left;border:0;background:#faf9f6;padding:12px 16px;font:inherit;color:inherit;cursor:pointer}"
+    + ".td-wm-head:hover{background:#f4f7fb}.td-wm-head small{display:block;color:var(--td-ink3);font-size:12px}.td-wm-arrow{color:var(--td-ink3)}.td-wm-band{font-size:12px;border:1px solid var(--td-line);border-radius:6px;padding:1px 7px;color:var(--td-ink2)}"
+    + ".td-wm-stu table{margin:0}@media(max-width:900px){.td-wm-head{grid-template-columns:20px minmax(0,1fr) minmax(0,1fr)}.td-wm-reasons{grid-template-columns:minmax(0,1fr)}}"
+    + ".td-wm-tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}.td-short-time{font-weight:600}.td-short-boxnote{display:block;margin-top:6px;font-size:11.5px;color:var(--td-ink3)}.td-short-split{margin:6px 0 0;padding-left:16px;font-size:12.5px;color:var(--td-ink2)}.td-short-split li{margin:2px 0}.td-slotcard .td-short-boxnote b,.td-slotcard .td-short-split b{display:inline;font-size:inherit;font-weight:600;margin:0}.td-short-tip{position:fixed;z-index:1200;width:min(440px,92vw);max-height:60vh;overflow:auto;background:#fff;border:1px solid var(--td-line);border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:10px 12px;font-size:12.5px}.td-short-thead{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.td-short-tday{border-radius:8px;padding:6px 8px;margin-top:6px}.td-short-tday small{display:block}.td-short-tline{display:flex;justify-content:space-between;gap:8px}.td-short-tday.r{background:#fdecec;color:#7f1d1d}.td-short-tday.o{background:#fdf1dc;color:#7c4a03}.td-short-tday.g{background:#ecf6e3;color:#2f5410}.td-short-tag.move{background:#e8f1fb;color:#0c447c}.td-short-key{margin-top:8px;color:var(--td-ink3)}.td-short-key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 10px;vertical-align:-1px}.td-short-key i:first-child{margin-left:0}.td-short-key i.r{background:#f4b4b4}.td-short-key i.o{background:#f6cf8d}.td-short-key i.g{background:#bfe0a0}.td-short-table{table-layout:fixed;width:100%}.td-short-table td{overflow-wrap:anywhere;vertical-align:top}.td-short-table td small{display:block}.td-short-tag{max-width:100%;white-space:normal}.td-short-more{display:inline}.td-short-more summary{display:inline;cursor:pointer;text-decoration:underline;margin-left:4px}.td-short-start td:first-child{white-space:nowrap}.td-short-hour td{background:#fafaf7;font-weight:600}.td-short-start td:first-child{padding-left:28px;color:var(--td-ink2)}.td-short-tag{display:inline-block;margin-top:4px;border-radius:6px;padding:2px 8px;font-size:12px;background:#f3f4f6;color:var(--td-ink2)}.td-short-tag.why{background:#fef2f2;color:#991b1b}.td-short-tag.ok{background:#f0fdf4;color:#166534}.td-short-tag.warn{background:#fef9c3;color:#854d0e}.td-short-ok{color:#15803d}.td-short-count{display:inline-block;min-width:20px;text-align:center;margin-left:4px;background:#fde7c7;color:#92400e;border-radius:999px;font-size:12px;padding:1px 7px}.td-short-count.zero{background:#eef0f4;color:#9ca3af}.td-short-st{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;white-space:nowrap}.td-short-st.ok{background:#dcfce7;color:#166534}.td-short-st.part{background:#fef3c7;color:#92400e}.td-short-st.no{background:#fee2e2;color:#991b1b}.td-short-st.else{background:#e0e7ff;color:#3730a3}.td-short-st.off{background:#f3f4f6;color:#6b7280}.td-pop-card.wide{width:min(980px,100%)}.td-wm-fit{display:flex;gap:2px;margin-top:4px}.td-wm-fit i{width:14px;height:8px;border-radius:2px;background:#eeede9}.td-wm-fit i.ok{background:#bfe3bd}.td-wm-fit i.no{background:#f4b6c1}.td-wm-bad{color:#b4233c;font-weight:600}.td-wm-ok{color:#13870f;font-weight:600}"
     + ".td-reason-bar{height:6px;border-radius:6px;background:#eeede9;overflow:hidden}.td-reason-bar i{display:block;height:100%}.td-reason small{font-size:12px;color:var(--td-ink3)}"
     + ".td-totals-label{font-size:12px;color:var(--td-ink2);font-weight:600;margin:0 0 6px}.td-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}.td-totals+.td-section{margin-top:10px}"
     + ".td-total{display:flex;flex-direction:column;gap:2px;text-align:left;background:#fff;border:1px solid var(--td-line);border-radius:10px;padding:10px 14px;font:inherit;color:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s}"
@@ -256,15 +266,32 @@ function tdSection(title, sub, body, right, help) {
     + '<div class="td-section-body">' + body + "</div></section>";
 }
 
-function tdMainHtml(d) {
-  return tdStudentsHtml(d.students, d.requestsSince, d.filters)
-    + tdTilesHtml(d.tiles)
-    + tdNoContractHtml(d.noContract)
+/** The page frame: each part is filled as its data arrives; until then it shows a grey placeholder. */
+function tdMainFrameHtml() {
+  return '<div id="tdPartStudents">' + tdSkelHtml("students") + '</div><div id="tdPartTiles">' + tdSkelHtml("tiles") + "</div>"
+    + tdWrongTileHtml() + '<div id="tdPartRest">' + tdSkelHtml("card") + tdSkelHtml("card") + tdSkelHtml("card") + "</div>";
+}
+
+/** Everything below the Students card that needs the teachers' numbers. */
+function tdRestHtml(d) {
+  return tdNoContractHtml(d.noContract)
     + tdTotalsHtml(d.teachers)
     + tdDemandHtml(d)
     + tdPeakHtml(d)
     + tdGradesHtml(d.grades, d.gradeBands)
     + tdTimezonesHtml(d.countries);
+}
+
+function tdSkelHtml(kind) {
+  var bar = function (w, h) { return '<span class="td-skel" style="width:' + w + ";height:" + h + 'px"></span>'; };
+  if (kind === "tiles") {
+    var one = '<div class="td-skel-card" style="margin:0">' + bar("60%", 14) + bar("40%", 26) + "</div>";
+    return '<div class="td-group-label">Teachers</div><div class="td-skel-tiles" aria-hidden="true">' + one + one + one + one + one + "</div>";
+  }
+  if (kind === "students") {
+    return '<div class="td-group-label">Students</div><div class="td-skel-card" aria-hidden="true">' + bar("35%", 16) + bar("100%", 14) + bar("70%", 12) + bar("100%", 14) + bar("60%", 12) + "</div>";
+  }
+  return '<div class="td-skel-card" aria-hidden="true">' + bar("30%", 18) + bar("55%", 12) + bar("100%", 120) + "</div>";
 }
 
 /**
@@ -541,6 +568,143 @@ function tdNotBookedHtml(title, d, only) {
     + (groups || '<p class="td-empty">No requests.</p>');
 }
 
+/** Wrong-mapping reasons: label, short label, what it means, colour. */
+var TD_WRONG = {
+  TIME: ["Teacher's time doesn't fit the student", "Time doesn't fit", "None of the student's usual class times fits: at the next date of each, the teacher has not given that time, gave only part of it, or another class holds it. Not shown when the mapped teacher held most of the past classes.", "#e3a32a"],
+  OTHER: ["Classes taken by another teacher", "Other teacher", "Over the past days chosen above, a different teacher held more than half of this student's classes in this subject (at least 2 classes).", "#86b6ef"]
+};
+var TD_WRONG_TIME = { FREE: "given, free", BOOKED: "booked with this student", BUSY: "given, already booked", PART_GIVEN: "only part given", NOT_GIVEN: "not given" };
+
+/** The wrong-mapping and teacher-shortage cards in one row; each number comes from a call of its own after the page loads (tdWrongLoad, tdShortLoad). */
+function tdWrongTileHtml() {
+  return '<div class="td-group-label">Student mapping and teacher shortage</div><div class="td-tiles td-wm-tiles">'
+    + '<button type="button" class="td-tile is-full" id="tdWrongTile" onclick="tdWrongMap()">'
+    + '<span class="td-tile-text"><span class="td-tile-label">Mapped to wrong teacher</span><span class="td-tile-hint" id="tdWrongHint">Checking active mappings…</span></span>'
+    + '<span class="td-tile-value" id="tdWrongValue"><span class="td-skel" style="width:40px;height:26px"></span></span></button>' + tdShortTileHtml() + "</div>";
+}
+
+/** The teacher-shortage card, beside the wrong-mapping one. */
+function tdShortTileHtml() {
+  return '<button type="button" class="td-tile is-full" id="tdShortTile" onclick="tdShortMap()">'
+    + '<span class="td-tile-text"><span class="td-tile-label">Subjects short of teachers</span><span class="td-tile-hint" id="tdShortHint">Checking demand and given time…</span></span>'
+    + '<span class="td-tile-value" id="tdShortValue"><span class="td-skel" style="width:40px;height:26px"></span></span></button>';
+}
+
+/** "31 Mar 2027"; the far-off date used for "no end" reads as such. */
+function tdTill(iso) {
+  return !iso ? "—" : iso >= "2999-01-01" ? "No end date" : tdDay(iso);
+}
+
+/** "Past 30 days: mapped teacher held 1 of 3 classes", so the row shows what its reasons were read from. */
+function tdWrongHeldHtml(r, days) {
+  return "<small>Past " + days + " days: " + (r.heldTotal ? "mapped teacher held " + r.heldByMapped + " of " + r.heldTotal + (r.heldTotal === 1 ? " class" : " classes") : "no classes held") + "</small>";
+}
+
+function tdWrongUsualHtml(r, days) {
+  if (!r.usual.length) {
+    return '<span class="td-muted">No usual time yet</span>' + tdWrongHeldHtml(r, days);
+  }
+  var fit = r.usual.filter(function (u) { return u.status === "FREE" || u.status === "BOOKED"; }).length;
+  return r.usual.map(function (u) { return TD_WEEK[u.weekday - 1] + " " + tdClockOf(tdAt("2000-01-01T" + u.start)); }).join(", ")
+    + "<small>" + (fit === r.usual.length ? '<span class="td-wm-ok">Fits all ' + fit + "</span>" : '<span class="td-wm-bad">Fits ' + fit + " of " + r.usual.length + "</span>")
+    + '</small><div class="td-wm-fit">' + r.usual.map(function (u) {
+      var ok = u.status === "FREE" || u.status === "BOOKED";
+      return '<i class="' + (ok ? "ok" : "no") + '" title="' + TD_WEEK[u.weekday - 1] + ": " + tdEsc(TD_WRONG_TIME[u.status] || u.status) + '"></i>';
+    }).join("") + "</div>" + tdWrongHeldHtml(r, days);
+}
+
+function tdWrongNextHtml(r) {
+  var bad = r.usual.filter(function (u) { return u.status !== "FREE" && u.status !== "BOOKED"; });
+  var u = bad.length ? bad.reduce(function (a, b) { return a.next < b.next ? a : b; }) : r.usual[0];
+  if (!u) {
+    return '<span class="td-muted">—</span>';
+  }
+  var d = tdAt(u.next);
+  var when = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + ", " + tdClockOf(d);
+  return bad.length ? '<span class="td-wm-bad">' + when + "</span><small>" + tdEsc(TD_WRONG_TIME[u.status] || u.status) + "</small>"
+    : '<span class="td-wm-ok">' + when + "</span><small>" + tdEsc(TD_WRONG_TIME[u.status]) + "</small>";
+}
+
+/** The rows that pass the popup's band, UTC side and search; the reason filter is applied after, so the reason counts stay whole. */
+function tdWrongRows(d, st) {
+  var q = (st.q || "").trim().toLowerCase();
+  return d.rows.filter(function (r) {
+    return (!st.band || r.band === st.band) && (!st.side || r.side === st.side)
+      && (!q || String(r.student || "").toLowerCase().indexOf(q) >= 0 || String(r.teacher || "").toLowerCase().indexOf(q) >= 0);
+  });
+}
+
+/** Rows grouped by student, in the order they came (by name). */
+function tdWrongGroups(rows) {
+  var by = {}, out = [];
+  rows.forEach(function (r) {
+    if (!by[r.studentUserId]) {
+      by[r.studentUserId] = { id: r.studentUserId, rows: [] };
+      out.push(by[r.studentUserId]);
+    }
+    by[r.studentUserId].rows.push(r);
+  });
+  return out;
+}
+
+function tdWrongPillsHtml(rows) {
+  return Object.keys(TD_WRONG).map(function (k) {
+    var n = rows.filter(function (r) { return r.reasons.indexOf(k) >= 0; }).length;
+    return n ? '<span class="td-chip" style="background:' + TD_WRONG[k][3] + '33">' + TD_WRONG[k][1] + " · " + n + "</span>" : "";
+  }).join(" ");
+}
+
+function tdWrongStudentHtml(g, open, days) {
+  var r0 = g.rows[0];
+  var body = g.rows.map(function (r) {
+    var t = r.teacherTime || {};
+    var why = r.reasons.map(function (k) {
+      return '<div><span class="td-chip" style="background:' + TD_WRONG[k][3] + '33">' + tdEsc(TD_WRONG[k][0]) + "</span>"
+        + (k === "OTHER" ? "<small>" + tdEsc(r.otherTeacher || "Another teacher") + " held " + r.heldByOther + " of " + r.heldTotal + "</small>" + ([r.otherTeacherZone, r.otherTeacherOffset].filter(Boolean).length ? "<small>" + tdEsc([r.otherTeacherZone, r.otherTeacherOffset].filter(Boolean).join(" · ")) + "</small>" : "") : "") + "</div>";
+    }).join("");
+    return "<tr><td>" + tdEsc(r.subject || "—") + "</td><td>" + tdEsc(r.teacher || "—") + ([r.teacherZone, r.teacherOffset].filter(Boolean).length ? "<small>" + tdEsc([r.teacherZone, r.teacherOffset].filter(Boolean).join(" · ")) + "</small>" : "") + "<small>free " + tdH((t.free || 0) / 60) + " of " + tdH((t.given || 0) / 60) + " given, next 7 days</small></td><td>"
+      + tdWrongUsualHtml(r, days) + "</td><td>" + tdWrongNextHtml(r) + "</td><td>" + why + "</td><td>" + tdEsc(tdTill(r.till)) + "</td></tr>";
+  }).join("");
+  return '<div class="td-wm-stu' + (open ? " open" : "") + '"><button type="button" class="td-wm-head" aria-expanded="' + open + '" onclick="tdWrongToggle(' + g.id + ')">'
+    + '<span class="td-wm-arrow" aria-hidden="true">' + (open ? "▾" : "▸") + "</span>"
+    + "<span><b>" + tdEsc(r0.student || "—") + "</b><small>" + tdEsc([r0.studentZone, r0.offset].filter(Boolean).join(" · ")) + "</small></span>"
+    + "<span>" + tdEsc(r0.grade || "—") + (r0.band ? ' <span class="td-wm-band">' + tdEsc(r0.band) + "</span>" : "") + "</span>"
+    + "<span><b>" + g.rows.length + "</b> of " + (r0.studentSubjects || g.rows.length) + " subjects wrong</span>"
+    + "<span>" + tdWrongPillsHtml(g.rows) + "</span></button>"
+    + (open ? "<table><thead><tr><th>Subject</th><th>Mapped teacher</th><th>Student usually has class</th><th>Next class</th><th>Why wrong</th><th>Mapping till</th></tr></thead><tbody>"
+      + body + "</tbody></table>" : "") + "</div>";
+}
+
+/** st: { only: reason or "", band, side, q, open: { studentUserId: true } } */
+function tdWrongMapHtml(d, st) {
+  var days = d.lookBackDays || 30;
+  var rows = tdWrongRows(d, st);
+  var allStudents = tdWrongGroups(rows).length;
+  var reasons = Object.keys(TD_WRONG).map(function (k) {
+    var n = tdWrongGroups(rows.filter(function (r) { return r.reasons.indexOf(k) >= 0; })).length;
+    var x = TD_WRONG[k];
+    var pct = allStudents ? Math.round(100 * n / allStudents) : 0;
+    return '<button type="button" class="td-reason' + (st.only === k ? " on" : "") + '" onclick="tdWrongSet(\'only\', \'' + (st.only === k ? "" : k) + '\')"' + (n ? "" : " disabled") + ">"
+      + '<span class="td-reason-top"><span><i style="background:' + x[3] + '"></i>' + x[0] + "</span><b>" + n.toLocaleString() + ' <span class="td-muted">students</span></b></span>'
+      + '<span class="td-reason-bar"><i style="width:' + pct + "%;background:" + x[3] + '"></i></span><small>' + x[2] + "</small></button>";
+  }).join("");
+  var shown = st.only ? rows.filter(function (r) { return r.reasons.indexOf(st.only) >= 0; }) : rows;
+  var groups = tdWrongGroups(shown);
+  var cards = groups.map(function (g, i) { return tdWrongStudentHtml(g, st.open[g.id] != null ? st.open[g.id] : i === 0, days); }).join("");
+  return "<h2 id='tdDrawerTitle'>Students mapped to the wrong teacher</h2><div class='td-sub'>" + allStudents.toLocaleString() + (allStudents === 1 ? " student · " : " students · ")
+    + rows.length.toLocaleString() + (rows.length === 1 ? " subject" : " subjects") + " · of " + (d.checked || 0).toLocaleString() + " active mappings · times in " + tdEsc(d.viewZone || tdTzName()) + "</div>"
+    + "<p class='td-booked-note' style='margin-top:0'>Only a student whose session is running today (subject active, started, not ended), with an active (On Boarded) teacher, on a mapping that covers today. The student's usual time is a weekday and start seen at least twice in their requests and classes in this subject over the past days chosen below. Click a student to see each subject.</p>"
+    + '<div class="td-wm-bar">' + tdSegHtml([["14", "Past 14 days"], ["30", "30 days"], ["60", "60 days"], ["90", "90 days"]], String(days), "tdWrongDays")
+    + tdSegHtml([[null, "All"]].concat(TD_PEAK_BANDS.map(function (b) { return [b, b]; })), st.band, "tdWrongBand")
+    + tdSegHtml([[null, "All"], ["plus", "Plus (UTC+)", "Students in Europe, Africa, Asia and Oceania"], ["minus", "Minus (UTC−)", "Students in the Americas and the Atlantic"]], st.side, "tdWrongSide")
+    + '<input type="search" class="td-wm-q" id="tdWrongQ" placeholder="Search student or teacher" value="' + tdEsc(st.q || "") + '" oninput="tdWrongSet(\'q\', this.value)" aria-label="Search student or teacher"></div>'
+    + '<div class="td-reasons td-wm-reasons">' + reasons + "</div>"
+    + "<h3>" + (st.only ? tdEsc(TD_WRONG[st.only][0]) : "All students") + " (" + groups.length.toLocaleString() + ")"
+    + (st.only ? ' · <button type="button" class="td-link" onclick="tdWrongSet(\'only\', \'\')">Show all</button>' : "")
+    + ' · <button type="button" class="td-link" onclick="tdExportWrong()">Export CSV</button></h3>'
+    + (cards || '<p class="td-empty">No students.</p>');
+}
+
 var TD_CONTRACT = { DRAFT: "Draft", PENDING: "Pending (not accepted or not started)", EXPIRED: "Expired", NO_PAYOUT: "Accepted, no payout", NONE: "No contract" };
 
 /** Active teachers shown and counted but with no current contract for these dates, so their contract columns are blank. */
@@ -635,6 +799,235 @@ function tdStep(v, max) {
 function tdGridFor(band, side, d) {
   d = d || TD.data || {};
   return (d.gridsBy && d.gridsBy[(band || "All") + "|" + (side || "all")]) || d.grids;
+}
+
+/** The subjects that pass the popup's band tab (when {@code band} is not false) and search. */
+function tdShortRows(d, st, band) {
+  var q = (st.q || "").trim().toLowerCase();
+  var tab = band === undefined ? st.band : band;
+  var has = function (list) { return (list || []).some(function (t) { return String(t.name || "").toLowerCase().indexOf(q) >= 0; }); };
+  return d.rows.filter(function (r) {
+    return (!tab || r.band === tab)
+      && (!q || String(r.subject || "").toLowerCase().indexOf(q) >= 0 || r.slots.some(function (s) { return has(s.teachers) || has(s.elsewhere); }));
+  });
+}
+
+/** Teachers needed at each weekday and hour, all subjects and starts added, most first; subjects = how many are short then. */
+function tdShortCells(rows) {
+  var by = {};
+  rows.forEach(function (r) {
+    var mine = {};
+    r.slots.forEach(function (s) {
+      var k = s.weekday + ":" + s.hour;
+      var c = by[k] = by[k] || { weekday: s.weekday, hour: s.hour, need: 0, subjects: 0 };
+      c.need += s.need;
+      if (s.need && !mine[k]) {
+        mine[k] = true;
+        c.subjects++;
+      }
+    });
+  });
+  return Object.keys(by).map(function (k) { return by[k]; }).filter(function (c) { return c.need > 0; })
+    .sort(function (a, b) { return b.need - a.need || a.weekday - b.weekday || a.hour - b.hour; });
+}
+
+/** "3:30 pm" from "15:30"; with {@code plus} minutes added. */
+function tdShortClock(start, plus) {
+  var p = String(start || "0:0").split(":");
+  return tdClockMin((+p[0] * 60 + +p[1] + (plus || 0)) % 1440);
+}
+
+/** "Ana Ruiz (Europe/Madrid · UTC+1)", and the subject a teacher is counted for when it is another one. */
+function tdShortPeopleHtml(list) {
+  return list.map(function (t) {
+    var where = [t.zone, t.offset].filter(Boolean).join(" · ");
+    return tdEsc(t.name || "—") + (where ? " (" + tdEsc(where) + ")" : "") + (t.countedFor ? " — counted for " + tdEsc(t.countedFor) : "");
+  }).join(", ");
+}
+
+/** Why a start is short, in plain words. */
+function tdShortWhy(s, span) {
+  var part = s.partly ? " (" + s.partly + " give only part of it)" : "";
+  if (!s.giving) {
+    return "No teacher of this subject has given " + span + " in their availability" + part;
+  }
+  if (s.elsewhere.length) {
+    var to = {};
+    s.elsewhere.forEach(function (t) { to[t.countedFor || "another subject"] = true; });
+    var subjects = Object.keys(to);
+    return s.elsewhere.length + " teacher" + (s.elsewhere.length === 1 ? " who gave" : "s who gave") + " this time " + (s.elsewhere.length === 1 ? "is" : "are")
+      + " needed for " + (subjects.length === 1 ? subjects[0] + " at the same time" : subjects.length + " other subjects at the same time");
+  }
+  return "Only " + s.giving + " of " + s.mapped + " teachers " + (s.giving === 1 ? "has" : "have") + " given " + span + " in their availability" + part;
+}
+
+/** The other subjects the teachers are counted for: two names, then "+N more" that opens the rest. */
+function tdShortOthersHtml(s) {
+  var to = {};
+  (s.giving ? s.elsewhere : []).forEach(function (t) { to[t.countedFor || "another subject"] = true; });
+  var list = Object.keys(to);
+  if (list.length < 2) {
+    return "";
+  }
+  return ": " + tdEsc(list.slice(0, 2).join(", ")) + (list.length > 2 ? '<details class="td-short-more"><summary>+' + (list.length - 2) + " more</summary>"
+    + tdEsc(list.slice(2).join(", ")) + "</details>" : "");
+}
+
+/** What booking answered the requests at this start, set against the report. */
+function tdShortBookingHtml(s) {
+  if (!s.requests) {
+    return '<span class="td-short-tag">No requests saved for this time</span>';
+  }
+  var line = "Booking: " + s.requestsNoTeacher + " of " + s.requests + " request" + (s.requests === 1 ? "" : "s") + " found no teacher";
+  var found = s.requests - s.requestsNoTeacher;
+  return s.need && found ? '<span class="td-short-tag warn">⚠ Booking found a teacher for ' + found + " of " + s.requests + " request" + (s.requests === 1 ? "" : "s") + " — check this time</span>"
+    : '<span class="td-short-tag ok">' + line + (s.need ? " ✓ agrees" : "") + "</span>";
+}
+
+var TD_SHORT_PROGRAM = { ONE_TO_ONE: "one-to-one", BATCH: "group", ONE_TO_ONE_FLEX: "Flexy", DUAL_DIPLOMA: "dual diploma", SCHOLARSHIP: "scholarship" };
+
+/** "3 one-to-one, 1 group" from request type -> requests. */
+function tdShortProgramsText(programs) {
+  return Object.keys(programs || {}).sort(function (a, b) { return programs[b] - programs[a]; })
+    .map(function (p) { return programs[p] + " " + (TD_SHORT_PROGRAM[p] || p); }).join(", ");
+}
+
+/** A subject's starts with every weekday added: start -> { start, slots, wanted, unmet, need, moved, low, high, programs }. */
+function tdShortTimes(r) {
+  var by = {};
+  r.slots.forEach(function (s) {
+    var t = by[s.start] = by[s.start] || { start: s.start, slots: [], wanted: 0, unmet: 0, need: 0, moved: 0, low: null, high: 0, programs: {} };
+    t.slots.push(s);
+    t.wanted += s.wanted;
+    t.unmet += s.unmet || 0;
+    t.need += s.need;
+    t.moved += s.moved || 0;
+    t.low = t.low == null ? s.teachers.length : Math.min(t.low, s.teachers.length);
+    t.high = Math.max(t.high, s.teachers.length);
+    Object.keys(s.programs || {}).forEach(function (p) { t.programs[p] = (t.programs[p] || 0) + s.programs[p]; });
+  });
+  return Object.keys(by).sort().map(function (k) { return by[k]; });
+}
+
+/** One start time, all its days added; the time opens the days. */
+function tdShortTimeHtml(r, t, d) {
+  var weeks = (d.days || 28) / 7;
+  var types = tdShortProgramsText(t.programs);
+  return "<tr><td><button type=\"button\" class=\"td-link td-short-time\" aria-haspopup=\"dialog\" onclick=\"tdShortTip(this, " + r.subjectId + ", '" + t.start + "')\">"
+    + tdShortClock(t.start) + " ▾</button><small>" + t.slots.length + " day" + (t.slots.length === 1 ? "" : "s") + "</small></td>"
+    + "<td><b>" + t.wanted + "</b>" + (types ? "<small>" + tdEsc(types) + " in " + d.days + " days</small>" : "") + "</td>"
+    + "<td><b>" + tdNum(t.unmet / weeks) + "</b><small>" + t.unmet + " in " + d.days + " days</small></td>"
+    + "<td>" + (t.low === t.high ? t.low : t.low + "–" + t.high) + "</td>"
+    + "<td><b class=\"" + (t.need ? "td-wm-bad" : "td-short-ok") + "\">" + t.need + "</b>" + (t.moved ? "<small>" + t.moved + " could move nearby</small>" : "") + "</td></tr>";
+}
+
+/** The small popup of one start time: its days, most short first, red / orange / green, with the reasons and proof. */
+function tdShortTipHtml(r, start, d) {
+  var t = tdShortTimes(r).filter(function (x) { return x.start === start; })[0];
+  if (!t) {
+    return "";
+  }
+  var most = Math.max.apply(null, t.slots.map(function (s) { return s.need; }));
+  var span = function (s) { return tdShortClock(s.start) + "–" + tdShortClock(s.start, d.slotMinutes || 60); };
+  var days = t.slots.slice().sort(function (a, b) { return b.need - a.need || b.wanted - a.wanted || a.weekday - b.weekday; }).map(function (s) {
+    var tone = !s.need ? "g" : s.need === most ? "r" : "o";
+    var types = tdShortProgramsText(s.programs);
+    return '<div class="td-short-tday ' + tone + '"><div class="td-short-tline"><b>' + TD_WEEKDAY[s.weekday] + "</b><span>" + s.wanted + " asked a week · " + s.teachers.length + " can teach · "
+      + (s.need ? s.need + " short" : "no gap") + "</span></div>"
+      + "<small>" + s.classes + " in " + d.days + " days · " + s.bookedClasses + " booked, " + (s.unmet || 0) + " got no teacher" + (types ? " · " + tdEsc(types) : "") + "</small>"
+      + (s.need ? '<span class="td-short-tag why">' + tdEsc(tdShortWhy(s, span(s))) + tdShortOthersHtml(s) + "</span>" : "")
+      + (s.moved ? '<span class="td-short-tag move">Could move to ' + tdShortClock(s.moveTo) + ": " + s.moved + " teacher" + (s.moved === 1 ? "" : "s") + " free then</span>" : "")
+      + tdShortBookingHtml(s)
+      + '<div><button type="button" class="td-link" onclick="tdShortProof(' + r.subjectId + ", '" + s.date + "', '" + s.start + "')\">see all " + s.mapped + " teacher" + (s.mapped === 1 ? "" : "s") + " ›</button>"
+      + (s.teachers.length ? " <small>" + tdShortPeopleHtml(s.teachers) + "</small>" : "") + "</div></div>";
+  }).join("");
+  return '<div class="td-short-thead"><b>' + tdShortClock(start) + " start, by day</b>"
+    + '<button type="button" class="td-x" aria-label="Close" onclick="tdShortTipClose()">×</button></div>' + days
+    + "<div class='td-short-key'><i class='r'></i>most short<i class='o'></i>short<i class='g'></i>no gap</div>";
+}
+
+function tdShortSubjectHtml(r, open, d) {
+  var top = r.slots.reduce(function (a, s) { return !a || s.need > a.need ? s : a; }, null);
+  var asked = r.slots.reduce(function (a, s) { return a + s.wanted; }, 0);
+  var starts = r.slots.filter(function (s) { return s.need; }).length;
+  return '<div class="td-wm-stu' + (open ? " open" : "") + '"><button type="button" class="td-wm-head" aria-expanded="' + open + '" onclick="tdShortToggle(' + r.subjectId + ')">'
+    + '<span class="td-wm-arrow" aria-hidden="true">' + (open ? "▾" : "▸") + "</span>"
+    + "<span><b>" + tdEsc(r.subject || "—") + "</b><small>" + tdEsc(r.grade || "—") + " · " + r.mappedTeachers + " teacher" + (r.mappedTeachers === 1 ? "" : "s") + " mapped (On Boarded)</small></span>"
+    + "<span><b>" + asked + "</b> a week asked<small>at " + starts + " short start time" + (starts === 1 ? "" : "s") + "</small></span>"
+    + '<span><span class="td-chip" style="background:#e3a32a33">' + r.need + " more teacher" + (r.need === 1 ? "" : "s") + "</span></span>"
+    + '<span class="td-muted">busiest ' + TD_DAYS[top.weekday] + " " + tdShortClock(top.start) + "</span></button>"
+    + (open ? '<table class="td-short-table"><colgroup><col style="width:18%"><col style="width:24%"><col style="width:20%"><col style="width:16%"><col style="width:22%"></colgroup><thead><tr><th>Start time</th><th>Requests a week</th><th>Got no teacher a week</th><th>Teachers free</th><th>Short</th></tr></thead><tbody>' + tdShortTimes(r).map(function (t) { return tdShortTimeHtml(r, t, d); }).join("") + "</tbody></table>" : "") + "</div>";
+}
+
+/** The summary boxes of a band tab (null = All). */
+function tdShortBand(d, band) {
+  return (d.bands || []).filter(function (b) { return (b.band || null) === (band || null); })[0] || { requests: 0, notBooked: 0, teachersNeeded: 0 };
+}
+
+/** st: { band, q, open: { subjectId: true } } */
+function tdShortMapHtml(d, st) {
+  var all = tdShortRows(d, st, null);
+  var rows = tdShortRows(d, st);
+  var box = tdShortBand(d, st.band);
+  var weeks = (d.days || 28) / 7;
+  var tabs = [[null, "All"]].concat(TD_PEAK_BANDS.map(function (b) { return [b, b]; })).map(function (t) {
+    var n = all.filter(function (r) { return !t[0] || r.band === t[0]; }).length;
+    return '<button type="button" class="td-tab' + ((st.band || null) === t[0] ? " on" : "") + '" onclick="tdShortTab(' + (t[0] ? "'" + t[0] + "'" : "null") + ')">'
+      + t[1] + ' <span class="td-short-count' + (n ? "" : " zero") + '">' + n + "</span></button>";
+  }).join("");
+  var cards = rows.map(function (r, i) { return tdShortSubjectHtml(r, st.open[r.subjectId] != null ? st.open[r.subjectId] : i === 0, d); }).join("");
+  var which = st.band || "All";
+  return "<h2 id='tdDrawerTitle'>Subjects short of teachers</h2><div class='td-sub'>" + d.rows.length.toLocaleString() + (d.rows.length === 1 ? " subject · " : " subjects · ")
+    + tdShortBand(d, null).teachersNeeded.toLocaleString() + " new teachers needed · times in " + tdEsc(d.viewZone || tdTzName()) + "</div>"
+    + "<p class='td-booked-note' style='margin-top:0'><b>Classes asked</b> = booked classes + requests that got no teacher between " + tdDay(d.demandFrom) + " and " + tdDay(d.demandTo)
+    + ", a week on average, rounded down (a start time asked less than once a week is left out). Requests of every learning program are counted.<br><b>Can teach</b> = teachers of the subject (On Boarded) whose given availability on that day between "
+    + tdDay(d.supplyFrom) + " and " + tdDay(d.supplyTo) + " covers a whole booking slot (start → +" + (d.slotMinutes || 60) + " min).<br><b>Short</b> = asked − can teach − <b>could move</b>: a request that got no teacher counts as met when a teacher of the subject is free a whole slot " + (d.moveMinutes || 30) + " min earlier or later. "
+    + "Teacher time, class time and request time are all turned into " + tdEsc(d.viewZone || tdTzName()) + ", so they are matched as the same moment. "
+    + "<span class='td-muted'>Weeks when US/Europe change clocks may move a student's usual hour by one.</span></p>"
+    + '<div class="td-wm-bar"><span class="td-muted">Dates, Band, Grade and Subject come from the filters at the top of the page.</span>'
+    + '<input type="search" class="td-wm-q" id="tdShortQ" placeholder="Search subject or teacher" value="' + tdEsc(st.q || "") + '" oninput="tdShortSet(\'q\', this.value)" aria-label="Search subject or teacher"></div>'
+    + '<div class="td-tabs" role="tablist">' + tabs + "</div>"
+    + '<div class="td-slotcards" style="margin-bottom:16px"><div class="td-slotcard"><span>Slot requests, ' + tdDay(d.demandFrom) + " – " + tdDay(d.demandTo) + "</span><b>"
+    + (box.cardRequests || 0).toLocaleString() + "</b><span>about " + Math.round((box.cardRequests || 0) / weeks).toLocaleString() + " a week · " + which + " subjects · same as the Students card</span>"
+    + "<small class='td-short-boxnote'><b>" + box.requests.toLocaleString() + "</b> of them are different: each student + subject + day and time counted once (a time checked again, or asked in more weeks, is one), demo students left out. "
+    + "The rest of this report counts these.</small></div>"
+    + '<div class="td-slotcard"><span>Never booked</span><b>' + box.notBooked.toLocaleString() + "</b><span>"
+    + (box.requests ? Math.round(box.notBooked * 100 / box.requests) + "% of the " + box.requests.toLocaleString() + " different requests" : "no requests") + ", at " + ((box.freeTimes || 0) + (box.rareTimes || 0) + (box.shortTimes || 0)).toLocaleString()
+    + " subject + day and time slots:</span><ul class='td-short-split'>"
+    + "<li><b>" + (box.freeTimes || 0).toLocaleString() + "</b> a teacher of the subject was free — " + (box.freeTeachers || 0) + " of " + (d.activeTeachers || 0) + " teachers</li>"
+    + "<li><b>" + (box.rareTimes || 0).toLocaleString() + "</b> asked less than once a week</li>"
+    + "<li><b>" + (box.shortTimes || 0).toLocaleString() + "</b> short of teachers (the list below)</li></ul></div>"
+    + '<div class="td-slotcard"><span>New teachers needed</span><b>' + box.teachersNeeded.toLocaleString() + "</b><span>one new teacher takes any subject of the band, one class at a time</span></div></div>"
+    + "<h3>" + which + " (" + rows.length.toLocaleString() + ') · <button type="button" class="td-link" onclick="tdExportShort()">Export CSV</button></h3>'
+    + (cards || '<p class="td-empty">No subject is short of teachers.</p>');
+}
+
+var TD_SHORT_PROOF = { COVERS: ["ok", "✓ Covers"], PART: ["part", "◐ Part"], NONE: ["no", "✗ Not given"], NOT_ON_BOARDED: ["off", "Not On Boarded"] };
+
+/** "17:30–21:29, 23:00–01:00 +1" as "5:30 pm–9:29 pm, 11 pm–1 am +1". */
+function tdShortSpans(list) {
+  return list.join(", ").replace(/\b(\d{1,2}):(\d{2})\b/g, function (m, h, mm) { return tdShortClock(h + ":" + mm); });
+}
+
+/** The proof behind one start: every teacher mapped to the subject and what they gave that day. */
+function tdShortProofHtml(p, subject) {
+  var at = function (iso) { return tdShortClock(String(iso).slice(11, 16)); };
+  var day = tdDay(String(p.classStart).slice(0, 10));
+  var on = p.rows.filter(function (t) { return t.status !== "NOT_ON_BOARDED"; }).length;
+  var head = '<div class="td-pop-head"><div><h3>' + tdEsc(subject) + " · " + day + ", " + at(p.classStart) + " start</h3><p>A booking slot here needs " + at(p.classStart) + "–" + at(p.classEnd)
+    + " " + tdEsc(p.viewZone) + " · " + on + " mapped and On Boarded" + (p.rows.length > on ? " · " + (p.rows.length - on) + " more mapped but not On Boarded" : "") + "</p></div>"
+    + '<button type="button" class="td-x" aria-label="Close" onclick="tdPopClose()">×</button></div>';
+  var legend = Object.keys(TD_SHORT_PROOF).map(function (k) { return '<span class="td-short-st ' + TD_SHORT_PROOF[k][0] + '">' + TD_SHORT_PROOF[k][1] + "</span>"; }).join(" ")
+    + ' <span class="td-short-st else">↪ Other subject</span> shows in the report when a teacher who covers it is counted for another subject.';
+  var rows = p.rows.map(function (t) {
+    var st = TD_SHORT_PROOF[t.status] || ["", t.status];
+    return "<tr><td>" + tdEsc(t.name || "—") + "<small>" + tdEsc([t.zone, t.offset].filter(Boolean).join(" · ")) + "</small></td><td>" + (t.givenOwn.length ? tdEsc(tdShortSpans(t.givenOwn)) : "—")
+      + "</td><td>" + (t.givenView.length ? tdEsc(tdShortSpans(t.givenView)) : "—") + '</td><td><span class="td-short-st ' + st[0] + '">' + st[1] + "</span></td></tr>";
+  }).join("");
+  return head + '<div class="td-pop-body"><p class="td-muted" style="margin:10px 0">' + legend + "</p>"
+    + "<table class='td-table'><thead><tr><th>Teacher</th><th>Gave that day (teacher's own zone)</th><th>Same time in " + tdEsc(p.viewZone) + "</th><th>Result</th></tr></thead><tbody>"
+    + (rows || '<tr><td colspan="4" class="td-empty">No teacher is mapped to this subject.</td></tr>') + "</tbody></table>"
+    + '<p class="td-muted" style="margin-top:10px">Check any teacher on their Time Availability page: the second column is what they saved.</p></div>';
 }
 
 /** A row of joined buttons (like List | Board). opts: [[value, label, title]]; value null = the "All" button. */
@@ -825,9 +1218,7 @@ function tdCountryRowHtml(r, sr, max) {
 }
 
 function tdHour(h) {
-  var s = (h % 12 === 0 ? 12 : h % 12) + (h < 12 ? " am" : " pm");
-  var e = ((h + 1) % 12 === 0 ? 12 : (h + 1) % 12) + ((h + 1) % 24 < 12 ? " am" : " pm");
-  return s + " – " + e;
+  return tdClock(h) + " – " + tdClock(h + 1);
 }
 
 function tdTeachersHtml() {
@@ -925,7 +1316,7 @@ var TD_TEACHER_TIME = { NOT_GIVEN: ["tt-no", "Not given", "the teacher gave no t
 var TD_NEAR_HOURS = 4; // hours either side of an asked time the server sends given and booked time for
 
 function tdAt(iso) { return new Date(iso.length === 16 ? iso + ":00" : iso); }
-function tdClockOf(d) { return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }
+function tdClockOf(d) { return tdClockMin(d.getHours() * 60 + d.getMinutes()); }
 function tdSpanText(sp, shift) {
   var k = (shift || 0) * 60000;
   return tdClockOf(new Date(tdAt(sp[0]).getTime() + k)) + " – " + tdClockOf(new Date(tdAt(sp[1]).getTime() + k));
@@ -936,7 +1327,7 @@ function tdOverlap(spans, from, to) {
   return (spans || []).filter(function (sp) { return tdAt(sp[0]) < to && tdAt(sp[1]) > from; })[0] || null;
 }
 
-/** The given time that holds an asked class, as "9:00 PM – 11:00 PM", or null when none touches it. */
+/** The given time that holds an asked class, as "9 pm – 11 pm", or null when none touches it. */
 function tdGivenAround(r, shift) {
   var g = r.classEnd ? tdOverlap(r.teacherGiven, tdAt(r.wanted), tdAt(r.classEnd)) : null;
   return g ? tdSpanText(g, shift) : null;
@@ -1075,7 +1466,7 @@ function tdAskedPaneHtml(t, d) {
 function tdTeacherTimeHtml(t, d, zoneKey) {
   var side = d[zoneKey];
   var h = function (m) { return m % 60 ? Math.floor(m / 60) + "h " + (m % 60) + "m" : m / 60 + "h"; };
-  var clock = function (x) { var p = x.split(":"), hh = +p[0]; return String(hh % 12 || 12).padStart(2, "0") + ":" + p[1] + " " + (hh < 12 ? "AM" : "PM"); };
+  var clock = function (x) { var p = x.split(":"); return tdClockMin(+p[0] * 60 + +p[1]); };
   var slotText = function (sp) { return clock(sp[0]) + " – " + clock(sp[1]); };
   var askedOn = function (wd) { return (side.asked && side.asked[wd]) || {}; };
   var hits = function (sp, wd) { // a slot students asked for: any asked hour inside it
@@ -1128,7 +1519,7 @@ var TD_SERIES_DOT = { HELD: ["held", "Held"], STUDENT: ["st", "Missed by student
 
 /** Each recurring series of one teacher: its weekly time, one square per class, held count, and whether the student still comes. */
 function tdSeriesHtml(t, d) {
-  var hhmm = function (x) { var p = x.split(":"), h = +p[0]; return (h % 12 || 12) + ":" + p[1] + (h < 12 ? " AM" : " PM"); };
+  var hhmm = function (x) { var p = x.split(":"); return tdClockMin(+p[0] * 60 + +p[1]); };
   var weekly = function (list) {
     var byTime = {};
     list.forEach(function (k) { var p = k.split("|"); (byTime[p[1]] = byTime[p[1]] || []).push(TD_WEEK[+p[0] - 1]); });
@@ -1359,15 +1750,20 @@ function tdLedgerHtml(l) {
 
 var TD_WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 var TD_WEEK_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-var TD_PLAN_TAG = { ADD: ["+ Add", "td-c-ok"], REDUCE: ["− Reduce", "td-c-full"], KEEP: ["Keep", "td-c-none"], OFF: ["Off", "td-c-none"] };
+var TD_PLAN_TAG = { ADD: ["+ Add", "td-c-ok"], REDUCE: ["− Reduce", "td-c-full"], MOVE: ["↔ Move", "td-c-ok"], KEEP: ["Keep", "td-c-none"], OFF: ["Off", "td-c-none"] };
 
 function tdClock(h) {
-  var x = h % 24;
-  return (x % 12 === 0 ? 12 : x % 12) + (x < 12 ? " am" : " pm");
+  return tdClockMin(h * 60);
 }
 
+/** Minute ranges of a day ([startMinute, endMinute]) as text. */
 function tdRanges(list) {
-  return list && list.length ? list.map(function (r) { return "<span style='white-space:nowrap'>" + tdClock(r[0]) + " – " + tdClock(r[1]) + "</span>"; }).join("<br>") : "Off";
+  return list && list.length ? list.map(function (r) { return "<span style='white-space:nowrap'>" + tdClockMin(r[0]) + " – " + tdClockMin(r[1]) + "</span>"; }).join("<br>") : "Off";
+}
+
+/** "+1.5 h" / "−2 h" from minutes. */
+function tdPlanChange(min) {
+  return (min > 0 ? "+" : min < 0 ? "−" : "") + tdNum(Math.abs(min) / 60) + " h";
 }
 
 /** The Weekly plan tab: needed a week, booked a week in the selected dates, classes by day and hour, suggested availability. */
@@ -1421,7 +1817,7 @@ function tdPlanHtml(t, p) {
       var v = row[x], cls = "s" + (v ? Math.min(4, 1 + Math.floor((v - 1) * 4 / Math.max(1, max))) : 0) + (O[d2][x] ? (v ? "" : " free") : v ? " out" : " closed") + (v && v === best ? " top" : "");
       var src = G.from[d2][x]; // the teacher's weekday and hour behind this cell, as the cell list asks for them
       var click = v ? ' onclick="tdPlanCell(' + p.teacherUserId + ", " + src[0] + ", " + src[1] + ')" role="button" tabindex="0"' : "";
-      return '<td class="' + cls + (v ? " click" : "") + '"' + click + ' title="' + TD_WEEK[d2] + " " + tdPlanClock(x * 60 + G.mm) + ": " + v + " class" + (v === 1 ? "" : "es") + (O[d2][x] ? (v ? "" : " · given, free") : " · not in the weekly availability") + '">' + (v || "") + "</td>";
+      return '<td class="' + cls + (v ? " click" : "") + '"' + click + ' title="' + TD_WEEK[d2] + " " + tdClockMin(x * 60 + G.mm) + ": " + v + " class" + (v === 1 ? "" : "es") + (O[d2][x] ? (v ? "" : " · given, free") : " · not in the weekly availability") + '">' + (v || "") + "</td>";
     }).join("") + '<td class="tot">' + (total || "—") + "</td></tr>";
   }
   grid += "</tbody></table>";
@@ -1438,7 +1834,7 @@ function tdPlanHtml(t, p) {
     return "<tr id='tdPlanRow" + x.weekday + "'><td>" + (i + 1) + "</td><th>" + TD_WEEK[x.weekday - 1] + "</th><td>" + tdPlanRanges(x.now, shift) + "</td><td>"
       + (changed ? "<b>" + tdPlanRanges(x.suggested, shift) + "</b>" : "<span class='td-muted' style='white-space:nowrap'>" + (x.now && x.now.length ? "No change" : "Stays off") + "</span>")
       + (x.extra && x.extra.length ? "<small class='td-pl-extra'>Extra (booked, over contract): " + tdPlanRanges(x.extra, shift) + "</small>" : "")
-      + "</td><td class='n'>" + (changed ? (x.changeHours > 0 ? "+" : x.changeHours < 0 ? "−" : "") + Math.abs(x.changeHours) + " h" : "<span class='td-muted'>—</span>") + "</td><td><span class='td-chip " + tag[1] + "'>" + tag[0] + "</span></td><td class='td-pl-why'>" + tdEsc(x.why) + "</td>"
+      + "</td><td class='n'>" + (changed ? tdPlanChange(x.changeMinutes) : "<span class='td-muted'>—</span>") + "</td><td><span class='td-chip " + tag[1] + "'>" + tag[0] + "</span></td><td class='td-pl-why'>" + tdEsc(x.why) + "</td>"
       + "<td class='td-pl-day' id='tdPlanDay" + x.weekday + "'>" + tdPlanDayBtns(p, x, changed) + "</td></tr>";
   }).join("");
   var zoneName = shift == null ? "the teacher's own time (" + tdEsc(p.timezone) + ")" : tdEsc(p.viewZone) + ", moved from the teacher's own time (" + tdEsc(p.timezone) + ")";
@@ -1447,12 +1843,12 @@ function tdPlanHtml(t, p) {
     + ", 0 to 23. Outlined = the busiest hour of that day." + (TD.planBand || TD.planSide ? " Batch classes and students with no known band or zone count only under All." : "") + "</p><div class='td-scroll'>" + grid + "</div>"
     + "<div class='td-pl-key'><span><i class='k-booked'></i>Booked (darker = more classes)</span><span><i class='k-out'></i>Booked outside availability</span>"
     + "<span><i class='k-free'></i>Given, free</span><span><i class='k-closed'></i>Not given</span></div>" + facts + "</div>"
-    + '<div class="td-pl-card">' + step(4, "Suggested availability") + '<p class="td-sub">As many hours as the live-class contract needs each week, at the hours with the most demand. Hours with a class booked ahead are never removed; hours are only taken away when the week is above the contract. '
+    + '<div class="td-pl-card">' + step(4, "Suggested availability") + '<p class="td-sub">As many hours as the live-class contract needs each week, at the times with the most demand, in steps of ' + (p.stepMinutes || 60) + ' minutes (the start times students pick). Each day has at most 2 blocks of at least 2 hours, placed so that the most classes get a whole booking slot. Time with a class booked ahead is never removed; time is only taken away when the week is above the contract. '
     + (shift == null ? "<b>Times are in the teacher's own time (" + tdEsc(p.timezone) + ")</b>, as on their Time Availability page."
       : "<b>Times are in " + tdEsc(p.viewZone) + "</b>; Update and Revert still save the teacher's own time (" + tdEsc(p.timezone) + "). The Why text stays in the teacher's time.") + "</p>"
     + "<div class='td-scroll'><table class='td-table'><thead><tr><th>Sr.</th><th>Day</th><th>Now</th><th>Suggested</th><th class='n'>Change</th><th></th><th>Why</th><th></th></tr></thead><tbody>" + days + "</tbody></table></div>"
-    + '<div class="td-pl-total"><span>Availability now: <b>' + p.nowHours + " hours a week</b></span><span>Suggested: <b>" + p.suggestedHours + " hours a week</b>"
-    + (p.extraHours ? ' <span class="td-pl-extra" style="display:inline">(' + p.targetHours + " contract + " + p.extraHours + " extra)</span>" : "") + "</span></div>"
+    + '<div class="td-pl-total"><span>Availability now: <b>' + tdNum(p.nowHours) + " hours a week</b></span><span>Suggested: <b>" + tdNum(p.suggestedHours) + " hours a week</b>"
+    + (p.extraHours ? ' <span class="td-pl-extra" style="display:inline">(' + tdNum(p.targetHours) + " contract + " + tdNum(p.extraHours) + " extra)</span>" : "") + "</span></div>"
     + tdPlanActionsHtml(p) + "</div>";
 }
 
@@ -1474,13 +1870,13 @@ function tdPlanShift(p) {
   return TD.planZone === "view" && p.viewOffset != null && p.teacherOffset != null && p.viewOffset !== p.teacherOffset ? p.viewOffset - p.teacherOffset : null;
 }
 
-/** "1:30 pm" from minutes after midnight (any day). */
-function tdPlanClock(min) {
-  var m = ((min % 1440) + 1440) % 1440, h = Math.floor(m / 60), mm = m % 60;
+/** Minutes from midnight as a clock time: "4 pm", "4:30 pm". The one clock formatter of the dashboard; the others call it. */
+function tdClockMin(min) {
+  var m = ((Math.round(min) % 1440) + 1440) % 1440, h = Math.floor(m / 60), mm = m % 60;
   return (h % 12 === 0 ? 12 : h % 12) + (mm ? ":" + String(mm).padStart(2, "0") : "") + (h < 12 ? " am" : " pm");
 }
 
-/** Hour ranges of a teacher weekday, as text, moved by {@code shift} minutes; a range that lands on another day says so. */
+/** Minute ranges of a teacher weekday, as text, moved by {@code shift} minutes; a range that lands on another day says so. */
 function tdPlanRanges(list, shift) {
   if (shift == null) {
     return tdRanges(list);
@@ -1489,8 +1885,8 @@ function tdPlanRanges(list, shift) {
     return "Off";
   }
   return list.map(function (r) {
-    var s = r[0] * 60 + shift, e = r[1] * 60 + shift, day = Math.floor(s / 1440);
-    return "<span style='white-space:nowrap'>" + tdPlanClock(s) + " – " + tdPlanClock(e) + (day > 0 ? " <small class='td-muted' style='display:inline'>(next day)</small>" : day < 0 ? " <small class='td-muted' style='display:inline'>(day before)</small>" : "") + "</span>";
+    var s = r[0] + shift, e = r[1] + shift, day = Math.floor(s / 1440);
+    return "<span style='white-space:nowrap'>" + tdClockMin(s) + " – " + tdClockMin(e) + (day > 0 ? " <small class='td-muted' style='display:inline'>(next day)</small>" : day < 0 ? " <small class='td-muted' style='display:inline'>(day before)</small>" : "") + "</span>";
   }).join("<br>");
 }
 
@@ -1630,7 +2026,7 @@ function tdCellHtml(c) {
   var list = c.rows.map(function (r) {
     var d = new Date(r.start + ":00");
     var type = TD_CELL_TYPE[r.type] || [r.type, ""];
-    var t = function (iso) { return new Date(iso + ":00").toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); };
+    var t = function (iso) { return tdClockOf(new Date(iso + ":00")); };
     return '<li><span class="td-pop-date"><b>' + d.getDate() + "</b>" + d.toLocaleDateString("en-GB", { month: "short" }) + "</span>"
       + '<span class="td-pop-who"><b>' + tdEsc(r.student || (r.type === "BATCH" ? "Batch class" : "—")) + "</b><small>" + tdEsc([r.grade, r.course].filter(Boolean).join(" · ") || "—") + "</small></span>"
       + '<span class="td-pop-when">' + t(r.start) + " – " + t(r.end) + "<small>" + r.minutes + " min</small></span>"
@@ -1872,14 +2268,8 @@ function tdGivenOn(given, key) {
   }).filter(Boolean);
 }
 
-function tdMinClock(m) {
-  var h = Math.floor(m / 60) % 24;
-  var mm = Math.round(m % 60);
-  return (h % 12 || 12) + ":" + (mm < 10 ? "0" : "") + mm + " " + (h < 12 ? "AM" : "PM");
-}
-
 function tdWindowText(w) {
-  return tdMinClock(w[0]) + " – " + (w[1] >= 1440 ? "12:00 AM" : tdMinClock(w[1])) + (w[2] && w[2] !== "Teacher" ? " (" + w[2].toLowerCase() + ")" : "");
+  return tdClockMin(w[0]) + " – " + tdClockMin(w[1]) + (w[2] && w[2] !== "Teacher" ? " (" + w[2].toLowerCase() + ")" : "");
 }
 
 /** Day table rows: each given window is a row group holding its classes; the time between windows is a row with a blank "Time given", holding any class booked there. */

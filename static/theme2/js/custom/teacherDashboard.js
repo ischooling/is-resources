@@ -116,10 +116,27 @@ function tdShowRange() {
   }
 }
 
+/**
+ * Loads the page in parts so each card shows as soon as it is ready: the students card (one quick query), the
+ * wrong-mapping card, and the rest (teacher numbers), which takes longest. A newer search drops older answers.
+ */
 async function tdSearch() {
-  $("#tdMain").html('<p class="muted">Loading…</p>');
+  var seq = TD.seq = (TD.seq || 0) + 1;
+  var body = $.extend(tdFilters(), { timezone: (TD.zonesReady && $("#tdTz").val()) || tdTzName() });
+  TD.data = null;
+  $("#tdMain").html(tdMainFrameHtml());
+  tdWrongLoad();
+  tdShortLoad();
+  tdPost("search", $.extend({}, body, { part: "students" })).then(function (d) {
+    if (seq === TD.seq && !TD.data && d.status == "1") {
+      $("#tdPartStudents").html(tdStudentsHtml(d.students, d.requestsSince, d.filters));
+    }
+  }, function () { /* the full answer fills this card too */ });
   try {
-    var d = await tdPost("search", $.extend(tdFilters(), { timezone: (TD.zonesReady && $("#tdTz").val()) || tdTzName() }));
+    var d = await tdPost("search", body);
+    if (seq !== TD.seq) {
+      return;
+    }
     if (d.status != "1") {
       $("#tdMain").html('<p class="muted">' + tdEsc(d.message) + "</p>");
       return;
@@ -134,14 +151,19 @@ async function tdSearch() {
       tdFillGrades();
     }
     tdFillTeachers(d.teacherOptions || []);
-    $("#tdMain").html(tdMainHtml(d));
+    $("#tdPartStudents").html(tdStudentsHtml(d.students, d.requestsSince, d.filters));
+    $("#tdPartTiles").html(tdTilesHtml(d.tiles));
+    $("#tdPartRest").html(tdRestHtml(d));
     $("#tdFind").val("");
     TD.countries = d.countries || [];
     TD.tz = { q: "", open: { plus: false, minus: false } };
     tdRenderTz();
     tdFilterStatus(TD.status);
   } catch (e) {
-    $("#tdMain").html('<p class="muted">The Teacher Dashboard could not load. Please try again.' + tdWhy(e) + '</p>');
+    if (seq === TD.seq) {
+      $("#tdPartTiles").html("");
+      $("#tdPartRest").html('<p class="muted">The Teacher Dashboard could not load. Please try again.' + tdWhy(e) + "</p>");
+    }
   }
 }
 
@@ -371,10 +393,7 @@ function tdOpen(html) {
 /** Closes the top popup: the teacher detail first, then the teacher table. */
 /** Opens the classes behind one cell of the weekly-plan grid in a small popup over the teacher panel. */
 async function tdPlanCell(teacherUserId, weekday, hour) {
-  if (!$("#tdPop").length) {
-    $(".td").first().append('<div class="td-pop" id="tdPop" role="dialog" aria-modal="true" aria-label="Classes at this hour"><div class="td-shade" onclick="tdPopClose()"></div><div class="td-pop-card"></div></div>');
-  }
-  var card = $("#tdPop .td-pop-card").html('<div class="td-pop-head"><div><h3>' + TD_WEEK[weekday - 1] + " · " + tdClock(hour) + " – " + tdClock(hour + 1)
+  var card = tdPopCard("Classes at this hour").html('<div class="td-pop-head"><div><h3>' + TD_WEEK[weekday - 1] + " · " + tdClock(hour) + " – " + tdClock(hour + 1)
     + '</h3><p>Loading…</p></div><button type="button" class="td-x" aria-label="Close" onclick="tdPopClose()">×</button></div>');
   $("#tdPop").addClass("open");
   card.find(".td-x").trigger("focus");
@@ -404,8 +423,18 @@ function tdPlanRedraw() {
   }
 }
 
+/** The small popup over the side panel, made once; returns its card, at its normal width. */
+function tdPopCard(label) {
+  if (!$("#tdPop").length) {
+    $(".td").first().append('<div class="td-pop" id="tdPop" role="dialog" aria-modal="true"><div class="td-shade" onclick="tdPopClose()"></div><div class="td-pop-card"></div></div>');
+  }
+  $("#tdPop").attr("aria-label", label);
+  return $("#tdPop .td-pop-card").removeClass("wide");
+}
+
 function tdPopClose() {
   $("#tdPop").removeClass("open");
+  $("#tdShortTip").show();
 }
 
 function tdClose() {
@@ -674,6 +703,228 @@ async function tdRecurring() {
   }
 }
 
+var TD_WRONG_REPORT = { call: "wrong", data: "wrongData", state: "wrongState", search: "tdWrongQ", fail: "The wrong mappings could not load. Please try again.",
+  load: function () { return tdWrongLoad(); }, html: function (d, st) { return tdWrongMapHtml(d, st); } };
+
+/** Loads the wrong-mapping check for the Students card; it is about today, so the dates do not change it. */
+function tdWrongLoad() {
+  TD.wrong = tdCardLoad("wrong-mapping", { lookBackDays: TD.wrongDays || 30 }, "tdWrongValue", "tdWrongHint", function (d) {
+    return [(d.students || 0).toLocaleString(), d.rows.length.toLocaleString() + " subjects · of " + (d.checked || 0).toLocaleString() + " active mappings"];
+  });
+  return TD.wrong;
+}
+
+function tdWrongMap() { return tdReportOpen("wrongMapping", TD_WRONG_REPORT, { only: "", band: null, side: null, q: "", open: {} }); }
+
+/** Opens the html in the popup again, keeping the scroll and the focus of the search box with that id. */
+function tdKeepRedraw(html, searchId) {
+  var typing = document.activeElement && document.activeElement.id === searchId;
+  var at = typing ? document.activeElement.selectionStart : 0;
+  var scroll = $("#tdDrawer .td-panel").scrollTop();
+  tdOpen(html);
+  $("#tdDrawer .td-panel").scrollTop(scroll);
+  if (typing) {
+    var q = document.getElementById(searchId);
+    q.focus();
+    q.setSelectionRange(at, at);
+  }
+}
+
+/**
+ * Loads one report card: posts {@code body} to {@code path}, then fills the card's value and hint. {@code fill(d)} returns
+ * [value, hint] for an answer with status "1". A newer search drops older answers.
+ */
+function tdCardLoad(path, body, valueId, hintId, fill) {
+  var seq = TD.seq;
+  return tdPost(path, $.extend(tdFilters(), { timezone: (TD.zonesReady && $("#tdTz").val()) || tdTzName() }, body)).then(function (d) {
+    if (seq === TD.seq) {
+      var shown = d.status == "1" ? fill(d) : ["—", d.message || "Could not check"];
+      $("#" + valueId).text(shown[0]);
+      $("#" + hintId).text(shown[1]);
+    }
+    return d;
+  }, function (e) {
+    $("#" + valueId).text("—");
+    $("#" + hintId).text("Could not check. Please try again.");
+    throw e;
+  });
+}
+
+/**
+ * A report's popup. {@code r}: call (TD key of the card's pending answer), data and state (TD keys of the popup's data
+ * and filters), load (posts again), html(d, state), search (id of its search box), fail (text when it cannot load).
+ */
+async function tdReportOpen(view, r, state) {
+  tdEnter(view);
+  tdOpen('<p class="muted">Loading…</p>');
+  try {
+    tdReportShow(r, await (TD[r.call] || r.load()), state);
+  } catch (e) {
+    TD[r.call] = null;
+    tdOpen('<p class="muted">' + r.fail + tdWhy(e) + "</p>");
+  }
+}
+
+function tdReportShow(r, d, state) {
+  if (d.status != "1") {
+    TD[r.call] = null;
+    tdOpen('<p class="muted">' + tdEsc(d.message) + "</p>");
+    return false;
+  }
+  TD[r.data] = d;
+  TD[r.state] = state;
+  tdReportRedraw(r);
+  return true;
+}
+
+/** Redraws a report's popup from the data already loaded, keeping the scroll and the search box's focus. */
+function tdReportRedraw(r) {
+  if (TD[r.data]) {
+    tdKeepRedraw(r.html(TD[r.data], TD[r.state]), r.search);
+  }
+}
+
+/** Reads a report again over another range; the popup keeps its filters and says so when the server read another range than asked. */
+async function tdReportReload(r, asked, read, unit) {
+  var st = TD[r.state];
+  tdOpen('<p class="muted">Loading…</p>');
+  try {
+    var d = await r.load();
+    if (tdReportShow(r, d, st) && read(d) !== asked) { // e.g. an app still on older code
+      $("#tdDrawer .td-wm-bar").before('<p class="td-muted" style="color:#b45309">Past ' + asked + " " + unit + " could not be read; showing past " + read(d) + " " + unit + ". Please try again.</p>");
+    }
+  } catch (e) {
+    TD[r.call] = null;
+    tdOpen('<p class="muted">' + r.fail + tdWhy(e) + "</p>");
+  }
+}
+
+/** Opens or closes one group in a report's popup (its head button calls {@code fn}(id)). */
+function tdReportToggle(r, fn, id) {
+  var open = $(".td-wm-head[onclick='" + fn + "(" + id + ")']").attr("aria-expanded") === "true";
+  TD[r.state].open[id] = !open;
+  tdReportRedraw(r);
+}
+
+
+function tdWrongRedraw() { tdReportRedraw(TD_WRONG_REPORT); }
+
+/** Reads the report again over another number of past days; the popup keeps its band, side, search and open students. */
+function tdWrongDays(days) {
+  TD.wrongDays = Number(days);
+  return tdReportReload(TD_WRONG_REPORT, TD.wrongDays, function (d) { return d.lookBackDays || 30; }, "days");
+}
+
+function tdWrongSet(key, value) { TD.wrongState[key] = value; tdWrongRedraw(); }
+function tdWrongBand(band) { tdWrongSet("band", band); }
+function tdWrongSide(side) { tdWrongSet("side", side); }
+function tdWrongToggle(id) { tdReportToggle(TD_WRONG_REPORT, "tdWrongToggle", id); }
+
+var TD_SHORT_REPORT = { call: "short", data: "shortData", state: "shortState", search: "tdShortQ", fail: "The teacher shortage could not load. Please try again.",
+  load: function () { return tdShortLoad(); }, html: function (d, st) { return tdShortMapHtml(d, st); } };
+
+/** Loads the teacher-shortage check for its card; demand is over the page's dates and filters, supply over the coming week. */
+function tdShortLoad() {
+  TD.short = tdCardLoad("teacher-shortage", {}, "tdShortValue", "tdShortHint", function (d) {
+    var need = tdShortBand(d, null).teachersNeeded;
+    var top = tdShortCells(d.rows)[0];
+    return [d.rows.length.toLocaleString(), d.rows.length ? need.toLocaleString() + " new teacher" + (need === 1 ? "" : "s") + " needed"
+      + (top ? " · busiest gap " + TD_DAYS[top.weekday] + " " + tdClock(top.hour) + "–" + tdClock(top.hour + 1) : "") : "No subject is short"];
+  });
+  return TD.short;
+}
+
+function tdShortMap() { return tdReportOpen("teacherShortage", TD_SHORT_REPORT, { band: null, q: "", open: {} }); }
+
+function tdShortRedraw() { tdShortTipClose(); tdReportRedraw(TD_SHORT_REPORT); }
+function tdShortSet(key, value) { TD.shortState[key] = value; tdShortRedraw(); }
+function tdShortTab(band) { tdShortSet("band", band); }
+function tdShortToggle(id) { tdReportToggle(TD_SHORT_REPORT, "tdShortToggle", id); }
+
+/** Opens the small popup of one start time under (or over) its button; the same button closes it. */
+function tdShortTip(btn, subjectId, start) {
+  var key = subjectId + "|" + start, was = $("#tdShortTip").data("key");
+  tdShortTipClose();
+  if (was === key) {
+    return;
+  }
+  var r = (TD.shortData.rows || []).filter(function (x) { return x.subjectId === subjectId; })[0];
+  if (!r) {
+    return;
+  }
+  var tip = $('<div class="td-short-tip" id="tdShortTip" role="dialog" aria-label="Days of this start time"></div>').data("key", key)
+    .html(tdShortTipHtml(r, start, TD.shortData)).appendTo(".td:first");
+  var b = btn.getBoundingClientRect(), h = tip.outerHeight(), w = tip.outerWidth();
+  var top = b.bottom + 6 + h > window.innerHeight && b.top - 6 - h > 0 ? b.top - 6 - h : b.bottom + 6;
+  tip.css({ top: Math.max(8, top), left: Math.max(8, Math.min(b.left, window.innerWidth - w - 8)) });
+  $(btn).attr("aria-expanded", "true");
+  tip.find(".td-x").trigger("focus");
+  // a click elsewhere, Esc or a scroll closes it
+  setTimeout(function () {
+    $(document).on("mousedown.tdShortTip", function (e) { if (!$(e.target).closest("#tdShortTip, .td-pop").length) { tdShortTipClose(); } })
+      .on("keydown.tdShortTip", function (e) { if (e.key === "Escape" && !$("#tdPop").hasClass("open")) { tdShortTipClose(); $(btn).trigger("focus"); } });
+    $("#tdDrawerBody, #tdDrawer").on("scroll.tdShortTip", tdShortTipClose);
+  }, 0);
+}
+
+function tdShortTipClose() {
+  $("#tdShortTip").remove();
+  $(".td-short-time[aria-expanded]").removeAttr("aria-expanded");
+  $(document).off(".tdShortTip");
+  $("#tdDrawerBody, #tdDrawer").off(".tdShortTip");
+}
+
+/** Opens, over the report, every teacher mapped to the subject and what they gave around one start. */
+async function tdShortProof(subjectId, date, start) {
+  $("#tdShortTip").hide(); // the day popup sits above everything: hidden while the proof is open, back when it closes
+  var r = (TD.shortData.rows || []).filter(function (x) { return x.subjectId === subjectId; })[0] || {};
+  var card = tdPopCard("Teachers of this subject").addClass("wide").html('<div class="td-pop-head"><div><h3>' + tdEsc(r.subject || "Teachers") + '</h3><p>Loading…</p></div><button type="button" class="td-x" aria-label="Close" onclick="tdPopClose()">×</button></div>');
+  $("#tdPop").addClass("open");
+  card.find(".td-x").trigger("focus");
+  try {
+    var p = await tdPost("teacher-shortage/proof", { subjectId: subjectId, date: date, start: start, timezone: (TD.zonesReady && $("#tdTz").val()) || tdTzName() });
+    card.html(p.status == "1" ? tdShortProofHtml(p, r.subject || "") : '<div class="td-pop-head"><div><p>' + tdEsc(p.message) + '</p></div><button type="button" class="td-x" aria-label="Close" onclick="tdPopClose()">×</button></div>');
+  } catch (e) {
+    card.find("p").first().html("The teachers of this subject could not load. Please try again." + tdWhy(e));
+  }
+}
+
+/** Exports what the popup shows now (its band tab and search applied), one line per subject and start time. */
+function tdExportShort() {
+  var d = TD.shortData;
+  if (!d) {
+    return;
+  }
+  var names = function (list) { return (list || []).map(function (t) { return t.name + (t.countedFor ? " (counted for " + t.countedFor + ")" : ""); }).join("; "); };
+  var out = [];
+  tdShortRows(d, TD.shortState || {}).forEach(function (r) {
+    r.slots.forEach(function (s) {
+      out.push([r.subject, r.grade, r.band, TD_WEEKDAY[s.weekday], s.start, s.classes, s.bookedClasses, s.unmet || 0, s.wanted,
+        s.mapped, s.giving, s.partly, s.teachers.length, names(s.teachers), names(s.elsewhere), s.need, s.moveTo || "", s.moved || 0,
+        s.requests, s.requestsNoTeacher, tdShortProgramsText(s.programs)]);
+    });
+  });
+  tdCsv("subjects-short-of-teachers-" + ((TD.shortState || {}).band || "all").toLowerCase(), ["Subject", "Grade", "Band", "Day", "Start (" + (d.viewZone || tdTzName()) + ")",
+    "Classes " + tdDay(d.demandFrom) + " – " + tdDay(d.demandTo), "Booked", "Got no teacher", "Classes asked a week", "Teachers mapped", "Give the whole class", "Give part of it", "Can teach",
+    "Their names", "Needed for other subjects", "Short", "Could move to", "Could move", "Requests", "Booking found no teacher", "Request types"], out);
+}
+
+/** Exports what the popup shows now (its filters applied), one line per subject. */
+function tdExportWrong() {
+  var d = TD.wrongData;
+  if (!d) {
+    return;
+  }
+  var st = TD.wrongState || {};
+  var rows = tdWrongRows(d, st).filter(function (r) { return !st.only || r.reasons.indexOf(st.only) >= 0; });
+  tdCsv("students-mapped-to-wrong-teacher", ["Student", "Student zone", "UTC", "Grade", "Band", "Subject", "Mapped teacher", "Why wrong", "Usual times (" + (d.viewZone || tdTzName()) + ")", "Other teacher", "Mapping till"],
+    rows.map(function (r) {
+      return [r.student, r.studentZone, r.offset, r.grade, r.band, r.subject, r.teacher, r.reasons.map(function (k) { return TD_WRONG[k][0]; }).join("; "),
+        r.usual.map(function (u) { return TD_WEEK[u.weekday - 1] + " " + u.start + " (" + (TD_WRONG_TIME[u.status] || u.status) + ")"; }).join("; "),
+        r.otherTeacher ? r.otherTeacher + " " + r.heldByOther + "/" + r.heldTotal : "", tdTill(r.till)];
+    }));
+}
+
 function tdExportRecurring() {
   var f = tdFilters();
   tdCsv("recurring-classes-" + f.from + "-to-" + f.to, ["Start (" + tdTzName() + ")", "End (" + tdTzName() + ")", "Minutes", "Teacher", "Student", "Grade", "Course", "Recurring id"],
@@ -922,58 +1173,62 @@ async function tdPlanSave(teacherId, confirmed) {
 }
 
 /** Hours 0-23 covered by a list of [start, end] ranges. */
-function tdHourSet(list) {
+/** The cells of {@code step} minutes that minute ranges cover: {cell: true}. */
+function tdCellSet(list, step) {
   var s = {};
-  (list || []).forEach(function (r) { for (var h = r[0]; h < r[1]; h++) { s[h % 24] = true; } });
+  (list || []).forEach(function (r) { for (var m = r[0]; m < r[1]; m += step) { s[Math.floor(m / step) % (1440 / step)] = true; } });
   return s;
 }
 
-/** The ranges of a set of hours, e.g. {0,1,8} -> [[0,2],[8,9]]. */
-function tdSetRanges(s) {
+/** The minute ranges of a set of cells, e.g. step 30, {20,21,30} -> [[600,660],[900,930]]. */
+function tdSetRanges(s, step) {
   var out = [];
-  for (var h = 0; h < 24; h++) {
-    if (!s[h]) { continue; }
+  for (var c = 0; c < 1440 / step; c++) {
+    if (!s[c]) { continue; }
     var last = out[out.length - 1];
-    if (last && last[1] === h) { last[1] = h + 1; } else { out.push([h, h + 1]); }
+    if (last && last[1] === c * step) { last[1] = (c + 1) * step; } else { out.push([c * step, (c + 1) * step]); }
   }
   return out;
 }
 
 /** The confirm box under a day's row: its hours now and after, as chips and a 24-hour strip, then Yes / Cancel. */
 function tdPlanAskHtml(teacherId, weekday, action, now, to, locked) {
-  var N = tdHourSet(now), A = tdHourSet(to), L = tdHourSet(locked), name = TD_WEEK_LONG[weekday - 1];
+  var step = (TD.planCtx && TD.planCtx.p && TD.planCtx.p.stepMinutes) || 60, cells = 1440 / step;
+  var N = tdCellSet(now, step), A = tdCellSet(to, step), L = tdCellSet(locked, step), name = TD_WEEK_LONG[weekday - 1];
   var count = function (s) { return Object.keys(s).length; };
+  var hrs = function (s) { return tdNum(count(s) * step / 60); };
   var gone = {}, added = {};
-  for (var h = 0; h < 24; h++) { if (N[h] && !A[h]) { gone[h] = true; } if (A[h] && !N[h]) { added[h] = true; } }
+  for (var h = 0; h < cells; h++) { if (N[h] && !A[h]) { gone[h] = true; } if (A[h] && !N[h]) { added[h] = true; } }
   var chips = function (s, mark) {
-    var rs = tdSetRanges(s);
+    var rs = tdSetRanges(s, step);
     if (!rs.length) { return "<span class='td-pl-chip'>Off</span>"; }
     return rs.map(function (r) {
       var cls = "", pre = "";
-      for (var h = r[0]; h < r[1]; h++) { if (L[h]) { cls = "lock"; pre = "🔒 "; } }
-      if (mark === "now" && !Object.keys(A).some(function (h) { return h >= r[0] && h < r[1]; })) { cls = "gone"; pre = ""; }
-      if (mark === "after" && !Object.keys(N).some(function (h) { return h >= r[0] && h < r[1]; })) { cls = "new"; pre = "+ "; }
-      return "<span class='td-pl-chip " + cls + "'>" + pre + tdClock(r[0]) + " – " + tdClock(r[1]) + "</span>";
+      var a = r[0] / step, b = r[1] / step;
+      for (var h = a; h < b; h++) { if (L[h]) { cls = "lock"; pre = "🔒 "; } }
+      if (mark === "now" && !Object.keys(A).some(function (h) { return h >= a && h < b; })) { cls = "gone"; pre = ""; }
+      if (mark === "after" && !Object.keys(N).some(function (h) { return h >= a && h < b; })) { cls = "new"; pre = "+ "; }
+      return "<span class='td-pl-chip " + cls + "'>" + pre + tdClockMin(r[0]) + " – " + tdClockMin(r[1]) + "</span>";
     }).join("");
   };
   var strip = function (s, other, after) {
     var out = "";
-    for (var h = 0; h < 24; h++) {
+    for (var h = 0; h < cells; h++) {
       var c = !s[h] ? "" : L[h] ? "lock" : !other[h] ? (after ? "new" : "gone") : "on";
-      out += "<i class='" + c + "' title='" + tdClock(h) + "'></i>";
+      out += "<i class='" + c + "' title='" + tdClockMin(h * step) + "'></i>";
     }
-    return "<div class='td-pl-strip'>" + out + "</div>";
+    return "<div class='td-pl-strip' style='grid-template-columns:repeat(" + cells + ",1fr)'>" + out + "</div>";
   };
   var ticks = "";
   for (var t = 0; t < 24; t++) { ticks += "<span>" + (t % 3 ? "" : tdClock(t).replace(" ", "")) + "</span>"; }
   var said = [];
-  if (count(gone)) { said.push("<b>" + tdSetRanges(gone).map(function (r) { return tdClock(r[0]) + " – " + tdClock(r[1]); }).join(", ") + "</b> will be removed (−" + count(gone) + " h)."); }
-  if (count(added)) { said.push("<b>" + tdSetRanges(added).map(function (r) { return tdClock(r[0]) + " – " + tdClock(r[1]); }).join(", ") + "</b> " + (action === "saveDay" ? "will be added" : "comes back") + " (+" + count(added) + " h)."); }
+  if (count(gone)) { said.push("<b>" + tdSetRanges(gone, step).map(function (r) { return tdClockMin(r[0]) + " – " + tdClockMin(r[1]); }).join(", ") + "</b> will be removed (−" + hrs(gone) + " h)."); }
+  if (count(added)) { said.push("<b>" + tdSetRanges(added, step).map(function (r) { return tdClockMin(r[0]) + " – " + tdClockMin(r[1]); }).join(", ") + "</b> " + (action === "saveDay" ? "will be added" : "comes back") + " (+" + hrs(added) + " h)."); }
   said.push("Booked class hours stay. The teacher gets an email about " + name + " only.");
   var verb = action === "saveDay" ? "update" : "revert";
   return "<div class='td-pl-ask'><h4>" + (action === "saveDay" ? "Update " + name + "'s availability?" : "Revert " + name + " to before its last change?") + "</h4>"
-    + "<div class='td-pl-askgrid'><span class='td-muted'>Now · " + count(N) + " h</span><div class='td-pl-chips'>" + chips(N, "now") + "</div>"
-    + "<span class='td-muted'>After · " + count(A) + " h</span><div class='td-pl-chips'>" + chips(A, "after") + "</div>"
+    + "<div class='td-pl-askgrid'><span class='td-muted'>Now · " + hrs(N) + " h</span><div class='td-pl-chips'>" + chips(N, "now") + "</div>"
+    + "<span class='td-muted'>After · " + hrs(A) + " h</span><div class='td-pl-chips'>" + chips(A, "after") + "</div>"
     + "<span></span><div>" + strip(N, A, false) + strip(A, N, true) + "<div class='td-pl-ticks'>" + ticks + "</div>"
     + "<div class='td-pl-legend'><span><i class='on'></i>stays</span><span><i class='lock'></i>booked class, stays</span><span><i class='gone'></i>removed</span><span><i class='new'></i>added</span></div></div></div>"
     + "<div class='td-pl-asksum'><div>" + said.join(" ") + "</div>"
@@ -1166,10 +1421,10 @@ var TD_MONTHS = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7
 
 function tdSortKey(text) {
   var t = String(text || "").replace(/\s+/g, " ").trim();
-  var m = t.match(/^(\d{1,2}) ([A-Z][a-z]{2})(?: (\d{4}))? · (\d{1,2}):(\d{2}) ([AP]M)/); // 5 Dec · 12:00 PM
+  var m = t.match(/^(\d{1,2}) ([A-Z][a-z]{2})(?: (\d{4}))? · (\d{1,2})(?::(\d{2}))? ?([ap]m)/i); // 5 Dec · 12:30 pm, 5 Dec · 1 pm
   if (m && TD_MONTHS[m[2]] != null) {
-    var h = (+m[4] % 12) + (m[6] === "PM" ? 12 : 0);
-    return { n: ((+(m[3] || 2000) * 12 + TD_MONTHS[m[2]]) * 31 + +m[1]) * 1440 + h * 60 + +m[5] };
+    var h = (+m[4] % 12) + (m[6].toLowerCase() === "pm" ? 12 : 0);
+    return { n: ((+(m[3] || 2000) * 12 + TD_MONTHS[m[2]]) * 31 + +m[1]) * 1440 + h * 60 + +(m[5] || 0) };
   }
   m = t.match(/^(\d{1,2})(?::(\d{2}))? ?(am|pm)\b/i); // 10 am – 11 am
   if (m) {

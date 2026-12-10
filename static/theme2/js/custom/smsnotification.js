@@ -127,10 +127,17 @@
 
 	function _requestJson(url, options) {
 		var opts = options || {};
-		opts.headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
-		return fetch(url, opts).then(function (res) {
-			if (!res.ok) throw new Error("Request failed: " + res.status);
-			return res.json();
+		return new Promise(function (resolve, reject) {
+			$.ajax({
+				url: url,
+				type: opts.method || "GET",
+				contentType: "application/json",
+				headers: opts.headers || {},
+				data: opts.body,
+				dataType: "json"
+			}).done(resolve).fail(function (xhr) {
+				reject(new Error("Request failed: " + xhr.status));
+			});
 		});
 	}
 

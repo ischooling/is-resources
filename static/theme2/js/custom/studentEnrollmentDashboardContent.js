@@ -124,7 +124,8 @@ function getStudentEnrollmentDashboardStyles() {
         + '.bk-seg{height:8px;border-radius:5px;overflow:hidden;display:flex;margin-top:6px;}'
         + '.bk-kpi{background:#f4f6fb;border-radius:8px;padding:10px 12px;} .bk-kpi span{display:block;font-size:12px;color:#5b6577;} .bk-kpi b{font-size:20px;font-weight:600;}'
         + '.bk-rq{color:#185fa5;font-weight:600;cursor:pointer;text-decoration:underline;}'
-        + '.bk-tbl{width:100%;border-collapse:collapse;font-size:12px;} .bk-tbl th{text-align:left;font-weight:600;color:#5b6577;padding:8px 10px;border-bottom:1px solid #e6e9f0;background:#f4f6fb;position:sticky;top:0;} .bk-tbl td{padding:8px 10px;border-bottom:1px solid #eef1f7;vertical-align:top;}'
+        + '.bk-tbl{width:100%;border-collapse:collapse;font-size:12px;} .bk-tbl th{text-align:left;font-weight:600;color:#5b6577;padding:9px 12px;border-bottom:1px solid #e6e9f0;background:#f4f6fb;position:sticky;top:0;white-space:nowrap;} .bk-tbl td{padding:9px 12px;border-bottom:1px solid #eef1f7;vertical-align:top;}'
+        + '.bk-pill{background:#f4f6fb;border-radius:20px;padding:4px 12px;font-size:12px;font-weight:600;color:#5b6577;}'
         + '#sedStuBody{padding:10px 12px;}'
         // the reused payment-report card hard-codes min-width:1600px -> force it to fit our drawer
         + '#sedStuBody .card{min-width:0!important;}'

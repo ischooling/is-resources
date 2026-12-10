@@ -1486,9 +1486,12 @@ function bkRenderPeak(d) {
         + '<div class="bk-kpi"><span>Fulfilled</span><b style="color:#16a34a;">' + Number(k.fulfilled || 0).toLocaleString() + '</b></div>'
         + '<div class="bk-kpi"><span>Unfulfilled</span><b style="color:#dc2626;">' + Number(k.unfulfilled || 0).toLocaleString() + '</b></div></div>';
     if (!peak.length) { h += '<div style="text-align:center;color:#98a2b3;padding:20px;">No requests.</div>'; $('#bkPeak').html(h); return; }
+    h += '<div style="font-size:12px;color:#5b6577;margin-bottom:8px;">' + peak.length + ' time slot(s) · each row is one local hour across all days</div>';
     h += '<div style="overflow-x:auto;"><table class="bk-tbl"><thead><tr><th>Sr. No</th><th>Time (student local)</th><th style="text-align:right;">East (+)</th><th style="text-align:right;">West (−)</th><th style="text-align:right;">Total</th><th style="text-align:right;">Booked</th></tr></thead><tbody>';
+    var tE = 0, tW = 0, tT = 0, tB = 0;
     for (var i = 0; i < peak.length; i++) {
         var p = peak[i], east = Number(p.east || 0), west = Number(p.west || 0);
+        tE += east; tW += west; tT += Number(p.requests || 0); tB += Number(p.booked || 0);
         var eastCell = east > 0 ? '<span class="bk-rq" data-hr="' + p.hour + '" data-side="east" data-tm="' + bkEsc(p.time) + ' · East (+)">' + east + '</span>' : '<span style="color:#98a2b3;">0</span>';
         var westCell = west > 0 ? '<span class="bk-rq" data-hr="' + p.hour + '" data-side="west" data-tm="' + bkEsc(p.time) + ' · West (−)">' + west + '</span>' : '<span style="color:#98a2b3;">0</span>';
         h += '<tr><td>' + (i + 1) + '</td><td><b>' + bkEsc(p.time) + '</b></td>'
@@ -1497,7 +1500,12 @@ function bkRenderPeak(d) {
             + '<td style="text-align:right;font-weight:600;">' + Number(p.requests || 0) + '</td>'
             + '<td style="text-align:right;">' + Number(p.booked || 0) + '</td></tr>';
     }
-    h += '</tbody></table></div>';
+    h += '</tbody><tfoot><tr style="font-weight:600;background:#f4f6fb;border-top:2px solid #d3d8e0;">'
+        + '<td></td><td>Total</td>'
+        + '<td style="text-align:right;">' + tE + '</td>'
+        + '<td style="text-align:right;">' + tW + '</td>'
+        + '<td style="text-align:right;">' + tT + '</td>'
+        + '<td style="text-align:right;">' + tB + '</td></tr></tfoot></table></div>';
     $('#bkPeak').html(h);
     $(document).off('click', '.bk-rq').on('click', '.bk-rq', function () {
         bkOpenReqs($(this).attr('data-hr'), $(this).attr('data-side'), $(this).attr('data-tm'));
@@ -1509,7 +1517,14 @@ function bkOpenReqs(hr, side, tm) {
     bkPost('booking-slot-requests', body, function (d) { $('#bkD3Title').text(tm || 'Requests'); bkRenderReqs(d.requests || []); bkShow(3); });
 }
 function bkRenderReqs(rows) {
-    var h = '<div style="overflow-x:auto;"><table class="bk-tbl"><thead><tr><th>Sr. No</th><th>Student</th><th>Program · grade</th><th>Subject</th><th>Teacher</th><th>Requested</th><th>Booked</th><th>Timezone · country</th><th>Status</th></tr></thead><tbody>';
+    var ful = 0;
+    for (var j = 0; j < rows.length; j++) { if (rows[j].status === 'Fulfilled') { ful++; } }
+    var unf = rows.length - ful;
+    var h = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">'
+        + '<span class="bk-pill">' + rows.length + ' requests</span>'
+        + '<span class="bk-pill" style="color:#16a34a;">' + ful + ' fulfilled</span>'
+        + '<span class="bk-pill" style="color:#dc2626;">' + unf + ' unfulfilled</span></div>';
+    h += '<div style="overflow-x:auto;"><table class="bk-tbl"><thead><tr><th>Sr. No</th><th>Student</th><th>Program · grade</th><th>Subject</th><th>Teacher</th><th>Requested</th><th>Booked</th><th>Timezone · country</th><th>Status</th></tr></thead><tbody>';
     if (!rows.length) { h += '<tr><td colspan="9" style="text-align:center;color:#98a2b3;padding:20px;">No requests.</td></tr>'; }
     for (var i = 0; i < rows.length; i++) {
         var r = rows[i];
