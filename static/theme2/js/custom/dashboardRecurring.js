@@ -499,6 +499,9 @@ function showAnotherWeekReason(rows) {
 		}
 	});
 	if (!$('#trRecurring > tr.rc-another-week').length) {
+		// No reason needed this time. An earlier Validate's reason box may have locked the buttons
+		// (the popup keeps its buttons between Validates), so turn them back on (live case 11 Dec 2026).
+		releaseAnotherWeekButtons($('#trRecurring').closest('.modal-content'));
 		return;
 	}
 	ANOTHER_WEEK_REASON_NEEDED = true;
@@ -537,12 +540,22 @@ function gateAnotherWeekButtons() {
 	}
 	var ok = anotherWeekReasonOk();
 	$('#anotherWeekReasonError').toggle(!ok && (anotherWeekReason().length > 0 || !!box.data('touched')));
-	var buttons = box.closest('.modal-content').find('.meetingSlotAdd, .proceedRecurringClassbtn, #adminWithinBtn, #adminCreateAnywayBtn, .tbModeBtn');
+	var modalContent = box.closest('.modal-content');
 	if (!ok) {
-		buttons.prop('disabled', true);
+		anotherWeekButtons(modalContent).prop('disabled', true);
 		return;
 	}
-	buttons.prop('disabled', false);
+	releaseAnotherWeekButtons(modalContent);
+}
+
+/** Every Book/Create button of the Validate popup. */
+function anotherWeekButtons(modalContent) {
+	return modalContent.find('.meetingSlotAdd, .proceedRecurringClassbtn, #adminWithinBtn, #adminCreateAnywayBtn, .tbModeBtn');
+}
+
+/** Turns the popup's buttons on, then lets the popup's own rules decide (teacher: Notify-admin reason; admin: over-limit reason). */
+function releaseAnotherWeekButtons(modalContent) {
+	anotherWeekButtons(modalContent).prop('disabled', false);
 	if (typeof USER_ROLE != 'undefined' && USER_ROLE == 'TEACHER') {
 		if (typeof TEACHER_VALIDATION_GATE === 'function') {
 			TEACHER_VALIDATION_GATE();
