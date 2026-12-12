@@ -2010,16 +2010,8 @@ async function profileViewPageLoadEvent(data) {
         theme: "bootstrap4",
         dropdowParent: $('#changeLearingProgramGradeModal body')
     });
-    // Group Learning Program -> LMS Platform GR (38), locked; all other programs -> GC (37), locked
-    $(document).on('change', '#studentRegistrationType', function () {
-        var selectedProgram = $(this).val();
-        if (selectedProgram === 'BATCH') {
-            $('#lmsPlatform').val('38').trigger('change');
-        } else {
-            $('#lmsPlatform').val('37').trigger('change');
-        }
-        $('#lmsPlatform').prop('disabled', true).trigger('change.select2');
-    });
+    // LMS Platform is filled in from the grade and program, still editable: see setLmsPlatformForGradeProgram
+    $(document).off('change.lmsPlatform').on('change.lmsPlatform', '#studentRegistrationType, #changeLearingProgramGradeModal #standardId', setLmsPlatformForGradeProgram);
     $("#changeLearingProgramGradeModal #standardId").select2({
         theme: "bootstrap4",
         dropdowParent: $('#changeLearingProgramGradeModal body')
@@ -3968,6 +3960,36 @@ function showLearningProgamGradePlatformModal() {
 }
 function openConfirmSaveModal() {
     $("#confirmSaveModal").modal('show');
+}
+
+// LMS Platform of the chosen grade and program, from GRADE_LEARNING_PROGRAM_MAPPING (SQOORA 42 for K-5 once they
+// are switched); with no row there, Group Learning -> GR (38) and every other program -> GC (37), as before. Not locked.
+function setLmsPlatformForGradeProgram() {
+    var program = $('#studentRegistrationType').val();
+    if (!program) {
+        return;
+    }
+    var providerId = program === 'BATCH' ? '38' : '37';
+    var request = getRequestForMaster1('LMS-PROVIDER-BY-GRADE-PROGRAM', SCHOOL_ID);
+    request['requestData']['requestExtra1'] = program;
+    request['requestData']['requestExtra2'] = $('#changeLearingProgramGradeModal #standardId').val();
+    $.ajax({
+        type: "POST",
+        contentType: APPLICATION_JSON_VALUE,
+        url: getURLForCommon('masters'),
+        data: JSON.stringify(request),
+        dataType: 'json',
+        async: false,
+        success: function (data) {
+            var result = data.mastersData ? data.mastersData.data : null;
+            if (Array.isArray(result) && result.length > 0 && result[0].key) {
+                providerId = String(result[0].key);
+            }
+        }
+    });
+    // filled in, but the admin may still pick another platform (e.g. SQOORA for a student of a grade still on Buzz)
+    $('#lmsPlatform').val(providerId).trigger('change');
+    $('#lmsPlatform').prop('disabled', false).trigger('change.select2');
 }
 
 function changeLearningProgamGradePlatformModal(studentStandardId) {

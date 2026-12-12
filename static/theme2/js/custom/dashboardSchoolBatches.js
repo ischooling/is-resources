@@ -1,4 +1,3 @@
-var flag_Change_Batch_Start_And_EndDate=false;
 var teacherMappingSetTime = [];
 
 ///asfasdfsa
@@ -292,22 +291,7 @@ function getBatchTeacherLinkingHtml(data) {
 							'</div>' +
 						'</td>' +
 						'<td class="batch-schedule">' +
-							'<div id="batch-schedule' + sub.subjectId + '">' +
-								'<div style="display:flex;align-items:center">' +
-									'<span class="custom-field has-value" style="padding:0 5px;margin-bottom:0;width:50%;">' +
-										'<input type="text" class="teachStartDate form-control" name="startDate" placeholder=" " id="startDate' + sub.subjectId + '" value="' + batchEsc(sub.batchStartDate) + '" onchange="checkUpdatesBatch(this,\'' + sub.subjectId + '\')" data-date-start="' + batchEsc(sub.batchStartDate) + '" readonly onkeydown="return false"/>' +
-										'<label for="startDate' + sub.subjectId + '">Start Date</label>' +
-									'</span>' +
-									'<span class="custom-field has-value" style="padding:0 5px;margin-bottom:0;width:50%;">' +
-										'<input type="text" class="teachEndDate form-control " name="endDate" placeholder=" " id="endDate' + sub.subjectId + '" value="' + batchEsc(sub.batchEndDate) + '" onchange="checkUpdatesBatch(this,\'' + sub.subjectId + '\')" data-date-end="' + batchEsc(sub.batchEndDate) + '" readonly onkeydown="return false"/>' +
-										'<label for="endDate' + sub.subjectId + '">End Date</label>' +
-									'</span>' +
-								'</div>' +
-								'<hr/>' +
-								'<div class="form-row teacher-mapping-set-time-' + sub.subjectId + '" style="display:flex;align-items:center;flex-wrap: wrap;justify-content:space-between;font-size:11px;">' +
-									buildLinkingDaysGridHtml(sub) +
-								'</div>' +
-							'</div>' +
+							'<div id="batch-schedule' + sub.subjectId + '">' + buildLinkingScheduleHtml(sub) + '</div>' +
 							'<hr/>' +
 							'<div class="emailIDDropDown continueTeacher' + sub.subjectId + '">' +
 								'<div class="custom-field" style="margin-bottom:0;">' +
@@ -380,6 +364,26 @@ function buildLinkingTeacherOptions(sub) {
 	return html;
 }
 
+// Start / end date and the day grid of one course; the linking table and a teacher change both use it.
+function buildLinkingScheduleHtml(sub) {
+	var sid = sub.subjectId;
+	return '' +
+		'<div style="display:flex;align-items:center">' +
+			'<span class="custom-field has-value" style="padding:0 5px;margin-bottom:0;width:50%;">' +
+				'<input type="text" class="teachStartDate form-control" name="startDate" placeholder=" " id="startDate' + sid + '" value="' + batchEsc(sub.batchStartDate) + '" onchange="checkUpdatesBatch(this,\'' + sid + '\')" data-date-start="' + batchEsc(sub.batchStartDate) + '" readonly onkeydown="return false"/>' +
+				'<label for="startDate' + sid + '">Start Date</label>' +
+			'</span>' +
+			'<span class="custom-field has-value" style="padding:0 5px;margin-bottom:0;width:50%;">' +
+				'<input type="text" class="teachEndDate form-control " name="endDate" placeholder=" " id="endDate' + sid + '" value="' + batchEsc(sub.batchEndDate) + '" onchange="checkUpdatesBatch(this,\'' + sid + '\')" data-date-end="' + batchEsc(sub.batchEndDate) + '" readonly onkeydown="return false"/>' +
+				'<label for="endDate' + sid + '">End Date</label>' +
+			'</span>' +
+		'</div>' +
+		'<hr/>' +
+		'<div class="form-row teacher-mapping-set-time-' + sid + '" style="display:flex;align-items:center;flex-wrap: wrap;justify-content:space-between;font-size:11px;">' +
+			buildLinkingDaysGridHtml(sub) +
+		'</div>';
+}
+
 function buildLinkingDaysGridHtml(sub) {
 	var days = sub.daysList || [];
 	var slots = sub.timeTableList || [];
@@ -439,7 +443,8 @@ function initBatchTeacherLinking(data) {
 		var batchTeacherLinkingRoot = $('#batchTeacherLinkingContent');
 		var batchTeacherLinkingModalBody = batchTeacherLinkingRoot.closest('.modal').find('.modal-body');
 		var batchTeacherLinkingDropdownParent = batchTeacherLinkingModalBody.length > 0 ? batchTeacherLinkingModalBody : batchTeacherLinkingRoot;
-		batchTeacherLinkingRoot.find('select').each(function () {
+		// the small per-day time dropdowns stay plain selects
+		batchTeacherLinkingRoot.find('select').not('.time-selec2').each(function () {
 			var selectField = $(this);
 			if (selectField.data('select2')) {
 				selectField.select2('destroy');
@@ -639,7 +644,11 @@ function validateTeacherTimeTableSchedule(batchTeacherMappingId, subjectId, teac
 		success: function (data) {
 			if (data['status'] == '0' || data['status'] == '2') {
 				showMessageTheme2(0, data['message']);
-				$("#viewBatch-" + subjectId + " .proceedClassbtn").show();
+				$("#viewBatch-" + subjectId + " .proceedClassbtn").hide();
+				// No class in the new dates (e.g. ending the mapping): the server allows Update, so show the button again
+				if (data['allowUpdate'] == 'Y') {
+					$("#viewBatch-" + subjectId + " .proceedClassbtn").show();
+				}
 			} else {
 				$(".teacher-mapping-set-time-" + subjectId + " .teacher-mapping-set-time-item").each(function (key) {
 					var teachStartDate = $("#batch-schedule" + subjectId + " .teachStartDate").val();
@@ -715,7 +724,6 @@ function validateTeacherTimeTableSchedule(batchTeacherMappingId, subjectId, teac
 					$("#viewBatch-" + subjectId + " .proceedClassbtn").hide();
 				}
 				$("#trRecurring").html(htmlRecu);
-				flag_Change_Batch_Start_And_EndDate=false;				
 			}
 
 		}
@@ -796,7 +804,6 @@ function updateTeacherTimeTableSchedule(batchTeacherMappingId, subjectId, teache
 				$('#batchSubjectTeacherMappingModel').modal('hide');
 				setTimeout(function () { callBatchSubjectAndTeacherMapping('formId', batchId, batchName, standardId, 'View', roleModuleId); }, 1000);
 				//setTimeout(function(){$('#batchSubjectTeacherMappingModel').modal('hide'); },1000);
-				flag_Change_Batch_Start_And_EndDate=true;
 			}
 			return false;
 		}
@@ -1473,17 +1480,27 @@ function transferStudent(formId, moduleId, roleModuleId, controllType) {
 }
 
 
+// 'mm-dd-yyyy' text to a Date at midnight; null when the text is empty or not a date
+function batchMdyToDate(text) {
+	var parts = (text || '').split('-');
+	if (parts.length != 3) {
+		return null;
+	}
+	var date = new Date(parseInt(parts[2], 10), parseInt(parts[0], 10) - 1, parseInt(parts[1], 10));
+	return isNaN(date.getTime()) ? null : date;
+}
+
 function callTeacherTimeScheduleBatch(batchId, subjectId, teacherId) {
 	hideMessageTheme2('');
-	if(flag_Change_Batch_Start_And_EndDate){
-		var newStartDate = new Date($("#endDate" + subjectId).val());
-		newStartDate.setDate(newStartDate.getDate() + 1);
-		var batchEndDate = $("#batchEndDate").val();
-	}else{
-		var newStartDate = new Date($("#batchStartDate").val());
-		newStartDate.setDate(newStartDate.getDate() + 1);
-		var batchEndDate = $("#batchEndDate").val();
+	// Dates the new teacher can pick: from today (or the batch start, if later) to the batch end.
+	// The server fills the Start Date / End Date boxes themselves.
+	var pickerStartDate = new Date();
+	pickerStartDate.setHours(0, 0, 0, 0);
+	var batchStart = batchMdyToDate($("#batchStartDate").val());
+	if (batchStart != null && batchStart > pickerStartDate) {
+		pickerStartDate = batchStart;
 	}
+	var pickerEndDate = batchMdyToDate($("#batchEndDate").val());
 	var ajaxReqDetails = {
 		method: "POST",
 		url: getURLForHTML('dashboard', 'batch-subject-teacher-timeschedule-data'),
@@ -1505,16 +1522,16 @@ function callTeacherTimeScheduleBatch(batchId, subjectId, teacherId) {
 			$("#startDate" + subjectId).datepicker('remove');
 			$("#startDate" + subjectId).datepicker({
 				format: 'mm-dd-yyyy',
-				startDate: new Date(newStartDate + 1),
-				endDate: new Date(batchEndDate),
+				startDate: pickerStartDate,
+				endDate: pickerEndDate,
 				autoclose: true,
 				todayHighlight: false,
 			});
 			$("#endDate" + subjectId).datepicker('remove');
 			$("#endDate" + subjectId).datepicker({
 				format: 'mm-dd-yyyy',
-				startDate: new Date(newStartDate + 1),
-				endDate: new Date(batchEndDate),
+				startDate: pickerStartDate,
+				endDate: pickerEndDate,
 				autoclose: true,
 				todayHighlight: false,
 			});
@@ -1522,26 +1539,10 @@ function callTeacherTimeScheduleBatch(batchId, subjectId, teacherId) {
 	});
 }
 
-// Client render of BatchTeacherTimeScheduleContent.jsp from the JSON payload. The day-grid
-// items are identical to the linking table's, so buildLinkingDaysGridHtml is reused.
+// Client render of BatchTeacherTimeScheduleContent.jsp from the JSON payload: the same markup as the linking table.
 function getBatchTeacherTimeScheduleHtml(data) {
-	var sid = data.subjectId;
-	var sub = { subjectId: sid, daysList: data.days, timeTableList: data.timeTableList };
-	return '' +
-		'<div style="display: flex; align-items: center">' +
-			'<span style="padding: 0 5px">' +
-				'<input type="text" class="teachStartDate form-control" name="startDate" placeholder="Select Start Date" id="startDate' + sid + '" value="' + batchEsc(data.batchStartDate) + '" onchange="checkUpdatesBatch(this,\'' + sid + '\')" data-date-start="' + batchEsc(data.batchStartDate) + '" readonly onkeydown="return false"/>' +
-			'</span>' +
-			'<span style="padding: 0 5px">' +
-				'<input type="text" class="teachEndDate form-control " name="endDate" placeholder="Select End Date" id="endDate' + sid + '" value="' + batchEsc(data.batchEndDate) + '" onchange="checkUpdatesBatch(this,\'' + sid + '\')" data-date-end="' + batchEsc(data.batchEndDate) + '" readonly onkeydown="return false"/>' +
-			'</span>' +
-		'</div>' +
-		'<hr />' +
-		'<div>' +
-			'<div class="row teacher-mapping-set-time-' + sid + '" style="display:flex;align-items:center;flex-wrap: wrap;justify-content:space-between;font-size:11px;">' +
-				buildLinkingDaysGridHtml(sub) +
-			'</div>' +
-		'</div>';
+	return buildLinkingScheduleHtml({ subjectId: data.subjectId, batchStartDate: data.batchStartDate, batchEndDate: data.batchEndDate,
+		daysList: data.days, timeTableList: data.timeTableList });
 }
 
 function teacherTimeCheck(scheduleTime, elementId, dayid, batchId) {

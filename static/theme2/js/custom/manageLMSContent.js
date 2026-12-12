@@ -294,6 +294,7 @@ function getManageLmsUserContent(title, roleAndModule, schoolId, userId, role){
 			+'<div class="full">'
 				+getManageLMSFilter(roleAndModule,schoolId,userId,role)
 			+'</div>'
+			// +'<div id="sqooraTeacherPendingDiv" class="mt-3"></div>' // SQOORA waiting-for-teacher list: hidden for now
 			+lmsPlatformSectionHtml(LMS_LEARNING_PROGRAM_OPTIONS)
 			+'<div class="tab-content mt-4">'
 				+'<div id="manageLMSUserContentDiv" style="width:100%;display:inline-block"></div>'
@@ -308,8 +309,47 @@ function getManageLmsUserContent(title, roleAndModule, schoolId, userId, role){
 			refreshCustomFieldState($("#lmsStudentFilter"));
 		}, 0);
 	}
+	// setTimeout(loadSqooraTeacherPending, 0); // SQOORA waiting-for-teacher list: hidden for now (no call)
 
 	return html;
+}
+
+// SQOORA: courses waiting for a teacher (no default teacher; graded work opens once one is assigned).
+// Shown only when there are any; Assign Teacher opens the usual assign modal for the student.
+function loadSqooraTeacherPending() {
+	var box = $('#sqooraTeacherPendingDiv');
+	if (!box.length) { return; }
+	$.ajax({
+		type: 'GET',
+		url: CONTEXT_PATH + UNIQUEUUID + '/dashboard/sqoora-teacher-pending',
+		dataType: 'json',
+		cache: false,
+		success: function (res) {
+			if (!res || !res.success || !res.rows || !res.rows.length) { box.html(''); return; }
+			var esc = function (v) { return $('<div/>').text(v == null ? '' : String(v)).html(); };
+			var rows = '';
+			$.each(res.rows, function (i, r) {
+				var late = r.daysWaiting >= res.alertDays;
+				rows += '<tr>'
+					+ '<td>' + esc(r.studentName) + '<br/><span class="text-muted">' + esc(r.email) + '</span></td>'
+					+ '<td>' + esc(r.grade) + '</td>'
+					+ '<td>' + esc(r.program) + '</td>'
+					+ '<td>' + esc(r.course) + '</td>'
+					+ '<td' + (late ? ' class="text-danger font-weight-bold"' : '') + '>' + esc(r.daysWaiting) + (late ? ' (late)' : '') + '</td>'
+					+ '<td><a href="javascript:void(0);" class="btn btn-sm btn-primary" onclick="return callAssignStudentTeacher(\'formId\',\''
+					+ esc(r.studentId) + '\',\'true\',\'true\',\'true\',\'' + esc(r.standardId) + '\');">Assign Teacher</a></td>'
+					+ '</tr>';
+			});
+			box.html('<div class="card"><div class="card-body">'
+				+ '<h6 class="mb-1"><i class="fa fa-clock-o text-warning"></i>&nbsp;SQOORA: waiting for a teacher (' + res.rows.length + ')</h6>'
+				+ '<p class="text-muted font-12 mb-2">These students can read and practise. Their graded work opens once a teacher is assigned. '
+				+ 'Red: waiting ' + esc(res.alertDays) + ' day(s) or more.</p>'
+				+ '<div class="table-responsive"><table class="table table-bordered table-striped font-12" style="width:100%">'
+				+ '<thead><tr><th>Student</th><th>Grade</th><th>Program</th><th>Course</th><th>Waiting (days)</th><th>Action</th></tr></thead>'
+				+ '<tbody>' + rows + '</tbody></table></div></div></div>');
+		},
+		error: function () { box.html(''); }
+	});
 }
 
 function manageLMSUserTable(tableId, role){

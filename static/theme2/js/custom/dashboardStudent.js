@@ -1428,6 +1428,19 @@ function validateRequestForSaveUserEditedLmsContent(formId,controllType){
 		showMessageTheme2(0, 'LMS Platform is required');
 		return false;
 	}
+	// SQOORA (42): staff sign in from the SMS by link, so no password; "Sync admin user" makes the External ID
+	// when it is left empty. Only the name and email are needed.
+	if ($("#"+formId+" #lmsPlatform").val().trim()=='42') {
+		if ($("#"+formId+" #fName").val()==null || $("#"+formId+" #fName").val().trim()=='') {
+			showMessageTheme2(0, 'First Name is required');
+			return false;
+		}
+		if ($("#"+formId+" #userEmail").val()==null || $("#"+formId+" #userEmail").val().trim()=='') {
+			showMessageTheme2(0, 'Email is required');
+			return false;
+		}
+		return true;
+	}
 	if ($("#"+formId+" #fName").val().trim()=='' || $("#"+formId+" #fName").val()==null) {
 		showMessageTheme2(0, 'First Name is required');
 		return false

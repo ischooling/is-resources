@@ -882,6 +882,11 @@ function manageUserStudentPerformancePercentActivityHtml(gradablePercent, gradab
 	return `<div class="text-center d-flex align-items-start mb-1"><div class="mb-0 progress col-2 pl-0 mt-1"><div class="progress-bar bg-primary" role="progressbar" style="width:${gradablePercent}%;" aria-valuenow="${gradablePercent}" aria-valuemin="0" aria-valuemax="100"></div></div><div class="text-center">&nbsp;${gradablePercent}% of gradable activities completed (${gradableDone} of ${gradableTotal})</div></div><div class="text-center d-flex align-items-start"><div class="mb-0 progress col-2 pl-0 mt-1"><div class="progress-bar bg-primary" role="progressbar" style="width:${allPercent}%;" aria-valuenow="${allPercent}" aria-valuemin="0" aria-valuemax="100"></div></div><div class="text-center">&nbsp;${allPercent}% of all activities completed (${allDone} of ${allTotal})</div></div>`;
 }
 
+// SQOORA (42) courses open their assignments too (read live from SQOORA); Pace and the Buzz-only columns stay Buzz's.
+function manageUserStudentPerformanceIsSqoora(lmsProviderId) {
+	return parseInt(lmsProviderId, 10) === 42;
+}
+
 function manageUserStudentPerformanceSupportsDetailedView(lmsProviderId) {
 	var providerId = parseInt(lmsProviderId, 10);
 	return providerId === 36 || providerId === 37 || providerId === 38;
@@ -922,7 +927,7 @@ function getManageUserStudentPerformanceRowsHtml(rows, lmsProviderId) {
 	var supportsDetailedView = manageUserStudentPerformanceSupportsDetailedView(lmsProviderId);
 	$.each(rows || [], function (_, row) {
 		var courseText = manageUserStudentPerformanceEscapeHtml(row.courseName || "N/A");
-		if (supportsDetailedView && row.lmsEnrollmentId && row.lmsCourseId) {
+		if ((supportsDetailedView || manageUserStudentPerformanceIsSqoora(lmsProviderId)) && row.lmsEnrollmentId && row.lmsCourseId) {
 			courseText = `<a href="javascript:void(0)" class="text-primary" onclick="manageUserStudentPerformanceOpenProgressDetail('${row.studentUserId}','${row.lmsEnrollmentId}','${row.lmsCourseId}')">${courseText}</a>`;
 		}
 		html += `<tr>
@@ -1116,7 +1121,9 @@ function manageUserStudentPerformanceBindProgressDetailData(data){
         var status = (item.status || item.submissionStatus || "").toUpperCase();
         var statusIcon = "";
         var excuseBtn = "";
-        var isAdminRole = (USER_ROLE !== "STUDENT" && USER_ROLE !== "PARENT" && USER_ROLE !== "TEACHER");
+        // Excuse writes to Buzz: not for a SQOORA course
+        var isAdminRole = (USER_ROLE !== "STUDENT" && USER_ROLE !== "PARENT" && USER_ROLE !== "TEACHER")
+            && !manageUserStudentPerformanceIsSqoora($("#manageUserStudentPerformanceModal").attr("data-lms-provider-id"));
         var wasSubmitted = (item.submissionStatus && item.submissionStatus.trim() !== "") ? "Y" : "N";
         if(status === "SUBMITTED"){
             statusIcon = `<i class="fa fa-check text-success"></i>`;

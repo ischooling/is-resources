@@ -1120,7 +1120,7 @@ function courseProviderList(formId, elementId) {
 						// 	dropdown.append('<option value="' + v.key + '">' + v.value + ' </option>');
 						// 	//dropdown.prop("disabled",true)
 						// }
-						if (v.key == 36 || v.key == 37 || v.key == 38|| v.key==39|| v.key==40 || v.key==41) {
+						if (v.key == 36 || v.key == 37 || v.key == 38|| v.key==39|| v.key==40 || v.key==41 || v.key==42) {
 							if(v.key == 37){
 								dropdown.append('<option value="' + v.key + '" selected>' + v.value + ' </option>');
 							}else{
@@ -1129,7 +1129,7 @@ function courseProviderList(formId, elementId) {
 							//dropdown.prop("disabled",true)
 						}
 					} else {
-						if (v.key == 36 || v.key == 37 || v.key == 38|| v.key==39|| v.key==40 || v.key==41) {
+						if (v.key == 36 || v.key == 37 || v.key == 38|| v.key==39|| v.key==40 || v.key==41 || v.key==42) {
 							dropdown.append('<option value="' + v.key + '">' + v.value + ' </option>');
 							//dropdown.prop("disabled",true)
 						}
@@ -3758,9 +3758,10 @@ function callTeacherClassesToUpdateStatus(forceShow) {
 					$("#updateClassStatusBadge").addClass("d-none").text("");
 					$statusBtn.attr("data-original-title", "Update Class Status");
 				}
-				// Opens regardless of classCount (0 shows an empty table) on every login/refresh.
-				// A manual click (forceShow) always opens, even if the admin setting is off.
-				if(forceShow || data.details.showUpdateClassPopupStatus){
+				// On login/refresh the popup opens only when the admin setting is on AND at least one class is
+				// pending; with 0 pending there is nothing to update, so no empty table is shown.
+				// A manual click (forceShow) always opens, even with 0 pending or the admin setting off.
+				if(forceShow || (data.details.showUpdateClassPopupStatus && pendingCount > 0)){
 					$("#teacherMeetingStatus").modal("show");
 				}
 			}

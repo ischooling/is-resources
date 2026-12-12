@@ -2351,7 +2351,8 @@ function getCourseProviderNameByIds(id){
 		38:"BUZZ-GR",
 		39:"Exact-Path",
 		40:"Edmentum-Canvas",
-		41:"Courseware"
+		41:"Courseware",
+		42:"SQOORA"
 	}
 	return courseProviderObject[id];
 }
