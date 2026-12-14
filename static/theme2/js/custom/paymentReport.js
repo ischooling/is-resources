@@ -1639,7 +1639,7 @@ function sendWatiNotificationToUserForStudent(indexNo,templateName,selectedUsers
 		timeout : 600000,
 		success : function(data) {
 			//if (data['statusCode'] == '0' || data['statusCode'] == '2' || data['statusCode'] == 'E001'|| data['statusCode'] == 'E002') {
-			if (data['statusCode'] == 'EX01' || data['statusCode'] == 'E004' ) {
+			if (data['statusCode'] == 'EX01' || data['statusCode'] == 'E003' || data['statusCode'] == 'E004' || data['statusCode'] == 'E005' ) {
 				showMessageTheme2(0, data['message'],'',false);
 				$("input#allchecked").prop('checked', false);
 				$('input[name="chk-users-lead"]').prop('checked', false);
@@ -1658,6 +1658,7 @@ function sendWatiNotificationToUserForStudent(indexNo,templateName,selectedUsers
 				if(data.leadRes!=undefined){
 					if(d_status == "send" || d_status == "resend") {		
 						openSuccessFailedWatiMessages(data.leadRes, indexNo, templateName);  //successFailedWatiMessagesModal(data.leadRes);
+						showBroadcastSkippedNote("#successFailedWatiMessagesModal", data);
 					}
 				}
 				$("#successFailedWatiMessagesModal").modal("show");
@@ -1916,7 +1917,15 @@ function sendEmailNotificationToUser(indexNo,templateName, subject, leadID, d_st
 				$('input[name="chk-users-lead-email-resend"]').prop('checked', false);
 				$("#successFailedEmailMessagesModal").remove();
 				$("body #usrPopDataOnResendEmail").append(`<div id="successFailedEmailMessagesModal" class="modal fade fade-scale" tabindex="-1" role="dialog" aria-labelledby="myLargeModalLabel" data-backdrop="static" aria-hidden="true"></div>`);
+				if (data.skippedCount > 0 && Array.isArray(data.skipped)) {
+					// Invalid addresses were left out of the send: do not count them as sent.
+					var skippedEmails = data.skipped.map(function (s) { return String(s.value || "").trim().toLowerCase(); });
+					emailTemplateContent.users = emailTemplateContent.users.filter(function (u) {
+						return skippedEmails.indexOf(String(u.email || "").trim().toLowerCase()) < 0;
+					});
+				}
 				$("#successFailedEmailMessagesModal").html(successFailedEmailMessagesModal(emailTemplateContent));
+				showBroadcastSkippedNote("#successFailedEmailMessagesModal", data);
 				successfulEmails = emailTemplateContent.users
 				failedOrOtherEmails = [];
 				$("#successfulEmailsCount").text(emailTemplateContent.users.length);

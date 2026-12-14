@@ -1463,7 +1463,7 @@ function tdAskedPaneHtml(t, d) {
 }
 
 /** The teacher's own Time Availability, as their page shows it: top numbers, weekly slots, date-specific hours, and the hours students asked for. */
-function tdTeacherTimeHtml(t, d, zoneKey) {
+function tdTeacherTimeHtml(t, d, zoneKey, noSwitch) {
   var side = d[zoneKey];
   var h = function (m) { return m % 60 ? Math.floor(m / 60) + "h " + (m % 60) + "m" : m / 60 + "h"; };
   var clock = function (x) { var p = x.split(":"); return tdClockMin(+p[0] * 60 + +p[1]); };
@@ -1508,7 +1508,7 @@ function tdTeacherTimeHtml(t, d, zoneKey) {
     + kpi(tdH(t.freeHours), "Remaining (free)", "rt-green") + kpi(tdH(t.acceptedHours), "Accepted working hours") + "</div>"
     + "<div class='td-rt-bar'><div class='td-slegend'><span><i class='td-sd' style='background:#86c79b'></i>Given</span><span><i class='td-sd' style='background:#e5484d'></i>Hours students asked for</span>"
     + "<span><i class='td-sd' style='background:#fef3c7;outline:1px solid #f59e0b'></i>Given slot students asked for</span></div>"
-    + "<span class='td-seg2'>" + zoneBtn("view", tdEsc(d.viewZone)) + zoneBtn("teacher", "Teacher's time · " + tdEsc(d.zone)) + "</span></div>"
+    + (noSwitch ? "" : "<span class='td-seg2'>" + zoneBtn("view", tdEsc(d.viewZone)) + zoneBtn("teacher", "Teacher's time · " + tdEsc(d.zone)) + "</span>") + "</div>"
     + "<div class='td-rt-two'><div class='td-rt-card'><h3>Weekly availability</h3><table><thead><tr><th>Weekday</th><th>Live class slots</th><th class='n'>Total</th></tr></thead><tbody>" + week + "</tbody></table></div>"
     + "<div class='td-rt-card'><h3>Date-specific hours</h3>" + (dates ? "<table><thead><tr><th>Date</th><th>Live class slots</th><th class='n'>Total</th></tr></thead><tbody>" + dates + "</tbody></table>"
       : "<p class='td-muted' style='padding:0 14px'>None in these dates.</p>") + "<p class='td-sub' style='padding:0 14px'>A date-specific row replaces the weekly hours on that date, as on the Time Availability page.</p></div></div>";
@@ -1838,7 +1838,7 @@ function tdPlanHtml(t, p) {
       + "<td class='td-pl-day' id='tdPlanDay" + x.weekday + "'>" + tdPlanDayBtns(p, x, changed) + "</td></tr>";
   }).join("");
   var zoneName = shift == null ? "the teacher's own time (" + tdEsc(p.timezone) + ")" : tdEsc(p.viewZone) + ", moved from the teacher's own time (" + tdEsc(p.timezone) + ")";
-  return tdPlanZoneCtl(p) + top + compare
+  return top + compare
     + '<div class="td-pl-card"><div class="td-pl-head3">' + step(3, "When the classes are booked, day by day") + planCtl + '</div><p class="td-sub">Classes in ' + tdEsc(p.dates) + " at each hour, in " + zoneName
     + ", 0 to 23. Outlined = the busiest hour of that day." + (TD.planBand || TD.planSide ? " Batch classes and students with no known band or zone count only under All." : "") + "</p><div class='td-scroll'>" + grid + "</div>"
     + "<div class='td-pl-key'><span><i class='k-booked'></i>Booked (darker = more classes)</span><span><i class='k-out'></i>Booked outside availability</span>"
@@ -1852,22 +1852,23 @@ function tdPlanHtml(t, p) {
     + tdPlanActionsHtml(p) + "</div>";
 }
 
-/** The Weekly plan zone switch: the teacher's own zone (default) or the viewer's. */
-function tdPlanZoneCtl(p) {
-  if (p.viewZone == null || p.viewZone === p.timezone || p.viewOffset === p.teacherOffset) {
+/** The teacher panel's one zone switch, above its tabs: the teacher's own zone (default) or the page's. */
+function tdPanelZoneContent(t) {
+  if (!t.timezone || t.timezone === tdTzName()) {
     return "";
   }
-  return "<div class='td-pl-zone'><span class='td-muted'>Show times in</span>" + tdSegHtml([[null, "Teacher's time · " + p.timezone], ["view", p.viewZone]], TD.planZone || null, "tdPlanZone") + "</div>";
+  return "<div class='td-pl-zone'><span class='td-muted'>Show times in</span>" + tdSegHtml([[null, "Teacher's time · " + t.timezone], ["view", tdTzName()]], TD.panelZone || null, "tdPanelZone") + "</div>";
 }
 
-function tdPlanZone(key) {
-  TD.planZone = key;
-  tdPlanRedraw();
+/** The zone the teacher panel shows: the teacher's own unless the switch picks the page's. */
+function tdPanelTzName() {
+  var t = tdFindTeacher(TD.panelTeacher);
+  return TD.panelZone === "view" || !t || !t.timezone ? tdTzName() : t.timezone;
 }
 
 /** Minutes the viewer's zone is ahead of the teacher's, or null when the plan shows the teacher's own time. */
 function tdPlanShift(p) {
-  return TD.planZone === "view" && p.viewOffset != null && p.teacherOffset != null && p.viewOffset !== p.teacherOffset ? p.viewOffset - p.teacherOffset : null;
+  return TD.panelZone === "view" && p.viewOffset != null && p.teacherOffset != null && p.viewOffset !== p.teacherOffset ? p.viewOffset - p.teacherOffset : null;
 }
 
 /** Minutes from midnight as a clock time: "4 pm", "4:30 pm". The one clock formatter of the dashboard; the others call it. */
@@ -2051,7 +2052,7 @@ function tdTeacherHoursHtml(t, d) {
     }
     byDay[k].push(c);
   });
-  var recHead = "<tr><th>Joined (" + tdTzName() + ")</th><th>Student</th><th>Course</th><th class='n'>Recorded</th><th>Status</th></tr>";
+  var recHead = "<tr><th>Joined (" + tdPanelTzName() + ")</th><th>Student</th><th>Course</th><th class='n'>Recorded</th><th>Status</th></tr>";
   var recorded = days.map(function (k) {
     var list = byDay[k], mins = list.reduce(function (a, c) { return a + (c.recordedMinutes || 0); }, 0);
     return tdDayGroup(k, list.length + " class" + (list.length === 1 ? "" : "es") + " · " + tdMin(mins), recHead, list.map(function (c) {
@@ -2063,7 +2064,7 @@ function tdTeacherHoursHtml(t, d) {
   return "<div class='td-mini'><div><b>" + tdH(h.recordedHours) + "</b><span class='td-lbl'>Recorded</span></div><div><b>" + tdH(h.acceptedHours) + "</b><span class='td-lbl'>Accepted</span></div>"
     + "<div><b>" + tdH(h.inReviewHours) + "</b><span class='td-lbl'>In review</span></div><div><b>" + tdH(h.deductedHours) + "</b><span class='td-lbl'>Deducted</span></div></div>"
     + "<p class='td-sub' style='margin-top:6px'>Class time from the attendance records, " + tdEsc(h.from) + " up to " + tdEsc(h.toExclusive) + " (not included)</p>"
-    + tdFold("Classes day by day", "every class in the selected dates, " + tdTzName(),
+    + tdFold("Classes day by day", "every class in the selected dates, " + tdPanelTzName(),
       "<p class='td-sub' style='margin-top:0'>Click a day to open or close it.</p><div id='tdDays'><p class='muted'>Loading…</p></div>")
     + tdFold("By grade", h.byGrade.length + " grades", table("grade", h.byGrade, "Grade"))
     + tdFold("By course", h.byCourse.length + " courses", table("course", h.byCourse, "Course"))
@@ -2135,16 +2136,18 @@ function tdDemandCellHtml(weekday, hour, d, range) {
   var f = tdFilters();
   var t = function (iso) { return tdTime(iso).split(" · ")[1]; };
   var booked = tdDayGroups(b.rows, "start", tdClassMixText, "<tr><th>Time (" + tdTzName() + ")</th><th>Teacher</th><th>Student</th><th>Course</th><th>Type</th></tr>", function (r) {
-    return "<tr><td>" + t(r.start) + "</td><td>" + tdLink(tdEsc(r.teacher), 'onclick="tdTeacher(' + r.teacherUserId + ')"') + "</td><td>" + tdEsc(r.student || "—")
-      + "<small>" + tdEsc(r.grade || "") + "</small></td><td>" + tdEsc(r.course || "—") + "</td><td>" + (r.recurring ? '<span class="td-chip td-c-none">Recurring</span>' : '<span class="td-chip td-c-room">One-time</span>')
+    return "<tr><td>" + t(r.start) + "</td><td>" + tdLink(tdEsc(r.teacher), 'onclick="tdTeacher(' + r.teacherUserId + ')"') + tdLocalContent(r.teacherLocal) + "</td><td>" + tdEsc(r.student || "—")
+      + "<small>" + tdEsc(r.grade || "") + "</small>" + tdLocalContent(r.studentLocal) + "</td><td>" + tdEsc(r.course || "—") + "</td><td>" + (r.recurring ? '<span class="td-chip td-c-none">Recurring</span>' : '<span class="td-chip td-c-room">One-time</span>')
       + "<small>" + tdEsc((r.program ? r.program + " · " : "") + "Booked by " + tdCreatorText(r)) + "</small></td></tr>";
   }) || '<p class="muted">No booked classes at this hour.</p>';
   var none = tdDayGroups(n.rows, "wanted", tdRequestMixText, "<tr><th>Wanted (" + tdTzName() + ")</th><th>Student</th><th>Course</th><th>Got the time?</th><th>Teacher</th></tr>", function (r) {
     var got = tdGotTime(r);
-    return "<tr><td>" + t(r.wanted) + "<small>Student local: " + tdTime(r.wantedLocal) + " (" + tdEsc(r.studentOffset) + ")</small></td><td>" + tdEsc(r.student || "—")
-      + "<small>" + tdEsc(r.grade || "") + "</small></td><td>" + tdEsc(r.course || "—") + (r.program ? "<small>" + tdEsc(r.program) + "</small>" : "") + "</td><td>"
+    // the student's own zone when the request has it, else the UTC offset it was asked in
+    var studentLocal = r.studentLocal || (r.wantedLocal ? { zone: r.studentOffset, at: r.wantedLocal } : null);
+    return "<tr><td>" + t(r.wanted) + "</td><td>" + tdEsc(r.student || "—")
+      + "<small>" + tdEsc(r.grade || "") + "</small>" + tdLocalContent(studentLocal) + "</td><td>" + tdEsc(r.course || "—") + (r.program ? "<small>" + tdEsc(r.program) + "</small>" : "") + "</td><td>"
       + (got === "same" ? "<span class='td-isbooked'>✓ Got this time</span>" : got === "other" ? "<span class='td-isbooked'>Booked another time</span><small>" + tdTime(r.bookedAt) + "</small>" : "<span class='td-notbooked'>✕ No slot, not booked</span><small>No teacher was free at this time</small>")
-      + "</td><td>" + tdEsc(r.teacher || "—") + "</td></tr>";
+      + "</td><td>" + tdEsc(r.teacher || "—") + tdLocalContent(r.teacherLocal) + "</td></tr>";
   }) || '<p class="muted">No requests went without a slot at this hour.</p>';
   var to = range ? range.to : hour + 1;
   return "<h2 id='tdDrawerTitle'>" + (weekday ? TD_DAYS[weekday] : "All week") + " " + tdClock(hour) + " – " + tdClock(to) + (range ? " · " + TD_PEAK[range.level][0] + (range.band ? " · " + range.band : "") + (range.side ? " · " + (range.side === "plus" ? "UTC+" : "UTC−") + " students" : "") : (TD.heatBand ? " · " + TD.heatBand : "") + (TD.heatSide ? " · " + (TD.heatSide === "plus" ? "UTC+" : "UTC−") + " students" : "")) + " " + tdTzName() + "</h2><div class='td-sub'>" + b.total.toLocaleString() + " booked classes · "
@@ -2152,6 +2155,11 @@ function tdDemandCellHtml(weekday, hour, d, range) {
     + (range ? tdRangeMathHtml(weekday, hour, to, range.level) : tdCellMathHtml(weekday, hour))
     + "<p class='td-booked-note' style='margin-top:0'>The cell counts both, as an average per week. Booked classes are one-to-one classes of active teachers with a current contract.</p>"
     + tdTabsHtml("demand", [["Booked classes (" + b.total.toLocaleString() + ")", booked], ["Requests with no slot (" + n.total.toLocaleString() + ")", none]]);
+}
+
+/** Someone's own zone and time for a row ({zone, at} from the server): "Asia/Colombo · 13 Dec · 2:30 pm"; empty when unknown. */
+function tdLocalContent(x) {
+  return x && x.at ? "<small>" + tdEsc(x.zone) + " · " + tdTime(x.at) + "</small>" : "";
 }
 
 /** "Cell 27 = 106 classes ÷ 4 Mondays": how the heatmap number comes from the lists below, from the same grid cell. */
@@ -2317,7 +2325,7 @@ function tdDaysHtml(rows, from, to, given) {
       + '<span class="td-day-caret" aria-hidden="true"></span><b>' + d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + "</b>"
       + '<span class="td-muted">' + (list.length ? list.length + " class" + (list.length === 1 ? "" : "es") + " · " + tdH(Math.round(mins / 6) / 10) : "No classes") + "</span>"
       + (outside ? '<span class="td-out">▲ ' + outside + " outside own time</span>" : "") + "</button>"
-      + (list.length ? '<div class="td-day-body"><table><thead><tr><th>Time given</th><th>Class time (' + tdTzName() + ')</th><th>Student</th><th>Class type</th><th>Added by</th></tr></thead><tbody>' + body + "</tbody></table></div>" : "")
+      + (list.length ? '<div class="td-day-body"><table><thead><tr><th>Time given</th><th>Class time (' + tdPanelTzName() + ')</th><th>Student</th><th>Class type</th><th>Added by</th></tr></thead><tbody>' + body + "</tbody></table></div>" : "")
       + "</div>";
   }
   return out || '<p class="muted">No dates selected.</p>';

@@ -882,7 +882,7 @@ function getSchoolSettingData(tabCode) {
 	$("#schoolSettingForm .ss-nav-link[data-tab]").find(".ss-nav-icon").css({background: "", color: ""});
 	$('#schoolSettingForm .ss-nav-link[data-tab="' + activeMainTabCode + '"]').find(".ss-nav-icon").css({background: "#e5f6ec", color: "#27ae60"});
 	$("#errMsg").text("");
-	$("#paymentGatewayInfoDiv, #lmsSchoolMappingInfoDiv, #lmsRoleMappingInfoDiv, #cycleIntakeInfoDiv, #standardFeeInfoDiv, #settingAllData, #apiCallDetailsDiv, #LogDiv, #templateDiv, #sessionDiv, #TechnicalDiv, #SchoolSettingsDiv, #IntegrationMainDiv, #IntegrationPaymentGatewayDiv, #SchoolFeedbackDiv, #SchoolWorkflowDiv, #GlacierDiv").hide();
+	$("#paymentGatewayInfoDiv, #lmsSchoolMappingInfoDiv, #lmsRoleMappingInfoDiv, #cycleIntakeInfoDiv, #standardFeeInfoDiv, #settingAllData, #apiCallDetailsDiv, #LogDiv, #templateDiv, #sessionDiv, #TechnicalDiv, #SchoolSettingsDiv, #IntegrationMainDiv, #IntegrationPaymentGatewayDiv, #SchoolFeedbackDiv, #SchoolWorkflowDiv, #SchoolCrmDiv, #GlacierDiv").hide();
 
 	if (tabCode == "PG") {
 		$("#IntegrationMainDiv").show();
@@ -1056,8 +1056,8 @@ function openSchoolSettingsSubTab(tabCode) {
 }
 
 function openSchoolSettingsIntegrationSubTab(tabCode) {
-	var activeSubTabCode = tabCode == "FB" || tabCode == "WF" ? tabCode : "IPG";
-	$("#schoolIntegrationPgTabBtn, #schoolFeedbackTabBtn, #schoolWorkflowTabBtn").removeClass("active");
+	var activeSubTabCode = tabCode == "FB" || tabCode == "WF" || tabCode == "CRM" ? tabCode : "IPG";
+	$("#schoolIntegrationPgTabBtn, #schoolFeedbackTabBtn, #schoolWorkflowTabBtn, #schoolCrmTabBtn").removeClass("active");
 	if (activeSubTabCode == "IPG") {
 		$("#schoolIntegrationPgTabBtn").addClass("active");
 	}
@@ -1067,7 +1067,10 @@ function openSchoolSettingsIntegrationSubTab(tabCode) {
 	if (activeSubTabCode == "WF") {
 		$("#schoolWorkflowTabBtn").addClass("active");
 	}
-	$("#IntegrationPaymentGatewayDiv, #SchoolFeedbackDiv, #SchoolWorkflowDiv").hide();
+	if (activeSubTabCode == "CRM") {
+		$("#schoolCrmTabBtn").addClass("active");
+	}
+	$("#IntegrationPaymentGatewayDiv, #SchoolFeedbackDiv, #SchoolWorkflowDiv, #SchoolCrmDiv").hide();
 	if (activeSubTabCode == "IPG") {
 		$("#IntegrationPaymentGatewayDiv").show();
 		if ($("#paymentGatewayInfoDiv").length) {
@@ -1085,6 +1088,207 @@ function openSchoolSettingsIntegrationSubTab(tabCode) {
 		getSchoolSettingWorkflowUsersDetails();
 		getSchoolSettingWorkflowMessagesDetails();
 	}
+	if (activeSubTabCode == "CRM") {
+		$("#SchoolCrmDiv").show();
+		getSchoolSettingCrmDetails();
+	}
+}
+
+// ── Integration › CRM ────────────────────────────────────────────────────
+
+async function getSchoolSettingCrmDetails() {
+	var data = await callCommonAjax({
+		method: "POST",
+		url: getURLForHTML('dashboard', 'school-setting-crm-data'),
+		body: {},
+		dataType: "json",
+		global: false,
+		showMessage: false,
+		onFaildResolved: true,
+		onSuccessResolved: true
+	});
+	renderSchoolSettingCrmFields(data && data['status'] == '1' ? data.details : {});
+	getSchoolSettingCrmLeadSync();
+}
+
+/** Small POST to a School Settings › CRM endpoint; null when it can't be reached. */
+function callSchoolSettingCrm(path, body) {
+	return callCommonAjax({
+		method: "POST",
+		url: getURLForHTML('dashboard', path),
+		body: body || {},
+		dataType: "json",
+		global: false,
+		showMessage: false,
+		onFaildResolved: true,
+		onSuccessResolved: true
+	});
+}
+
+/** The CRM lead sync switch lives in the CRM; it is read and set through it. */
+async function getSchoolSettingCrmLeadSync() {
+	var data = await callSchoolSettingCrm('school-setting-crm-lead-sync');
+	var ok = data && data['status'] == '1';
+	$("#crmLeadSync").prop("checked", ok && data.active === true).prop("disabled", !ok);
+	$("#crmLeadSyncHint").text(!ok ? ((data && data.message) || "Could not reach the CRM")
+		: data.connected === false ? "Connect the SMS in the CRM first (Settings › Integrations › SMS)."
+		: "On: the CRM pulls new leads and enrollments every few minutes.");
+}
+
+async function saveSchoolSettingCrmLeadSync(active) {
+	var data = await callSchoolSettingCrm('save-school-setting-crm-lead-sync', { active: active });
+	if (!data || data['status'] != '1') {
+		$("#crmLeadSync").prop("checked", !active);
+		showMessageTheme2(0, (data && data.message) || 'Could not change the CRM lead sync', '', true);
+		return;
+	}
+	$("#crmLeadSync").prop("checked", data.active === true);
+	showMessageTheme2(1, "CRM lead sync is " + (data.active === true ? "on" : "off"), '', true);
+}
+
+/** The eye: shows the typed key, or the saved one (read from the server), and hides it again. */
+async function toggleSchoolSettingCrmKey(id, which) {
+	var input = $("#" + id);
+	var eye = $("#" + id + "Eye");
+	if (input.attr("type") === "text") {
+		if (input.data("revealed")) input.val("").data("revealed", false);
+		input.attr("type", "password");
+		eye.removeClass("fa-eye-slash").addClass("fa-eye");
+		return;
+	}
+	if (!$.trim(input.val() || "")) {
+		var key = await revealSchoolSettingCrmKey(which);
+		if (!key) return;
+		input.val(key).data("revealed", key);
+	}
+	input.attr("type", "text");
+	eye.removeClass("fa-eye").addClass("fa-eye-slash");
+}
+
+async function revealSchoolSettingCrmKey(which) {
+	var data = await callSchoolSettingCrm('reveal-school-setting-crm-key', { which: which });
+	if (!data || data['status'] != '1' || !data.key) {
+		showMessageTheme2(0, which === 'sync' && $("#crmSyncKey").data("set")
+			? 'This key was made before keys could be shown again. Make a new one.' : 'No key is saved yet', '', true);
+		return null;
+	}
+	return data.key;
+}
+
+async function newSchoolSettingCrmSyncKey() {
+	if ($("#crmSyncKey").data("set") && !confirm("The CRM stops syncing until the new key is saved there. Make a new key?")) {
+		return false;
+	}
+	var data = await callSchoolSettingCrm('new-school-setting-crm-sync-key');
+	if (!data || data['status'] != '1' || !data.key) {
+		showMessageTheme2(0, (data && data.message) || 'Could not make the API key', '', true);
+		return false;
+	}
+	renderSchoolSettingCrmSyncKey(data.details || {});
+	$("#crmSyncKey").val(data.key).data("revealed", data.key).attr("type", "text");
+	$("#crmSyncKeyEye").removeClass("fa-eye").addClass("fa-eye-slash");
+	showMessageTheme2(1, data.message, '', true);
+	return false;
+}
+
+async function copySchoolSettingCrmSyncKey() {
+	var key = $.trim($("#crmSyncKey").val() || "") || await revealSchoolSettingCrmKey('sync');
+	if (!key) return;
+	if (!navigator.clipboard) {
+		showMessageTheme2(0, 'Copy is not available here; use the eye and copy the key by hand', '', true);
+		return;
+	}
+	navigator.clipboard.writeText(key).then(function () {
+		showMessageTheme2(1, 'Key copied', '', true);
+	});
+}
+
+function renderSchoolSettingCrmFields(details) {
+	var settings = details || {};
+	$("#crmBaseUrl").val(settings.baseUrl || "");
+	$("#crmOwnsB2cMessages").prop("checked", settings.ownsB2cMessages !== false);
+	$("#crmOwnsB2bMessages").prop("checked", settings.ownsB2bMessages !== false);
+	["crmApiKey", "crmBridgeKey"].forEach(hideSchoolSettingCrmKey);
+	renderSchoolSettingCrmSyncKey(settings);
+	$("#crmBridgeKey").attr("placeholder", settings.bridgeKeySet
+		? "Saved " + (settings.bridgeKeyHint || "") + " (leave blank to keep)" : "At least 16 characters");
+	if (settings.apiKeySet) {
+		$("#crmApiKey").attr("placeholder", "Saved " + (settings.apiKeyHint || "") + " (leave blank to keep)");
+		$("#crmApiKeyHint").text(settings.fromServer
+			? "Taken from the server settings. Saving here replaces them."
+			: "A key is saved; the eye shows it. Paste a new one only to replace it.");
+	} else {
+		$("#crmApiKey").attr("placeholder", "Paste the key from the CRM");
+		$("#crmApiKeyHint").text("Create it in the CRM › Settings › APIs and paste it here.");
+	}
+}
+
+function getSchoolSettingCrmRequest() {
+	return {
+		baseUrl: $.trim($("#crmBaseUrl").val() || ""),
+		// a shown saved key is not a new one; a key typed or pasted over it is
+		apiKey: typedSchoolSettingCrmKey("crmApiKey"),
+		bridgeKey: typedSchoolSettingCrmKey("crmBridgeKey"),
+		ownsB2cMessages: $("#crmOwnsB2cMessages").is(":checked"),
+		ownsB2bMessages: $("#crmOwnsB2bMessages").is(":checked")
+	};
+}
+
+function hideSchoolSettingCrmKey(id) {
+	$("#" + id).val("").attr("type", "password").data("revealed", false);
+	$("#" + id + "Eye").removeClass("fa-eye-slash").addClass("fa-eye");
+}
+
+function renderSchoolSettingCrmSyncKey(settings) {
+	hideSchoolSettingCrmKey("crmSyncKey");
+	$("#crmSyncKey").data("set", settings.syncKeySet === true).attr("placeholder", settings.syncKeySet
+		? "Saved " + (settings.syncKeyHint || "") : "No key yet");
+	$("#crmSyncKeyNew").text(settings.syncKeySet ? "New API key" : "Generate API key");
+}
+
+function typedSchoolSettingCrmKey(id) {
+	var typed = $.trim($("#" + id).val() || "");
+	return typed === $("#" + id).data("revealed") ? "" : typed;
+}
+
+async function saveSchoolSettingCrmData() {
+	var data = await callCommonAjax({
+		method: "POST",
+		url: getURLForHTML('dashboard', 'save-school-setting-crm-data'),
+		body: getSchoolSettingCrmRequest(),
+		dataType: "json",
+		global: true,
+		showMessage: false,
+		onFaildResolved: true,
+		onSuccessResolved: true
+	});
+	if (!data || data['status'] != '1') {
+		showMessageTheme2(0, (data && data['message']) || 'Could not save the CRM settings', '', true);
+		return false;
+	}
+	showMessageTheme2(1, data['message'], '', true);
+	renderSchoolSettingCrmFields(data.details);
+	getSchoolSettingCrmLeadSync(); // the switch is read through the CRM, so it works once the URL and key are saved
+	return false;
+}
+
+async function testSchoolSettingCrmConnection() {
+	var data = await callCommonAjax({
+		method: "POST",
+		url: getURLForHTML('dashboard', 'test-school-setting-crm'),
+		body: getSchoolSettingCrmRequest(),
+		dataType: "json",
+		global: true,
+		showMessage: false,
+		onFaildResolved: true,
+		onSuccessResolved: true
+	});
+	if (!data || data['status'] != '1') {
+		showMessageTheme2(0, (data && data['message']) || 'Could not reach the CRM', '', true);
+		return false;
+	}
+	showMessageTheme2(1, data['message'], '', true);
+	return false;
 }
 
 // ── Integration › Workflow ──────────────────────────────────────────────

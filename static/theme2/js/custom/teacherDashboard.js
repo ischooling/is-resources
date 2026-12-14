@@ -502,7 +502,7 @@ async function tdRequests(match, weekday, hour, offset, title, standardId, band,
   }
 }
 
-async function tdTeacher(teacherUserId, day) {
+async function tdTeacher(teacherUserId, day, zone) {
   var t = (TD.data ? TD.data.teachers : []).filter(function (x) { return x.teacherUserId === teacherUserId; })[0];
   if (!t) {
     return;
@@ -516,7 +516,9 @@ async function tdTeacher(teacherUserId, day) {
   if (TD.panelTeacher !== teacherUserId) {
     TD.planBand = null; // a new teacher starts on All | All
     TD.planSide = null;
-    TD.planZone = null; // and in the teacher's own time
+  }
+  if (!day) {
+    TD.panelZone = zone || null; // every opening starts in the teacher's own time; only the zone switch passes another
   }
   TD.panelTeacher = teacherUserId;
   var call = (TD.panelCall || 0) + 1; // a later click wins; an older answer is dropped
@@ -534,7 +536,7 @@ async function tdTeacher(teacherUserId, day) {
   };
   var pane = function (key, html) { return '<div class="td-pane' + (tab === key ? " on" : "") + '" data-pane="' + key + '">' + html + "</div>"; };
   // Open the panel at once; each tab fills in when its own data arrives, so the faster one is not held back.
-  tdOpen(tdTeacherHeadHtml(t) + '<div class="td-tabs" role="tablist">' + tabBtn("plan", "Weekly plan") + tabBtn("hours", "Hours and classes") + tabBtn("ledger", "Time ledger") + tabBtn("time", "Teacher's time") + "</div>"
+  tdOpen(tdTeacherHeadHtml(t) + tdPanelZoneContent(t) + '<div class="td-tabs" role="tablist">' + tabBtn("plan", "Weekly plan") + tabBtn("hours", "Hours and classes") + tabBtn("ledger", "Time ledger") + tabBtn("time", "Teacher's time") + "</div>"
     + pane("plan", keptPlan || loading) + pane("hours", keptHours || loading) + pane("ledger", loading) + pane("time", ""));
   if (tab === "time") {
     tdLoadTeacherTime(teacherUserId, "#tdDrawerBody .td-pane[data-pane='time']");
@@ -544,7 +546,7 @@ async function tdTeacher(teacherUserId, day) {
       $("#tdDrawerBody .td-pane[data-pane='" + key + "']").html(html);
     }
   };
-  var main = tdPost("drill", $.extend(tdFilters(), { kind: "teacher", teacherUserId: teacherUserId, day: day || null })).then(function (d) {
+  var main = tdPost("drill", $.extend(tdPanelFilters(), { kind: "teacher", teacherUserId: teacherUserId, day: day || null })).then(function (d) {
     if (d.status != "1") {
       fill("ledger", '<p class="muted">' + tdEsc(d.message) + "</p>");
       if (!keptHours) {
@@ -575,7 +577,7 @@ async function tdTeacher(teacherUserId, day) {
 
 /** Loads every class of the dates for the "Classes day by day" list, after the rest of the tab is shown. */
 async function tdLoadDays(t, call) {
-  var f = tdFilters();
+  var f = tdPanelFilters();
   try {
     var d = await tdPost("drill", $.extend({}, f, { kind: "teacherPart", teacherUserId: t.teacherUserId, part: "classes" }));
     if (TD.panelCall !== call) {
@@ -619,6 +621,18 @@ function tdPanelTab(tab) {
   }
   $("#tdDrawerBody .td-tab, #tdDrawerHead .td-tab").each(function () { $(this).toggleClass("on", $(this).data("tab") === tab); });
   $("#tdDrawerBody .td-pane").each(function () { $(this).toggleClass("on", $(this).data("pane") === tab); });
+}
+
+/** The teacher panel's filters: the picked dates, with times in the zone its switch shows (the teacher's own by default). */
+function tdPanelFilters() {
+  return $.extend(tdFilters(), { timezone: tdPanelTzName() });
+}
+
+/** The teacher panel's zone switch: every tab follows it, so the whole panel reloads in the picked zone. */
+function tdPanelZone(key) {
+  if (TD.panelTeacher) {
+    tdTeacher(TD.panelTeacher, null, key);
+  }
 }
 
 function tdFindTeacher(id) {
@@ -1058,7 +1072,9 @@ async function tdLoadTeacherTime(teacherUserId, sel) {
       return;
     }
     TD.teacherTime = { t: tdFindTeacher(teacherUserId), d: d, sel: sel };
-    pane.html(tdTeacherTimeHtml(TD.teacherTime.t, d, "view")); // the logged-in user's zone first, like the rest of the page
+    // in the teacher panel the shared zone switch picks the side; the requests popup keeps its own switch, page zone first
+    var inPanel = sel.indexOf("td-pane") >= 0;
+    pane.html(tdTeacherTimeHtml(TD.teacherTime.t, d, inPanel && TD.panelZone !== "view" ? "teacher" : "view", inPanel));
   } catch (e) {
     pane.data("loaded", false).html('<p class="muted">The teacher\'s time could not load. Please try again.' + tdWhy(e) + "</p>");
   }

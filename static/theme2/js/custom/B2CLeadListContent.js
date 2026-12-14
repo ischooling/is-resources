@@ -2552,8 +2552,8 @@ function getB2cLeadList(leaddata, objRights, roleModule){
                  }//followupRemark
                  html+='<tr>'
 									+'<th class="border-0 p-1" style="width:165px">Demo Remarks:</th>'
-									+'<td class="border-0 p-1 demo-last-remark-'+leads.leadNo+'" style="max-height: 100px; overflow-y: auto;">'
-                  
+									+'<td class="border-0 p-1">'
+									+'<div class="demo-last-remark-'+leads.leadNo+'" style="max-height: 100px; overflow-y: auto;"></div>' // a td ignores max-height, so the div scrolls
 									+'</td>'
 								+'</tr>';
                 //if(USER_ROLE=='DIRECTOR' || objectRights.searchUser){

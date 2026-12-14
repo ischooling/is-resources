@@ -375,6 +375,11 @@ function getSchoolSettingSections(data) {
 							<span>Workflow</span>
 						</a>
 					</li>
+					<li class="nav-item">
+						<a role="tab" class="nav-link" href="javascript:void(0)" id="schoolCrmTabBtn" data-school-settings-integration-subtab="CRM" onclick="if(typeof openSchoolSettingsIntegrationSubTab==='function'){openSchoolSettingsIntegrationSubTab('CRM');} return false;">
+							<span>CRM</span>
+						</a>
+					</li>
 				</ul>
 			</div>
 			<div id="IntegrationPaymentGatewayDiv" style="display:none;">
@@ -385,6 +390,9 @@ function getSchoolSettingSections(data) {
 			</div>
 			<div id="SchoolWorkflowDiv" style="display:none;">
 				${getSchoolWorkflowSettingInfoDiv()}
+			</div>
+			<div id="SchoolCrmDiv" style="display:none;">
+				${getSchoolCrmSettingInfoDiv()}
 			</div>
 		</div>
 	`;
@@ -1976,6 +1984,99 @@ function getSchoolFeedbackSettingInfoDiv(data) {
 						<div class="col-12">
 							<button type="button" class="mt-2 btn btn-success" onclick="saveSchoolSettingData('schoolSettingForm','FB', ($('#feedbackSettingId').val() || '0'), ($('#schoolSettigsSelection').val() || '0'));">Save</button>
 						</div>
+					</div>
+				</form>
+			</div>
+		</div>
+	`;
+}
+
+/** Integration › CRM: the CRM's URL and API key, used by every CRM call (lead sync, conversions, busy slots). */
+function getSchoolCrmSettingInfoDiv() {
+	return `
+		<div class="card mb-3">
+			<div class="card-body">
+				<h5 class="card-title mb-1">CRM</h5>
+				<p class="text-muted small mb-3">One link to the CRM (lead-api): the lead sync, the conversion push and the busy-slot sync all use it. The bridge key is what the CRM must send back to us.</p>
+				<form action="javascript:void(0);" id="schoolCrmForm" name="schoolCrmForm" autocomplete="off">
+					<div class="row">
+						<div class="col-md-4">
+							<div class="form-group">
+								<label class="m-0">CRM URL</label>
+								<input name="crmBaseUrl" id="crmBaseUrl" type="text" class="form-control" placeholder="https://crmapi.ischoolusa.com" maxlength="255">
+								<small class="text-muted">The CRM's API address (CRM › Settings › APIs shows it), not the CRM website.</small>
+							</div>
+						</div>
+						<div class="col-md-4">
+							<div class="form-group">
+								<label class="m-0">CRM API key</label>
+								<div class="input-group">
+									<input name="crmApiKey" id="crmApiKey" type="password" class="form-control" autocomplete="new-password" maxlength="255">
+									<div class="input-group-append">
+										<button type="button" class="btn btn-outline-secondary" title="Show / hide the key" aria-label="Show the key" onclick="toggleSchoolSettingCrmKey('crmApiKey', 'api');"><i class="fa fa-eye" id="crmApiKeyEye"></i></button>
+									</div>
+								</div>
+								<small class="text-muted" id="crmApiKeyHint">Create it in the CRM › Settings › APIs. Sent as X-API-Key.</small>
+							</div>
+						</div>
+						<div class="col-md-4">
+							<div class="form-group">
+								<label class="m-0">Bridge key</label>
+								<div class="input-group">
+									<input name="crmBridgeKey" id="crmBridgeKey" type="password" class="form-control" autocomplete="new-password" maxlength="255">
+									<div class="input-group-append">
+										<button type="button" class="btn btn-outline-secondary" title="Show / hide the key" aria-label="Show the key" onclick="toggleSchoolSettingCrmKey('crmBridgeKey', 'bridge');"><i class="fa fa-eye" id="crmBridgeKeyEye"></i></button>
+									</div>
+								</div>
+								<small class="text-muted" id="crmBridgeKeyHint">Make up any 16+ characters. Paste the same value in the CRM › Settings › Integrations › External calendar › Shared key.</small>
+							</div>
+						</div>
+					</div>
+					<div class="row">
+						<div class="col-md-4">
+							<div class="form-group">
+								<label class="m-0">CRM lead sync</label>
+								<div class="custom-control custom-checkbox pt-2">
+									<input type="checkbox" class="custom-control-input" id="crmLeadSync" onchange="saveSchoolSettingCrmLeadSync(this.checked);">
+									<label class="custom-control-label font-weight-bold" for="crmLeadSync">Send new leads to the CRM</label>
+								</div>
+								<small class="text-muted" id="crmLeadSyncHint">On: the CRM pulls new leads and enrollments every few minutes.</small>
+							</div>
+						</div>
+						<div class="col-md-8">
+							<div class="form-group">
+								<label class="m-0">SMS API key for the CRM</label>
+								<div class="input-group">
+									<input id="crmSyncKey" type="password" class="form-control" readonly autocomplete="off" placeholder="No key yet">
+									<div class="input-group-append">
+										<button type="button" class="btn btn-outline-secondary" title="Show / hide the key" aria-label="Show the key" onclick="toggleSchoolSettingCrmKey('crmSyncKey', 'sync');"><i class="fa fa-eye" id="crmSyncKeyEye"></i></button>
+										<button type="button" class="btn btn-outline-secondary" title="Copy the key" aria-label="Copy the key" onclick="copySchoolSettingCrmSyncKey();"><i class="fa fa-copy"></i></button>
+										<button type="button" class="btn btn-outline-primary" id="crmSyncKeyNew" onclick="newSchoolSettingCrmSyncKey();">Generate API key</button>
+									</div>
+								</div>
+								<small class="text-muted">Paste it in the CRM › Settings › Integrations › SMS › API key. A new key stops the old one.</small>
+							</div>
+						</div>
+					</div>
+					<div class="row">
+						<div class="col-md-6">
+							<div class="custom-control custom-checkbox mb-1">
+								<input type="checkbox" class="custom-control-input" id="crmOwnsB2cMessages">
+								<label class="custom-control-label font-weight-bold" for="crmOwnsB2cMessages">The CRM sends B2C lead messages</label>
+							</div>
+							<small class="text-muted">While the lead sync is on, the CRM's flow emails and messages B2C leads. Untick to keep sending them from here.</small>
+						</div>
+						<div class="col-md-6">
+							<div class="custom-control custom-checkbox mb-1">
+								<input type="checkbox" class="custom-control-input" id="crmOwnsB2bMessages">
+								<label class="custom-control-label font-weight-bold" for="crmOwnsB2bMessages">The CRM sends B2B lead messages</label>
+							</div>
+							<small class="text-muted">The same for B2B leads and enrollment partners.</small>
+						</div>
+					</div>
+					<div class="col-12 p-0">
+						<button type="button" class="mt-2 btn btn-success" onclick="saveSchoolSettingCrmData();">Save</button>
+						<button type="button" class="mt-2 ml-2 btn btn-outline-primary" onclick="testSchoolSettingCrmConnection();">Test connection</button>
 					</div>
 				</form>
 			</div>

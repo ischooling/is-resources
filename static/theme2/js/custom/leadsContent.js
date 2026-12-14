@@ -806,7 +806,7 @@ function swatiBroadcastSendMobileModal(data){
 															</td>
 															<td>
 																<input type="hidden" name="mobileNo" value="`+value.mobileNo+`" class="mobileNo">
-																`+value.phoneNumber+`
+																<span data-contact-phone="`+(value.phoneNumber || value.mobileNo)+`">`+value.phoneNumber+`</span>
 															</td>	
 														</tr>`;
 													}	
@@ -1670,7 +1670,7 @@ function emailBroadcastSendModal(data){
 															</td>
 															<td>
 																<input type="hidden" name="email" value="`+value.email+`" class="email">
-																`+value.email+`
+																<span data-contact-email="`+value.email+`">`+value.email+`</span>
 															</td>	
 														</tr>`;
 													}	

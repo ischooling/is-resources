@@ -1607,7 +1607,7 @@ function swatiBroadcastSendMobileModal(data){
 																<td>
 																	${phones.map(p => `
 																		<input type="hidden" name="mobileNo" value="+${p}" class="mobileNo">
-																		<div>+${p}</div>
+																		<div data-contact-phone="+${p}">+${p}</div>
 																	`).join('')}
 																</td> 
 															</tr>`;
@@ -2964,7 +2964,7 @@ function emailBroadcastSendModal(data){
 															<td>
 															${emails.map(p => `
 																<input type="hidden" name="email" value="${p}" class="email">
-																<div>${p}</div>
+																<div data-contact-email="${p}">${p}</div>
 															`).join('')}
 															</td>	
 														</tr>`;

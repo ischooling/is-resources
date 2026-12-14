@@ -6149,6 +6149,7 @@ function sendWatiNotificationToUser(indexNo,templateName,leadID, d_status) {
 				if(data.leadRes!=undefined){
 					if(d_status == "send" || d_status == "resend") {		
 						openSuccessFailedWatiMessages(data.leadRes, indexNo, templateName);  //successFailedWatiMessagesModal(data.leadRes);
+						showBroadcastSkippedNote("#successFailedWatiMessagesModal", data);
 					}
 				}
 				$("#successFailedWatiMessagesModal").modal("show");
@@ -11841,7 +11842,15 @@ function sendEmailNotificationToUser(indexNo,templateName, subject, leadID, d_st
 				$('input[name="chk-users-lead-email-resend"]').prop('checked', false);
 				$("#successFailedEmailMessagesModal").remove();
 				$("body #usrPopDataOnResendEmail").append(`<div id="successFailedEmailMessagesModal" class="modal fade fade-scale" tabindex="-1" role="dialog" aria-labelledby="myLargeModalLabel" data-backdrop="static" aria-hidden="true"></div>`);
+				if (data.skippedCount > 0 && Array.isArray(data.skipped)) {
+					// Invalid addresses were left out of the send: do not count them as sent.
+					var skippedEmails = data.skipped.map(function (s) { return String(s.value || "").trim().toLowerCase(); });
+					emailTemplateContent.users = emailTemplateContent.users.filter(function (u) {
+						return skippedEmails.indexOf(String(u.email || "").trim().toLowerCase()) < 0;
+					});
+				}
 				$("#successFailedEmailMessagesModal").html(successFailedEmailMessagesModal(emailTemplateContent));
+				showBroadcastSkippedNote("#successFailedEmailMessagesModal", data);
 				successfulEmails = emailTemplateContent.users
 				failedOrOtherEmails = [];
 				$("#successfulEmailsCount").text(emailTemplateContent.users.length);

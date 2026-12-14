@@ -9596,3 +9596,102 @@ async function getBrowserCurrencyConversion(amount = 1) {
         timeout: 35000
     });
 }
+
+/*
+ * Contact validity on the student / lead list broadcast screens. A phone or email shown with
+ * data-contact-phone / data-contact-email gets a cross "Invalid" tag when it is marked invalid (not on
+ * WhatsApp, hard bounce, ...) or the number breaks the phone rules; the hover text is the reason. A phone
+ * WhatsApp has confirmed, or an address mail was delivered to, gets a "Valid" tag; others get no tag. A row whose contacts are all invalid
+ * cannot be selected. The server leaves invalid contacts out of the send anyway.
+ */
+function contactValidTagHtml(title) {
+  return '<span class="contact-valid-tag" title="' + (title || "Confirmed") + '" style="display:inline-flex;align-items:center;gap:3px;'
+    + 'margin-left:6px;padding:0 6px;border-radius:10px;background:#e8eaf3;color:#3d6bff;font-size:11px;font-weight:600;'
+    + 'line-height:18px;white-space:nowrap;"><span aria-hidden="true" style="font-weight:700;">&#10003;</span>Valid</span>';
+}
+
+function contactInvalidTagHtml(reason) {
+  var title = $("<div>").text(reason || "Marked invalid").html().replace(/"/g, "&quot;");
+  return '<span class="contact-invalid-tag" title="' + title + '" style="display:inline-flex;align-items:center;gap:3px;'
+    + 'margin-left:6px;padding:0 6px;border-radius:10px;background:#e8eaf3;color:#111;font-size:11px;font-weight:600;'
+    + 'line-height:18px;white-space:nowrap;"><span aria-hidden="true" style="color:#d93025;font-weight:700;">&#10005;</span>Invalid</span>';
+}
+
+function markInvalidBroadcastContacts(container) {
+  var $c = $(container);
+  var phones = [], emails = [];
+  $c.find("[data-contact-phone]").each(function () {
+    var v = $(this).attr("data-contact-phone");
+    if (v) { phones.push(v); }
+  });
+  $c.find("[data-contact-email]").each(function () {
+    var v = $(this).attr("data-contact-email");
+    if (v) { emails.push(v); }
+  });
+  if (!phones.length && !emails.length) { return; }
+  $.ajax({
+    type: "POST",
+    contentType: APPLICATION_JSON_VALUE,
+    url: getURLFor("leads", "get-contact-validity"),
+    data: JSON.stringify({ phones: phones, emails: emails }),
+    dataType: "json",
+    cache: false,
+    global: false,
+    success: function (data) {
+      if (!data || data.statusCode !== "S001") { return; }
+      function tag(attr, found) {
+        $c.find("[" + attr + "]").each(function () {
+          var $el = $(this);
+          var hit = found[$el.attr(attr)];
+          if (!hit || $el.hasClass("contact-invalid") || $el.hasClass("contact-valid")) { return; }
+          if (hit.status === "VALID") {
+            $el.addClass("contact-valid").append(contactValidTagHtml(attr === "data-contact-email"
+              ? "Email delivered to this address before" : "WhatsApp confirmed this number"));
+          } else {
+            $el.addClass("contact-invalid").append(contactInvalidTagHtml(hit.reason));
+          }
+        });
+      }
+      tag("data-contact-phone", data.phones || {});
+      tag("data-contact-email", data.emails || {});
+      $c.find("tbody tr").each(function () {
+        var $tr = $(this);
+        var contacts = $tr.find("[data-contact-phone],[data-contact-email]");
+        if (contacts.length && contacts.filter(".contact-invalid").length === contacts.length) {
+          $tr.find("input[type=checkbox]").prop("checked", false).prop("disabled", true)
+            .removeClass("checkToSend checkToSendEmail");
+          $tr.css("opacity", "0.6").attr("title", "Not sent: this contact is marked invalid");
+        }
+      });
+      $("#totalCount").text($(".checkToSend").length);
+      $("#totalCountEmail").text($(".checkToSendEmail").length);
+    }
+  });
+}
+
+/* The skip line a broadcast send answers with (skippedCount / skippedMessage), for the result message. */
+function broadcastSkippedNote(data) {
+  return data && data.skippedCount > 0 ? (data.skippedMessage || (data.skippedCount + " recipients were skipped: contact marked invalid.")) : "";
+}
+
+$(document).on("shown.bs.modal", "#mswatiBroadcastSendThroughMobile, #emailBroadcastSendModal", function () {
+  markInvalidBroadcastContacts(this);
+});
+
+/* Puts the "N recipients were skipped" line at the top of a broadcast result modal. */
+function showBroadcastSkippedNote(modalSelector, data) {
+  var note = broadcastSkippedNote(data);
+  var $body = $(modalSelector).find(".modal-body").first();
+  $body.find(".broadcast-skipped-note").remove();
+  if (!note || !$body.length) { return; }
+  var names = (data.skipped || []).map(function (s) {
+    return (s.name ? s.name + " " : "") + "(" + s.value + ")" + (s.reason ? ": " + s.reason : "");
+  });
+  var $note = $('<div class="broadcast-skipped-note" style="margin-bottom:8px;padding:8px 10px;border-radius:6px;'
+    + 'background:#e8eaf3;color:#111;font-size:13px;"></div>');
+  $note.append($("<b>").text(note));
+  if (names.length) {
+    $note.append($('<div style="margin-top:4px;font-size:12px;"></div>').text(names.join("; ")));
+  }
+  $body.prepend($note);
+}
