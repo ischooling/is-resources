@@ -1121,9 +1121,8 @@ function manageUserStudentPerformanceBindProgressDetailData(data){
         var status = (item.status || item.submissionStatus || "").toUpperCase();
         var statusIcon = "";
         var excuseBtn = "";
-        // Excuse writes to Buzz: not for a SQOORA course
-        var isAdminRole = (USER_ROLE !== "STUDENT" && USER_ROLE !== "PARENT" && USER_ROLE !== "TEACHER")
-            && !manageUserStudentPerformanceIsSqoora($("#manageUserStudentPerformanceModal").attr("data-lms-provider-id"));
+        // Excuse writes to Buzz, or to SQOORA for a SQOORA course (the server picks by courseProviderId)
+        var isAdminRole = (USER_ROLE !== "STUDENT" && USER_ROLE !== "PARENT" && USER_ROLE !== "TEACHER");
         var wasSubmitted = (item.submissionStatus && item.submissionStatus.trim() !== "") ? "Y" : "N";
         if(status === "SUBMITTED"){
             statusIcon = `<i class="fa fa-check text-success"></i>`;
@@ -1167,7 +1166,8 @@ function manageUserStudentPerformanceBindExcuseButtons(){
             return;
         }
         btn.prop("disabled", true).html('<i class="fa fa-spinner fa-spin"></i>');
-        var payload = { lmsUserId: _manageUserExcuseLmsUserId, entityId: _manageUserExcuseEntityId, itemId: itemId, action: action };
+        var payload = { lmsUserId: _manageUserExcuseLmsUserId, entityId: _manageUserExcuseEntityId, itemId: itemId, action: action,
+            courseProviderId: $("#manageUserStudentPerformanceModal").attr("data-lms-provider-id") || "" };
         $.ajax({
             type: "POST",
             contentType: "application/json",
