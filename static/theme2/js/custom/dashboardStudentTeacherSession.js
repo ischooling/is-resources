@@ -2785,7 +2785,7 @@ function saveTeacherTimePreference(callFrom, modalID, newTheme, startTimeId, end
 		cache: false,
 		timeout: 600000,
 		success: function (data) {
-			console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 				if(data['status'] == '3'){
 					redirectLoginPage();
@@ -3099,7 +3099,7 @@ function callTeacherTimePreference(callfrom, teacherId, teacherUserId, userRole,
 		timeout: 600000,
 		async: true,
 		success: function (data) {
-			console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 				if (data['status'] == '3') {
 					redirectLoginPage();
@@ -3481,7 +3481,7 @@ function callTimePreferenceByDate(callfrom, teacherid, teacherUserId, userRole, 
 		timeout: 600000,
 		async: true,
 		success: function (data) {
-			console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 				if (data['status'] == '3') {
 					redirectLoginPage();
@@ -3604,7 +3604,7 @@ function callOrientationtime(){
 		timeout : 600000,
 		async:true,
 		success : function(data) {
-			console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2'|| data['status'] == '3') {
 				
 			}else {
@@ -3779,7 +3779,8 @@ function updateBulkClassStatus() {
 	var statusNotSelectedLength = $('select.status').filter(function() {
     	return $(this).find('option:first').is(':selected');
 	}).length;
-	if(statusNotSelectedLength == $("#teacherMeetingStatus #teacherMeetingStatusTable > tbody > tr").length){
+	// Rows locked by a pending leave request (65_2_0) have no select, so count the selects, not the rows.
+	if(statusNotSelectedLength == $("#teacherMeetingStatus #teacherMeetingStatusTable > tbody > tr select.status").length){
 		$("#teacherMeetingStatusErrorTxt").text('Status field is required.');
 		$("#teacherMeetingStatusErrorTxt").show();
 		setTimeout(function(){
@@ -3791,7 +3792,8 @@ function updateBulkClassStatus() {
 		var reasonMissing=false;
 		$("#teacherMeetingStatus #teacherMeetingStatusTable > tbody > tr").each(function(i){
 			var demoStatus = $(this).find(".status").val();
-			if(demoStatus!=''){
+			// No select (locked by a pending leave request) gives undefined: the row is skipped.
+			if(demoStatus){
 				var ddata={};
 				ddata['meetingId']=$(this).attr("data-meetingId");
 				ddata['userId']=$(this).attr("data-userId");

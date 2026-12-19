@@ -147,7 +147,7 @@ function attemptLoadScript(role, src, id, attempt) {
 
     return new Promise((resolve, reject) => {
         if (scriptAlreadyLoaded(src, id)) {
-            console.log("Script already loaded: " + src);
+            // console.log("Script already loaded: " + src);
             resolve();
             return;
         }
@@ -157,7 +157,7 @@ function attemptLoadScript(role, src, id, attempt) {
             script.src = url;
             script.id = id;
             script.onload = () => {
-                console.log(`Script loaded: ${src}`);
+                // console.log(`Script loaded: ${src}`);
                 resolve();
             };
             script.onerror = onError;

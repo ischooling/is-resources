@@ -131,9 +131,8 @@ async function renderMigrationDetailsOptionContent(data) {
 }
 
 function migrationDetailsOptionContent(data) {
-	console.log(data)
-	var chatBaseUrl = (typeof CHAT_URL !== "undefined" && CHAT_URL) ? CHAT_URL : "https://support.internationalschooling.org";
-    	var chatSupportUrl = chatBaseUrl + "/onboarding-support?uuid=" + UNIQUEUUID;
+	// Through the portal: it mints a one-time sign-in code for the school's chat (ChatSsoController).
+	var chatSupportUrl = BASE_URL + CONTEXT_PATH + SCHOOL_UUID + "/chat-sso/onboarding-support/" + UNIQUEUUID;
 	var studentCredit=data.studentCredit;
 	var disabledAdmission=data.disabledAdmission;
 	var html =

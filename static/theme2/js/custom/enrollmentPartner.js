@@ -92,7 +92,7 @@ function getEnrollmentPartnerDetails(payload) {
 		async : false,
 		global : false,
 		success : function(data) {
-			console.log(data)
+			
 			if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 				showMessage(false, data['message']);
 				responseData=data;

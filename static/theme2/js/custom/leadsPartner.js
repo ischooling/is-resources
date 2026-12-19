@@ -608,7 +608,7 @@ function getAllTimeZoneForPartner(fromTimeId) {
 		data : JSON.stringify(getRequestForMaster('', 'TIMEZONE-LIST', '')),
 		dataType : 'json',
 		success : function(data) {
-			//console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2') {
 			} else {
 				$.each(data['mastersData']['countryTimeZones'], function(k, v) {

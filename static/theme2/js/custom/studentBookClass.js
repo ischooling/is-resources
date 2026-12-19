@@ -186,7 +186,7 @@ function bookingSlotModalForElementry(
           showMessageTheme2(2, data["message"], "", true);
         }
       } else {
-        console.log(data);
+        
 
         if ($("#weeklyBookClassModal").length > 0) {
           $("#weeklyBookClassModal").remove();
@@ -409,7 +409,7 @@ function bookedCalssCotentFun(
     cache: false,
     timeout: 600000,
     success: function (data) {
-      console.log(data);
+      
       if (
         data["status"] == "0" ||
         data["status"] == "2" ||

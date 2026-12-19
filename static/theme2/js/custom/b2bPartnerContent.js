@@ -21,7 +21,6 @@ async function renderPartnerDashboard(title, roleAndModule, schoolId, userId, ro
 	});
 	
 	var data = getPartnerDashboardDetailsData(userId);
-	console.log(data);
 	$("#chartContentDiv").html(partnerDashboardLPContent(data, commissionRate.isSubPartner));
 	var revenue=0.0;
 	var revenue_d=0.0;
@@ -416,7 +415,6 @@ function partnerDashboardContent(title, roleAndModule, schoolId, userId, role, c
 }
 
 function getAccountManagerDetailsContent(data){
-	console.log(data);
 	var html=
 		`<div class="row align-items-center">
 			<div class="col-xl-4 col-lg-6 col-md-12 col-sm-12 col-12 border-right text-dark mb-lg-0 mb-3">

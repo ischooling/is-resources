@@ -399,14 +399,9 @@
 
 	function singleSignOnLink() {
 		if (typeof CHAT_URL === 'undefined' || !CHAT_URL) return;
-		var data = {
-			u: typeof UNIQUEUUID !== 'undefined' ? UNIQUEUUID : '',
-			e: typeof DEPLOYMENT_MODE !== 'undefined' ? DEPLOYMENT_MODE : '',
-			d: new Date().getTime()
-		};
-		var jsonString = JSON.stringify(data);
-		var chatPayload = btoa(unescape(encodeURIComponent(jsonString)));
-		var chatUrl = CHAT_URL + '/sign-in?uuid=' + data.u + '+&p=' + chatPayload;
+		// Through the portal: it mints a one-time sign-in code for the chat (ChatSsoController).
+		var chatUrl = BASE_URL + CONTEXT_PATH + SCHOOL_UUID + '/chat-sso/sign-in/'
+			+ (typeof UNIQUEUUID !== 'undefined' ? UNIQUEUUID : '');
 		var link =
 			'<a target="_blank" href="' + chatUrl + '"' +
 				' class="notify-bell-chat d-flex justify-content-center align-items-center group">' +

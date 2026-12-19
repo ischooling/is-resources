@@ -13,7 +13,6 @@ function callStudentListByCounselor(formId) {
 			cache : false,
 			timeout : 600000,
 			success : function(data) {
-			   //console.log(data);
 				if (data['status'] == '0' || data['status'] == '2') {
 					showMessageTheme2(false, data['message']);
 					$("#enroll-list-skeleton").show();
@@ -215,7 +214,6 @@ function callPartnerListBy(formId, elementId) {
 		cache : false,
 		timeout : 600000,
 		success : function(data) {
-			//console.log(data);
 			if (data['status'] == '0' || data['status'] == '2') {
 				//showMessageTheme2(false, data['message']);
 			} else {
@@ -279,7 +277,6 @@ function updateStudentCounselorCommissionRate(studentStandardId, updateStatus, a
 		async : false,
 		global : false,
 		success : function(data) {
-			//console.log(data);
 			if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 				if (data['status'] == '3') {
 					redirectLoginPage();
@@ -1392,7 +1389,6 @@ function getLeadReportData(moduleId, userId, callFrom) {
 			async:true,
 			global : true,
 			success : function(data) {
-				//console.log(data);
 				if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 					if (data['status'] == '3') {
 						redirectLoginPage();
@@ -1437,7 +1433,6 @@ function callMasterCampainList(formId, value, elementId) {
   // PERF: served from the shared master cache. NOTE: campaigns can be added at runtime, so
   // saveCampaignMaster() calls clearMasterCache('CAMPAIN-LIST') to force a refresh afterwards.
   getMasterListCached(formId, "CAMPAIN-LIST", value).then(function (data) {
-      //console.log(data);
       if (data["status"] == "0" || data["status"] == "2") {
         showMessageTheme2(0, stringMessage[1], "serverError", "");
       } else {
@@ -1683,7 +1678,6 @@ function getcounselorReportList(assignTo, modesearch, startDate, endDate, callFr
 		global : getCounselorReportListFlag,
 		timeout : 600000,
 		success : function(data) {
-			//console.log(data);
 			if (data['status'] == '0' || data['status'] == '2') {
 				showMessageTheme2(0, data['message']);
 			} else {
@@ -1749,7 +1743,6 @@ function getcounselorDailyDetailReportList(assignTo, modesearch, startDate, endD
 		global : getCounselorReportListFlag,
 		timeout : 600000,
 		success : function(data) {
-			//console.log(data);
 			if (data['status'] == '0' || data['status'] == '2') {
 				showMessageTheme2(0, data['message']);
 			} else {
@@ -2001,7 +1994,6 @@ function saveTask(formId, callFrom, taskid, callType) {
 		async : false,
 		global : false,
 		success : function(data) {
-			//console.log(data);
 			if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 				showMessageTheme2(0, data['message']);
 			}else{
@@ -2061,7 +2053,6 @@ function getTask(assignTo, taskid, calltype) {
 		async : false,
 		global : false,
 		success : function(data) {
-			//console.log(data);
 			if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 				//showMessageTheme2(0, data['message']);
 				var html=getTaskList(data);
@@ -2132,7 +2123,6 @@ function getAdminReportList(assignTo, modesearch, startDate, endDate, callFrom, 
 	data['endDate']=endDate;
 	data['callFrom']=callFrom;
 	data['assignTo']=assignTo;
-	console.log(data);
 	$.ajax({
 		type : "POST",
 		contentType : APPLICATION_JSON_VALUE,
@@ -2143,7 +2133,7 @@ function getAdminReportList(assignTo, modesearch, startDate, endDate, callFrom, 
 		global : true,
 		timeout : 600000,
 		success : function(data) {
-			//console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2') {
 				showMessageTheme2(0, data['message']);
 			} else {

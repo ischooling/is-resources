@@ -459,7 +459,7 @@ function singleIntallment(id, index, scheduleDate, paymentTitle, scheduleFee, pa
 		tr += '<td class="text-center" id="paymentLink' + index + '">';
 		tr += '<span>';
 		if(paymentLink!=null && paymentLink!='' && isCopyPaymentLinkAllowed()){
-			tr+='<input type="text" id="paymentCopyLink' + index + '" style="float:right; opacity:0; height:0;padding:0;" value="'+paymentLink+'">'+'<a href="javascript:void(0)" class="btn btn-primary btn-sm" onclick="copyToClipboard(\'paymentCopyLink' + index + '\')"><i class="fa fa-clone" aria-hidden="true">Copy Payment Link</i></a>';
+			tr+='<input type="text" id="paymentCopyLink' + index + '" style="float:right; opacity:0; height:0;padding:0;" value="'+paymentLink+'">'+'<a href="javascript:void(0)" class="btn btn-primary btn-sm" onclick="copyPaymentLink(\'paymentCopyLink' + index + '\', copyToClipboard)"><i class="fa fa-clone" aria-hidden="true">Copy Payment Link</i></a>';
 		}
 		if(paymentLink!=null && paymentLink!='' && id!=null && id!==''){
 			tr+='<a href="javascript:void(0)" class="btn btn-success btn-sm mt-1" onclick="showWarningMessageShow(\'Are you sure you want to send the payment link email to the student?\', \'sendPaymentLinkEmail('+id+')\', \'\')">Send Mail&nbsp;<i class="fa fa-envelope" aria-hidden="true"></i></a>';
@@ -564,7 +564,7 @@ function setCopyPaymentLink(paymentListArray, paymentIdArray){
 		var allowed = isCopyPaymentLinkAllowed();
 		for(i=0;i<paymentListArray.length;i++){
 			var payId = (paymentIdArray!=null && paymentIdArray[i]!=null) ? paymentIdArray[i] : '';
-			var copyPart = allowed ? ('<input type="text" id="paymentCopyLink' + (i+1) + '" style="float:right; opacity:0; height:0;padding:0;" value="'+paymentListArray[i]+'">'+'<a href="javascript:void(0)" class="btn btn-primary btn-sm" onclick="copyToClipboard(\'paymentCopyLink' + (i+1) + '\')"><i class="fa fa-clone" aria-hidden="true">Copy Payment Link</i></a>') : '';
+			var copyPart = allowed ? ('<input type="text" id="paymentCopyLink' + (i+1) + '" style="float:right; opacity:0; height:0;padding:0;" value="'+paymentListArray[i]+'">'+'<a href="javascript:void(0)" class="btn btn-primary btn-sm" onclick="copyPaymentLink(\'paymentCopyLink' + (i+1) + '\', copyToClipboard)"><i class="fa fa-clone" aria-hidden="true">Copy Payment Link</i></a>') : '';
 			var sendMailBtn = payId!=='' ? '<a href="javascript:void(0)" class="btn btn-success btn-sm mt-1" onclick="showWarningMessageShow(\'Are you sure you want to send the payment link email to the student?\', \'sendPaymentLinkEmail(' + payId + ')\', \'\')">Send Mail&nbsp;<i class="fa fa-envelope" aria-hidden="true"></i></a>' : '';
 			$("#paymentLink"+(i+1)).html('<span>'+ copyPart + sendMailBtn +'</span>');
 		}
@@ -1315,7 +1315,7 @@ function singleIntallmentAdv(id, index, scheduleDate, paymentTitle, scheduleFee,
 			tr += '<td>'+scheduleDate+'</td>';
 		}
 	if (islastRow) {
-		var advCopyPart = (paymentLink && isCopyPaymentLinkAllowed()) ? ('<input type="text" id="paymentCopyLink'+(index)+'" style="float:right; opacity:0; height:0;padding:0;" value="'+paymentLink+'">'+'<a href="javascript:void(0)" class="btn btn-primary btn-sm" onclick="copyToClipboard(\'paymentCopyLink' + (index) + '\')"><i class="fa fa-clone" aria-hidden="true">Copy Payment Link</i></a>') : '';
+		var advCopyPart = (paymentLink && isCopyPaymentLinkAllowed()) ? ('<input type="text" id="paymentCopyLink'+(index)+'" style="float:right; opacity:0; height:0;padding:0;" value="'+paymentLink+'">'+'<a href="javascript:void(0)" class="btn btn-primary btn-sm" onclick="copyPaymentLink(\'paymentCopyLink' + (index) + '\', copyToClipboard)"><i class="fa fa-clone" aria-hidden="true">Copy Payment Link</i></a>') : '';
 		var advSendMail = (paymentLink && payId!=null && payId!=='') ? ('<a href="javascript:void(0)" class="btn btn-success btn-sm mt-1" onclick="showWarningMessageShow(\'Are you sure you want to send the payment link email to the student?\', \'sendPaymentLinkEmail('+payId+')\', \'\')">Send Mail&nbsp;<i class="fa fa-envelope" aria-hidden="true"></i></a>') : '';
 		tr += '<td class="text-center" id="paymentLink'+(index)+'"><span>'+ advCopyPart + advSendMail +'</span></td>';
 	} else {

@@ -187,7 +187,6 @@ function getCalendarDateAvailability(formId, userId, elementId, startDate, visit
 		async: false,
 		timeout: 600000,
 		success: function (data) {
-			console.log(data);
 			if (data['status'] == '0' || data['status'] == '2') {
 				//showMessage(true, data['message']);
 				showMessageTheme2(0, data['message'], '', true);
@@ -318,12 +317,12 @@ function getCalendarTable(formId, userId, data, visitDate, callFrom, prestartTim
 			if(startDate<=7){
 				if(dates.isClick==1){
 					var onSclick = "openAvailabilitySection('"+formId+"','"+userId+"','"+data.startDate+"','"+dates.slotDate+"','timeSelectDate"+dates.day1+"', '"+startDate+"', '"+prestartTime+"','"+preendTime+"','"+elementId+"', '"+dayTimeElementId+"','"+userRoleId+"','"+min+"', '"+max+"','"+slotBufferLimit+"','"+slotDateLimit+"', '"+slotDayLimit+"')";
-					htmlCal=htmlCal+'<td class="'+holidayClass+'">';
+					htmlCal=htmlCal+'<td class="'+holidayClass+availabilityDayOffClass(dates, true)+'"'+availabilityDayTitle(dates)+'>';
 					htmlCal=htmlCal+'<a href="javascript:void(0);" id="timeSelectDate'+dates.day1+'" onclick="'+onSclick+'"  class="'+holidayClass+' d-inline-block">'+dates.day1+'</a>';	
 					htmlCal=htmlCal+'</td>';
 				}
 				if(dates.isClick==0){
-					htmlCal=htmlCal+'<td class="'+holidayClass+'">'+dates.day1+'</td>';
+					htmlCal=htmlCal+'<td class="'+holidayClass+availabilityDayOffClass(dates, true)+'"'+availabilityDayTitle(dates)+'>'+dates.day1+'</td>';
 				}
 				startDate=startDate+1;
 			}
@@ -1460,7 +1459,7 @@ function getTeacherRemainingTime(callfrom, teacherUserId, userRole, modalID, cal
 		timeout: 600000,
 		async: false,
 		success: function (data) {
-			console.log(data);
+			
 			responseData=data;
 		}
 	});
@@ -1561,8 +1560,81 @@ function getCalendarAvailability(formId, userId,elementId, startDate, slotType, 
 	return response;
 }
 
+/*
+ * 65_2_0 phase 5B: a teacher's holidays and approved leave days on the availability calendar. The server sends
+ * dayLabel = "On leave" / "Holiday" per day (TimeAvailabilityApiUtil.labelTeacherDays); the cell gets a striped
+ * background and a small label (month view), or a crossed-out date (date pop-up). Label only: nothing is saved here.
+ */
+function availabilityDayWord(dates) {
+	if (!dates || !dates.dayLabel) {
+		return '';
+	}
+	return dates.dayLabel == 'On leave' ? 'On leave' : 'Holiday';
+}
+
+/** Extra cell classes for a labelled day (strike = cross out the date, used by the small pop-up calendar). */
+function availabilityDayOffClass(dates, strike) {
+	var word = availabilityDayWord(dates);
+	if (word == '') {
+		return '';
+	}
+	ensureAvailabilityDayStyles();
+	return ' ta-day-off' + (word == 'On leave' ? ' ta-day-leave' : '') + (strike ? ' ta-day-strike' : '');
+}
+
+/** The small label at the top of a month-view cell. */
+function availabilityDayLabelHtml(dates) {
+	var word = availabilityDayWord(dates);
+	if (word == '' || word == 'On leave') {
+		return '';
+	}
+	return '<span class="ta-day-label' + (word == 'On leave' ? ' ta-day-label-leave' : '') + '">' + word + '</span>';
+}
+
+/*
+ * Approved leave day in the month view (user, 18 Dec 2026): light red cell, a red "ON LEAVE" pill in place of the hours,
+ * then "Approved leave #LR-0004" and "Slots not bookable". The free times are not listed; the Booked view still lists the
+ * classes the admin kept on that day.
+ */
+function availabilityIsLeave(dates) {
+	return availabilityDayWord(dates) == 'On leave';
+}
+
+function availabilityLeavePill() {
+	ensureAvailabilityDayStyles();
+	return '<span class="ta-leave-pill">On leave</span>';
+}
+
+function availabilityLeaveNote(dates) {
+	var ref = String(dates.leaveRef || '').replace(/[<>"'&]/g, '');
+	return '<div class="ta-leave-note">Approved leave' + (ref ? ' #' + ref : '') + '<br>Slots not bookable</div>';
+}
+
+/** A tooltip on a pop-up calendar cell. */
+function availabilityDayTitle(dates) {
+	var word = availabilityDayWord(dates);
+	return word == '' ? '' : ' title="' + word + '"';
+}
+
+/** The styles of the labels, added to the page once. */
+function ensureAvailabilityDayStyles() {
+	if ($('#taDayLabelStyles').length) {
+		return;
+	}
+	var css = '.ta-day-off{background-image:repeating-linear-gradient(135deg,rgba(108,117,125,.10) 0 6px,transparent 6px 12px) !important}'
+		+ '.ta-day-off.ta-day-leave{background-image:none !important;background-color:#fbf4f4 !important}'
+		+ '.ta-leave-pill{display:inline-block;float:right;padding:1px 8px;border-radius:999px;background:#c0463a;color:#fff;font-size:10.5px;'
+		+ 'font-weight:800;letter-spacing:.4px;text-transform:uppercase;white-space:nowrap}'
+		+ '.ta-leave-note{clear:both;text-align:left;padding-top:6px;font-size:12.5px;line-height:1.5;color:#3f4a56}'
+		+ '.ta-day-strike,.ta-day-strike a{text-decoration:line-through !important}'
+		+ '.ta-day-label{position:absolute;top:4px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:700;line-height:14px;'
+		+ 'padding:0 6px;border-radius:8px;background:#e2e5e9;color:#495057;white-space:nowrap;pointer-events:none;z-index:1}'
+		+ '.ta-day-label.ta-day-label-leave{background:#fdecea;color:#b02a37}';
+	$('<style id="taDayLabelStyles"></style>').text(css).appendTo('head');
+}
+
 function getCalendarAvailabilityTable(formId, userId, data, prestartTime, preendTime, slotDisplyType, userRoleId, min, max, slotBufferLimit, slotDateLimit,  slotDayLimit, discardPermission){
-	console.log(data);
+	
 	
 	var dayOfWeekVal = data.dayOfWeekVal;
 	var startDate=dayOfWeekVal;
@@ -1643,10 +1715,12 @@ function getCalendarAvailabilityTable(formId, userId, data, prestartTime, preend
 				var onWeeekSclick = "openCalendarWeekPopup('"+formId+"','"+userId+"','"+dates.weekDayName+"', '','"+dates.slotDate+"','"+dates.weekDayId+"', '"+prestartTime+"', '"+preendTime+"','"+userRoleId+"', '"+min+"', '"+max+"', '"+slotBufferLimit+"', '"+slotDateLimit+"', '"+slotDayLimit+"')";
 				var onWeekRefreshSclick = "getRefreshWeek('from-counselor','"+userId+"','"+dates.slotDate+"','"+dates.weekDayId+"', '"+prestartTime+"', '"+preendTime+"','"+userRoleId+"', '"+min+"', '"+max+"', '"+slotBufferLimit+"', '"+slotDateLimit+"', '"+slotDayLimit+"')";
 				if(dates.isClick == 1){
-					htmlCal=htmlCal+'<td class="border-top-4 td-bg-white  position-relative '+holidayClass+'">';
+					htmlCal=htmlCal+'<td class="border-top-4 td-bg-white  position-relative '+holidayClass+availabilityDayOffClass(dates, false)+'">';
 				}else{
-					htmlCal=htmlCal+'<td class="td-bg-gray position-relative '+holidayClass+'">';
+					htmlCal=htmlCal+'<td class="td-bg-gray position-relative '+holidayClass+availabilityDayOffClass(dates, false)+'">';
 				}
+				// 65_2_0 phase 5B: "On leave" / "Holiday" on a teacher's day (label only).
+				htmlCal=htmlCal+availabilityDayLabelHtml(dates);
 				if(availabilityTime!=null && availabilityTime.length>0){
 						var viewcount = availabilityTime.length;
 						var totalDuration=0;
@@ -1667,7 +1741,11 @@ function getCalendarAvailabilityTable(formId, userId, data, prestartTime, preend
 						}
 						
 						htmlCal=htmlCal+dates.day1;
-						if(dates.dayTimeType=='Unavailable'){
+						var onLeaveDay=availabilityIsLeave(dates);
+						var hideLeaveSlots=onLeaveDay && slotDisplyType!='booked';
+						if(onLeaveDay){
+							htmlCal=htmlCal+availabilityLeavePill()+availabilityLeaveNote(dates);
+						}else if(dates.dayTimeType=='Unavailable'){
 							//htmlCal=htmlCal+'<span  class="d-inline-block float-right text-white font-12 px-1 bg-'+color+'">'+getTimeWithFormat(totalDuration)+'</span>';
 						}else{
 							htmlCal=htmlCal+'<span  class="d-inline-block float-right text-white font-12 px-1 bg-'+color+'">'+getTimeWithFormat(totalDuration)+'</span>';
@@ -1692,7 +1770,9 @@ function getCalendarAvailabilityTable(formId, userId, data, prestartTime, preend
 							htmlCal=htmlCal+'<div class="full btnEditWeek pr-3"  id="btnEditWeek'+dates.day1+'"><a href="javascript:void(0)" onclick="'+onWeeekSclick+'" class="mb-1 full btn btn-sm btn-outline-dark d-inline-block "><i class="lnr lnr-frame-expand mr-1"></i>Edit <b>all '+dates.weekDayName+'</b></a></div>';
 						}
 
-						if(dates.dayTimeType=='Unavailable'){
+						if(hideLeaveSlots){
+							// leave day: no free times listed (the note above says so)
+						}else if(dates.dayTimeType=='Unavailable'){
 							htmlCal=htmlCal+'<div class="time-row full font-weight-semi-bold p-1 mb-1 text-center" style="color:#9f9c9c;" >'+dates.dayTimeType+'</div>';
 						}else{
 							for (let bt = 0; bt < availabilityTime.length; bt++) {
@@ -1799,7 +1879,7 @@ function getCalendarAvailabilityTable(formId, userId, data, prestartTime, preend
 									}
 								//}
 							}
-							if(viewcount>3){
+							if(viewcount>3 && !hideLeaveSlots){
 								htmlCal=htmlCal+'<a href="javascript:void(0)" onclick="viewMore(this)" class="position-absolute" style="right:8px;bottom:20px;font-size:20px"><i class="fa fa-angle-down ml-1 mt-1"></i></a></td>';
 							}
 						}
@@ -1810,6 +1890,9 @@ function getCalendarAvailabilityTable(formId, userId, data, prestartTime, preend
 						htmlCal=htmlCal+'<a href="javascript:void(0);" id="slotSelectDate'+dates.day1+'"  onclick="'+onSclick+'"  class="'+holidayClass+' d-inline-block">'+dates.day1+'</a>';	
 					}else{
 						htmlCal=htmlCal+dates.day1;
+					}
+					if(availabilityIsLeave(dates)){
+						htmlCal=htmlCal+availabilityLeavePill()+availabilityLeaveNote(dates);
 					}
 					htmlCal=htmlCal+'<div class="full btnEditDate pr-3"  id="btnEditDate'+dates.day1+'"><a href="javascript:void(0)" onclick="'+onCalclick+'" class="mb-1 full btn btn-sm btn-outline-dark d-inline-block "><i class="lnr-calendar-full mr-1"></i>Edit <b>date(s)</b></a></div>';
 					htmlCal=htmlCal+'<div class="full btnEditWeek pr-3"  id="btnEditWeek'+dates.day1+'"><a href="javascript:void(0)" onclick="'+onWeeekSclick+'" class="mb-1 full btn btn-sm btn-outline-dark d-inline-block "><i class="lnr lnr-frame-expand mr-1"></i>Edit <b>all '+dates.weekDayName+'</b></a></div>';
@@ -2010,7 +2093,7 @@ function saveTimeCalendarAvailability(callFrom, userId, modalID, prestartTime, p
 		cache: false,
 		timeout: 600000,
 		success: function (data) {
-			//console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2') {
 				showMessageTheme2(0, data['message'], '', true);
 			} else {
@@ -2114,7 +2197,7 @@ function getUserAvailability(elementId, userId, slotType, prestartTime, preendTi
 		async: true,
 		timeout: 600000,
 		success: function (data) {
-                //console.log(data);
+                
 				if (data['status'] == '0' || data['status'] == '2') {
                     showMessageTheme2(0, data['message']);
                 } else {
@@ -2301,7 +2384,7 @@ function saveTimeCalendarWeekWise(userId,dayid,timeSlotAvailability, controlType
 		cache: false,
 		timeout: 600000,
 		success: function (data) {
-			//console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2') {
 				showMessageTheme2(0, data['message'], '', true);
 			} else {
@@ -2470,7 +2553,7 @@ function getUserWeeklyAvailability(elementId, userId, slotType, prestartTime, pr
 		async: true,
 		timeout: 600000,
 		success: function (data) {
-				//console.log(data);
+				
 				if (data['status'] == '0' || data['status'] == '2') {
                     showMessageTheme2(0, data['message']);
                 } else {
@@ -3011,7 +3094,7 @@ function removeTimePrefRence(divid, timeid, userId, dateWise, prestartTime, pree
 			async: false,
 			timeout: 600000,
 			success: function (data) {
-					//console.log(data);
+					
 					if (data['status'] == '0' || data['status'] == '2') {
 						showMessageTheme2(0, data['message'], '', true);
 					} else {
@@ -3081,7 +3164,7 @@ function getMeetingEvents(lUserId,prestartTime, preendTime, userRoleId, min, max
 		async: false,
 		timeout: 600000,
 		success: function (data) {
-                console.log(data);
+                
 				if (data['status'] == '0' || data['status'] == '2') {
 					showMessageTheme2(0, data['message']);
                 } else {
@@ -3351,7 +3434,7 @@ function saveAvailabilityOfActiveEvents(callFrom, scheduleType, userRoleId){
 		cache: false,
 		timeout: 600000,
 		success: function (data) {
-			//console.log(data);
+			
 			if(callFrom=='EVENTS-SAVE'){
 				if (data['status'] == '0' || data['status'] == '2') {
 					showMessageTheme2(0, data['message'], '', true);
@@ -3471,7 +3554,7 @@ function callFreeSlotsToBookEvent(visitDate,dayId) {
 		global:false,
 		async:true,
 		success: function (data) {
-			console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 				if(data['status'] == '3'){
 					redirectLoginPage();
@@ -3552,7 +3635,7 @@ function getCalendarForMeeting(elementId,  startDate, slotType, timeZone) {
 		async: true,
 		timeout: 600000,
 		success: function (data) {
-			console.log(data)
+			
 				if (data['status'] == '0' || data['status'] == '2') {
                     showMessageTheme2(0, data['message']);
                 } else {
@@ -3757,7 +3840,7 @@ function getRefreshWeek(callFrom,userId,selectDate,dayId, prestartTime, preendTi
 		async: false,
 		timeout: 600000,
 		success: function (data) {
-                //console.log(data);
+                
 			if (data['status'] == '0' || data['status'] == '2') {
                     showMessageTheme2(0, data['message'], '', true);
                 } else {
@@ -3932,7 +4015,7 @@ function scheduleMeetingForEvent(formId){
 		data : JSON.stringify(getRequestForSubmitMeetingForEvent(formId)),
 		dataType : 'json',
 		success : function(data) {
-			console.log(data);
+			
 			
 			if (data['status'] == '0' || data['status'] == '2') {
 				customLoader(false);
@@ -4768,7 +4851,7 @@ function callMeetingBooking(callfrom, bookingId, bookType, startDate, entityType
 		timeout: 600000,
 		async: true,
 		success: function (data) {
-			console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 				if (data['status'] == '3') {
 					redirectLoginPage();
@@ -4922,7 +5005,7 @@ function getTeacherMeetingStatus(availableType, weekDayId, userId, daySlotId, di
 		timeout: 600000,
 		async: false,
 		success: function (data) {
-			console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 				response=true;
 			} else {
@@ -5185,7 +5268,7 @@ function callTimeBookingTeacher(callfrom, bookingId, bookType, startDate, iddate
 		timeout: 600000,
 		async: true,
 		success: function (data) {
-			//console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 				if (data['status'] == '3') {
 					redirectLoginPage();
@@ -5572,7 +5655,7 @@ function resetAllDateSpecificDayAndUserId(userId,dayId,prestartTime, preendTime,
         async: false,
         timeout: 600000,
         success: function (data) {
-                //console.log(data);
+                
             if (data['status'] == '0' || data['status'] == '2') {
                     showMessageTheme2(0, data['message'], '', true);
                 } else {

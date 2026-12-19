@@ -22,7 +22,7 @@ function getReview(userId, eventId, evSrno, callType, questionId, currentPage, r
         dataType: 'json',
         async: false,
         success: function (data) {
-            console.log(data);
+            
             if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
                 if (data['status'] == '3') {
                     redirectLoginPage();
@@ -140,7 +140,7 @@ function callForFeedbackQuestionViewList(userId, currentPage, recordsPerPage) {
         dataType: 'json',
         async: false,
         success: function (data) {
-            console.log(data);
+            
             if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
                 if (data['status'] == '3') {
                     redirectLoginPage();

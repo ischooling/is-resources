@@ -284,7 +284,7 @@ async function getAdvancePaymentSearchResult(formId, data, moduleId) {
 						${(apsrSingle.shareLink && isCopyLinkAllowed) ? `
 							<input type="text" id="copyId${serialNum}" style="float:right; opacity:0; height:0;padding:0;" value="${apsrSingle.shareLink}">
 							<div class="d-flex align-items-center mb-2 flex-wrap">
-								<a href="javascript:void(0)" class="btn btn-primary btn-sm mr-1" onclick="copyToClipboardNew('copyId${serialNum}', 'copy-message${serialNum}')">
+								<a href="javascript:void(0)" class="btn btn-primary btn-sm mr-1" onclick="copyPaymentLink('copyId${serialNum}', copyToClipboardNew, 'copy-message${serialNum}')">
 									Copy Payment Link <i class="pe-7s-copy-file" aria-hidden="true"></i>
 								</a>
 								<span id="copy-message${serialNum}" style="display:block; color: green; margin-left: 6px; font-weight:600;"></span>

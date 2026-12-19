@@ -2023,6 +2023,9 @@ async function profileViewPageLoadEvent(data) {
     $("#previousCurrentGradeName").select2({
         theme: "bootstrap4",
     });
+    $("#ctiTaken, #ctiRecommendedGrade").select2({
+        theme: "bootstrap4",
+    });
     $("#previousCurrentGradeName").val(data[2].previousCurrentGradeId).trigger("change");
     var currentYear = new Date().getFullYear();
     $("#previousCurrentSchoolGraduationYear").datepicker({
@@ -2772,7 +2775,7 @@ function saveDocs(userId, studentStandardId, docType, element_Id) {
         dataType: 'json',
         async: true,
         success: function (data) {
-            // console.log(data)
+            
             if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
                 if (data['status'] == '3') {
                     showMessageTheme2(0, data['MESSAGE'], '', true);
@@ -5045,6 +5048,9 @@ function getRequestForUpdateProfile(eleID,keyId,userId,studentStandardId,moduleI
 		requestProfileData['parentId']=$('#swipeParentId').attr("attrparentid");
 	}else if(keyId=="forcefulRepeatOrImprove"){
 		requestProfileData['forcefulRepeatOrImprove']=$("#forcefulRepeatOrImprove").val().trim();
+	}else if(keyId=="ctiTaken"){
+		requestProfileData['ctiTaken']=$("#ctiTaken").val();
+		requestProfileData['ctiRecommendedGradeId']=$("#ctiRecommendedGrade").val() || null;
 	}else if(keyId == "occupation"){
         requestProfileData['fieldValue']=$('#'+eleID).val()
 		requestProfileData['parentType']=$('#'+eleID).attr("data-Occupationparent");
@@ -5225,6 +5231,9 @@ function getRequestForUpdateProfile(eleID,keyId,userId,studentStandardId,moduleI
             requestProfileData['parentId'] = $('#swipeParentId').attr("attrparentid");
         } else if (keyId == "forcefulRepeatOrImprove") {
             requestProfileData['forcefulRepeatOrImprove'] = $("#forcefulRepeatOrImprove").val().trim();
+        } else if (keyId == "ctiTaken") {
+            requestProfileData['ctiTaken'] = $("#ctiTaken").val();
+            requestProfileData['ctiRecommendedGradeId'] = $("#ctiRecommendedGrade").val() || null;
         } else if (keyId == "occupation") {
             requestProfileData['fieldValue'] = $('#' + eleID).val()
             requestProfileData['parentType'] = $('#' + eleID).attr("data-Occupationparent");
@@ -5867,6 +5876,11 @@ function applyChanges(eleID, keyId, userId, studentStandardId, roleModuleId, mod
                     $("#fatherFirstName, #fatherLastName").parent().find(".input-group-append-hide").hide();
                 } else if (keyId == 'guardianFirstName' || keyId == 'guardianLastName') {
                     $("#guardianFirstName, #guardianLastName").parent().find(".input-group-append-hide").hide();
+                }
+                else if (keyId == 'ctiTaken') {
+                    $("#ctiTaken").closest(".custom-field").find(".input-group-append-hide").hide();
+                    $("#ctiTaken").attr("data-saved", $("#ctiTaken").val());
+                    $("#ctiRecommendedGrade").attr("data-saved", $("#ctiRecommendedGrade").val() || "");
                 }
                 else if (keyId == 'studyingGradeId') {
                     $('.studyingGradeName').text($('#studyingGradeId option:selected').text()).removeClass('hide-value');

@@ -22,7 +22,6 @@
 //                 }
 //             }else{
 
-//             console.log(data)
 //                 $("#teacherLeaveTable tbody").html("");
 //                 $.each(data.userLeaveDTO, function (index,value){
 //                   $("#teacherLeaveTable tbody").append(

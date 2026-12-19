@@ -219,6 +219,10 @@ function inboxItemHtml(item) {
 	if (item.childName) {
 		meta.push('<span class="ib-chip">For ' + ibEscape(item.childName) + '</span>');
 	}
+	// An important teacher announcement not acknowledged yet: the list keeps it on top (65_2_0).
+	if (item.pinned) {
+		meta.unshift('<span class="ib-chip ib-chip--pinned"><i class="fa fa-thumb-tack" aria-hidden="true"></i> Important</span>');
+	}
 	if (item.category && item.channel === 'EMAIL') {
 		meta.push('<span class="ib-chip">' + ibEscape(item.category) + '</span>');
 	}
@@ -366,7 +370,6 @@ function openInboxItem(channel, id, child) {
 }
 
 function renderInboxEmail(email) {
-	var contentUrl = BASE_URL + CONTEXT_PATH + UNIQUEUUID + '/dashboard/inbox/email-content?payload=' + encodeURIComponent(email.contentPayload || '');
 	$('#ibReaderTitle').text(email.subject || '(no subject)');
 	var html = '<p class="mb-2">From <strong>' + ibEscape(email.sender) + '</strong> · ' + ibEscape(ibTime(email.at))
 		+ (email.childName ? ' · <span class="ib-chip">For ' + ibEscape(email.childName) + '</span>' : '') + '</p>';
@@ -383,16 +386,17 @@ function renderInboxEmail(email) {
 				+ ibEscape(a.name) + '</a>';
 		}).join(' &nbsp; ') + '</p>';
 	}
-	// sandbox without allow-scripts: an email's own HTML can never run script in the user's session.
-	html += '<iframe class="ib-frame" id="ibFrame" title="Email" sandbox="allow-same-origin allow-popups" src="' + ibEscape(contentUrl) + '"></iframe>';
+	if (email.body) {
+		// The body was sanitised on the server (scripts, <style>, <iframe> and on* handlers removed),
+		// so it is safe to show inline in a plain <div>. No iframe sandbox, so the email's own links
+		// and buttons (e.g. a "Pay Now" payment link) work.
+		html += '<div class="ib-email-html">' + email.body + '</div>';
+	} else {
+		// Nothing stored to show inline: offer the standalone page instead.
+		var contentUrl = BASE_URL + CONTEXT_PATH + UNIQUEUUID + '/dashboard/inbox/email-content?payload=' + encodeURIComponent(email.contentPayload || '');
+		html += '<p class="mt-2"><a class="btn btn-sm btn-primary" target="_blank" rel="noopener" href="' + ibEscape(contentUrl) + '">Open email</a></p>';
+	}
 	$('#ibReaderBody').html(html);
-	$('#ibFrame').on('load', function () {
-		try {
-			this.style.blockSize = Math.min(Math.max(this.contentWindow.document.documentElement.scrollHeight + 16, 200), 3000) + 'px';
-		} catch (err) {
-			// Keep the default height.
-		}
-	});
 }
 
 function renderInboxWhatsApp(item) {
@@ -421,7 +425,8 @@ function renderInboxMessage(message, announceId, child) {
 	if (announceId && message.requiresAck) {
 		html += message.acknowledged
 			? '<p class="ib-confirmed mt-3" role="status"><i class="fa fa-check" aria-hidden="true"></i> You confirmed you have read this.</p>'
-			: '<div class="mt-3 ib-no-print"><p class="mb-2">The school asked you to confirm you have read this.</p>'
+			: '<div class="mt-3 ib-no-print"><p class="mb-2">' + (message.fromTeacher ? 'Your teacher' : 'The school')
+				+ ' asked you to confirm you have read this.</p>'
 				+ '<button type="button" class="btn btn-primary" id="ibAcknowledge" data-id="' + ibEscape(announceId) + '" data-child="'
 				+ ibEscape(child || '') + '">I have read this</button></div>';
 	}

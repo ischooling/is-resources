@@ -239,6 +239,18 @@ const contentHandlers = {
     'class-quality': () => renderClassQuality('Class Quality', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
     'manage-motivational-quotes': () => renderMotivationalQuotesDashboard('Motivational Quotes', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
     'manage-login-highlights': () => renderLoginHighlightsDashboard('Login Highlights', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
+    // A teacher never sees the admin Connection/Users screen: send them to their own Home instead, which already
+    // carries the Games & Quizzes card (teacherHomeContent.js -> QuizzesGames.start(), gated on the school's
+    // activation flag and this teacher's own access) with its own "Open Quiz" link straight into the sign-in.
+    // Only SUPER_ADMIN/DIRECTOR still get the admin content; Student is a separate follow-up.
+    'games-quizzes': () => {
+        if (USER_ROLE === 'TEACHER') {
+            CALENDAR_EVENT = false;
+            rendereTeacherHomeContent();
+        } else {
+            GamesQuizzes.render('Games & Quizzes');
+        }
+    },
     'financial-cost': () => renderFinancialCost('Cost Distribution', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
     'lead-analytics': () => renderLeadAnalytics('Lead Analytics', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
     'workflow-ai': () => renderWorkflowAi('Workflow & AI', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
@@ -271,8 +283,14 @@ const contentHandlers = {
     },
     'payment-reports': () => getPaymentReportContent(),
     're-enrollment-list': () => renderReEnrollmentList('Re-Enrollment List', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
+    'teacher-reenrollment-info': () => renderTeacherReEnrollmentInfo(),
+    'custom-payment-request': () => renderAdminCustomPaymentRequests(),
     'attendance-report': () => renderAttendanceReport(),
     'teacher-recurring-classes-list': () => getRecurringClassesContentTeacher('My Recurring Classes', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
+    'teacher-announcements-leave': () => getTeacherAnnouncementLeaveContent('Announcements & Leave', roleAndModule),
+    // 65_2_0: own teacher menu since 15 Dec 2026; the classic page stays combined (the Next.js dashboard has two pages)
+    'teacher-leave-management': () => getTeacherAnnouncementLeaveContent('Announcements & Leave', roleAndModule),
+    'teacher-leave-requests': () => getTeacherLeaveRequestsContent('Teacher Leave Requests', roleAndModule),
     'onboarded-teacher-list': () => getOnboardedTeacherContent(),
     'user-feedback': () => getReviewDashboardContent('User Feedback', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
     'question-list': () => getQuestionDashboardContent('Question List', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),

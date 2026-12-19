@@ -261,7 +261,7 @@ function getCalendarDemoAvailability(formId, userId,elementId, startDate, slotTy
 		 async: true,
 		 timeout: 600000,
 		 success: function (data) {
-			//console.log(data);
+			
 			 if (data['status'] == '0' || data['status'] == '2') {
 				 showMessage(true, data['message']);
 				 response=false;
@@ -292,7 +292,7 @@ function getCalendarDemoAvailability(formId, userId,elementId, startDate, slotTy
  }
  
  function getCalendarDemoAvailabilityTable(formId, userId, data){
-	 //console.log(data);
+	 
 	 
 	 var dayOfWeekVal = data.dayOfWeekVal;
 	 var startDate=dayOfWeekVal;
@@ -466,7 +466,7 @@ function callFreeSlotsForCounselor(countryTimezone, visitDate, dayId, eventId, u
 	data['dayId'] = dayId;
 	data['eventId']=eventId;
 	data['userId']=userId;
-	//console.log(data);
+	
 	$.ajax({
 		type: "POST",
 		contentType: APPLICATION_JSON_VALUE,
@@ -476,7 +476,7 @@ function callFreeSlotsForCounselor(countryTimezone, visitDate, dayId, eventId, u
 		global:false,
 		async:true,
 		success: function (data) {
-			//console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 				if(data['status'] == '3'){
 					redirectLoginPage();

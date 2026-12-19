@@ -406,7 +406,7 @@ function getProfilePageContent(data, callFrom, arg0){
                                         </div>
                                     </div>
                                 </div>
-                                `+ adminQuietHoursSectionHtml(data) +`
+                                `+ adminQuietHoursSectionHtml(data) +atxProfileOnboardingSection() +atxProfileTranscriptSection()+`
                             </div>
                         </div>
                     </form>
@@ -442,6 +442,71 @@ function getAdminProfilePageHeader(callFrom) {
     return html;
 }
 
+/* Escape HTML for untrusted values rendered in the transcript-context profile sections. */
+function _profHtmlEsc(s) {
+    return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/* Section 11 — Onboarding Checklist & Documents (shown only when opened from Admin Transcript list). */
+function atxProfileOnboardingSection() {
+    var ctx = window._atxProfileCtx;
+    if (!ctx || !(ctx.ssId > 0)) { return ''; }
+    var missing = ctx.checklistMissing || [];
+    var actions = ctx.actions || [];
+    var allItems = ['Documents', 'Phone / email verified', 'App installed'];
+    var chkHtml = allItems.map(function(item) {
+        var ok = missing.indexOf(item) === -1;
+        return '<div class="d-flex align-items-center py-1 small">'
+            + '<i class="fa ' + (ok ? 'fa-check-circle text-success' : 'fa-times-circle text-danger') + ' mr-2" aria-hidden="true"></i>'
+            + '<span>' + _profHtmlEsc(item) + '</span></div>';
+    }).join('');
+    var docsHtml = actions.length > 0
+        ? '<hr class="my-2"><h6 class="font-weight-bold text-dark mb-2">Transcript Documents</h6>'
+            + actions.map(function(a) {
+                return '<div class="d-flex align-items-center py-1 small">'
+                    + '<i class="fa fa-file-text-o text-primary mr-2" aria-hidden="true"></i>'
+                    + '<a href="' + _profHtmlEsc(a.url) + '" target="_blank" rel="noopener">' + _profHtmlEsc(a.label) + '</a></div>';
+              }).join('')
+        : '<p class="text-muted small mt-2 mb-0">No transcript documents available yet.</p>';
+    return '<div class="card profile-section d-none mt-3" id="section_11_onboarding">'
+        + '<div class="card-body">'
+        + '<div class="d-flex align-items-center mb-3">'
+        + '<span class="bg-light-primary border border-primary text-primary d-inline-flex justify-content-center align-items-center mr-1 rounded" style="width:20px;height:20px"><i class="fa fa-tasks font-12"></i></span>'
+        + '<h5 class="text-dark font-weight-semi-bold mb-0">11. Onboarding Checklist &amp; Documents</h5></div>'
+        + '<h6 class="font-weight-bold text-dark mb-2">Checklist</h6>' + chkHtml + docsHtml
+        + '</div></div>';
+}
+
+/* Section 12 — Transcript status + Communication Log (shown only when opened from Admin Transcript list). */
+function atxProfileTranscriptSection() {
+    var ctx = window._atxProfileCtx;
+    if (!ctx || !(ctx.ssId > 0)) { return ''; }
+    var t = ctx.transcript || {};
+    var statusHtml;
+    if (t.status === 'PUBLISHED') {
+        statusHtml = '<span class="badge badge-success">Published</span>'
+            + (t.publishDate ? ' <span class="text-muted small">on ' + _profHtmlEsc(t.publishDate) + '</span>' : '');
+    } else if (t.status === 'ON_HOLD') {
+        statusHtml = '<span class="badge badge-warning">On hold</span>'
+            + (t.reason ? ' <span class="text-muted small">— ' + _profHtmlEsc(t.reason) + '</span>' : '');
+    } else {
+        statusHtml = '<span class="badge badge-danger">Not published</span>';
+    }
+    return '<div class="card profile-section d-none mt-3" id="section_12_transcript">'
+        + '<div class="card-body">'
+        + '<div class="d-flex align-items-center mb-3">'
+        + '<span class="bg-light-primary border border-primary text-primary d-inline-flex justify-content-center align-items-center mr-1 rounded" style="width:20px;height:20px"><i class="fa fa-graduation-cap font-12"></i></span>'
+        + '<h5 class="text-dark font-weight-semi-bold mb-0">12. Transcript &amp; Communication</h5></div>'
+        + '<div class="mb-3"><strong class="small">Transcript status:</strong> ' + statusHtml + '</div>'
+        + '<hr class="my-2"><h6 class="font-weight-bold text-dark mb-2">Communication Log</h6>'
+        + '<div id="atxProfileCommLog"><p class="text-muted small text-center py-1"><i class="fa fa-spinner fa-spin"></i></p></div>'
+        + '<div class="mt-3 border-top pt-3">'
+        + '<textarea id="atxProfileNoteMsg" class="form-control form-control-sm mb-2" rows="2" placeholder="Add a note…" maxlength="1000"></textarea>'
+        + '<button type="button" class="btn btn-sm btn-primary" onclick="atxProfileSendNote(this)">Add note</button>'
+        + '</div></div></div>';
+}
+
 function adminProfileSectionTabs(){
     var html =
         `<div class="full mt-3">
@@ -455,7 +520,22 @@ function adminProfileSectionTabs(){
                     <a href="#quiet_hours_information" class="d-flex align-items-center py-1 px-3 text-decoration-none bg-light-hover profile-selection-list-anchor">
                         <div class="text-dark font-weight-bold flex-grow-1">2. Quiet Hours</div>
                     </a>
+                </li>`;
+    var ctx = window._atxProfileCtx;
+    if (ctx && ctx.ssId > 0) {
+        html += `
+                <li class="bg-white border border-top-left-rounded overflow-hidden">
+                    <a href="#section_11_onboarding" class="d-flex align-items-center py-1 px-3 text-decoration-none bg-light-hover profile-selection-list-anchor">
+                        <div class="text-dark font-weight-bold flex-grow-1">11. Onboarding Checklist &amp; Documents</div>
+                    </a>
                 </li>
+                <li class="bg-white border border-top-left-rounded rounded-bottom-left-10 rounded-bottom-right-10 overflow-hidden">
+                    <a href="#section_12_transcript" class="d-flex align-items-center py-1 px-3 text-decoration-none bg-light-hover profile-selection-list-anchor">
+                        <div class="text-dark font-weight-bold flex-grow-1">12. Transcript &amp; Communication</div>
+                    </a>
+                </li>`;
+    }
+    html += `
             </ul>
         </div>`;
     return html;
@@ -476,10 +556,78 @@ function adminProfileSectionSwitching(){
         $(this).addClass("bg-light");
         profileWrapper.find(".profile-section").addClass("d-none");
         profileWrapper.find(target).removeClass("d-none");
+        if (target === "#section_12_transcript") {
+            atxProfileLoadCommLog(profileWrapper);
+        }
     });
     profileWrapper.find(".profile-section").addClass("d-none");
     profileWrapper.find("#personal_information").removeClass("d-none");
     profileWrapper.find('.profile-selection-list-anchor[href="#personal_information"]').addClass("bg-light");
+}
+
+function atxProfileLoadCommLog(profileWrapper) {
+    var ctx = window._atxProfileCtx || {};
+    if (!(ctx.ssId > 0)) { return; }
+    var logEl = profileWrapper.find('#atxProfileCommLog');
+    if (logEl.data('loaded')) { return; }
+    logEl.html('<p class="text-muted small text-center py-1"><i class="fa fa-spinner fa-spin"></i></p>');
+    $.ajax({
+        type: 'POST', contentType: APPLICATION_JSON_VALUE, dataType: 'json', global: false,
+        url: getURLForHTML('dashboard', 'admin-transcript-comm-log'),
+        data: JSON.stringify({ userId: USER_ID, schoolId: SCHOOL_ID, studentStandardId: ctx.ssId }),
+        success: function(res) {
+            if (res && res.status == '1') {
+                logEl.data('loaded', true);
+                var entries = res.log || [];
+                if (entries.length === 0) {
+                    logEl.html('<p class="text-muted small text-center py-1">No notes yet.</p>');
+                } else {
+                    logEl.html(entries.map(function(e) {
+                        return '<div class="border-bottom py-2 small">'
+                            + '<div class="d-flex justify-content-between" style="font-size:11px;color:#6c757d">'
+                            + '<span>' + _profHtmlEsc(e.actor) + '</span><span>' + _profHtmlEsc(e.date) + '</span></div>'
+                            + '<div class="mt-1">' + _profHtmlEsc(e.message) + '</div></div>';
+                    }).join(''));
+                }
+            } else {
+                logEl.html('<p class="text-danger small py-1">' + _profHtmlEsc((res && res.message) || 'Could not load log.') + '</p>');
+            }
+        },
+        error: function() {
+            logEl.html('<p class="text-danger small py-1">Could not load the communication log. Please try again.</p>');
+        }
+    });
+}
+
+function atxProfileSendNote(btn) {
+    var ctx = window._atxProfileCtx || {};
+    if (!(ctx.ssId > 0)) { return; }
+    var profileWrapper = $(btn).closest('[id="profilePageView"], .main-card');
+    var msg = profileWrapper.find('#atxProfileNoteMsg').val().trim();
+    if (!msg) {
+        showMessageTheme2(0, 'Please type a note before sending.', '', true);
+        return;
+    }
+    $(btn).prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i>');
+    $.ajax({
+        type: 'POST', contentType: APPLICATION_JSON_VALUE, dataType: 'json', global: false,
+        url: getURLForHTML('dashboard', 'admin-transcript-comm-send'),
+        data: JSON.stringify({ userId: USER_ID, schoolId: SCHOOL_ID, studentStandardId: ctx.ssId, message: msg }),
+        success: function(res) {
+            $(btn).prop('disabled', false).text('Add note');
+            if (res && res.status == '1') {
+                profileWrapper.find('#atxProfileNoteMsg').val('');
+                profileWrapper.find('#atxProfileCommLog').removeData('loaded');
+                atxProfileLoadCommLog(profileWrapper);
+            } else {
+                showMessageTheme2(0, (res && res.message) || 'Could not add the note. Please try again.', '', true);
+            }
+        },
+        error: function() {
+            $(btn).prop('disabled', false).text('Add note');
+            showMessageTheme2(0, 'Could not add the note. Please check your connection and try again.', '', true);
+        }
+    });
 }
 
 function adminProfileAdjustLayout(){

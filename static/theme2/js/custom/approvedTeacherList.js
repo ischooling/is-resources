@@ -19,7 +19,6 @@ function getApprovedTeacherBesicData(moduleId, userId, schoolId, ids, types, cal
 			async:true,
 			global : true,
 			success : function(data) {
-				//console.log(data);
 				if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 					if (data['status'] == '3') {
 						redirectLoginPage();
@@ -57,7 +56,6 @@ function getApprovedTeacherList(moduleId, userId, schoolId, ids, types, currentP
 	 cache : false,
 	 timeout : 600000,
 	 success : function(data) {
-		console.log(data);
 		 if (data['status'] == '0' || data['status'] == '2') {
 			 showMessageTheme2(0, data['message'],'',true);
 		 } else {
@@ -99,7 +97,6 @@ function getWithdrawTeacherList(moduleId, userId, schoolId, ids, types, currentP
 	 cache : false,
 	 timeout : 600000,
 	 success : function(data) {
-		console.log(data);
 		 if (data['status'] == '0' || data['status'] == '2') {
 			 showMessageTheme2(0, data['message'],'',true);
 		 } else {
@@ -241,12 +238,35 @@ function getApprovedTeacherListHtml(teahcerRequestList){
 									}else{
 										html+=`<a class="dropdown-item"   href="javascript:void(0);" onclick="return showWarningMessage('Are you sure you want to activate create custom class Option?','activateInactiveBookaClassForPtmAndCustom(\\\'teacherOfficialMailForm\\\',\\\'TEACHER\\\',\\\'CUSTOM\\\',\\\'${teacherRequest.teacherId}\\\',\\\'${moduleId}\\\',\\\'Y\\\') '); "><i class="fa fa-edit"></i>&nbsp;Activate Create Custom Class Option</a>`;
 									}
+									// only for the admins listed in the setting CONFIGURATION / REENROLLMENT_PAYMENT_OPTIONS_EMAILS (backend showPayOptionsMenu)
+									if(teacherRequest.showPayOptionsMenu == 'Y'){
+										// Re-enrollment payment options, folded into one accordion item to keep the menu short. Each switch is off by
+										// default; with all four off the teacher has no Re-Enrollment tab. The header stops its click so Bootstrap keeps the menu open.
+										var payOptions = [['SEAT', teacherRequest.showReserveSeatOption, 'Reserve a Seat', 'reserve a seat Option'],
+											['ONETIME', teacherRequest.showOneTimeOption, 'One Time Payment', 'one time payment Option'],
+											['INSTALLMENT', teacherRequest.showInstallmentOption, 'Installment Payment', 'installment payment Option'],
+											['CUSTOMPAY', teacherRequest.showCustomPaymentOption, 'Custom Payment', 'create custom payment Option']];
+										var payOn = payOptions.filter(function(o){ return o[1] == 'Y'; }).length;
+										html+=`<a class="dropdown-item" href="javascript:void(0);" onclick="event.stopPropagation(); $(this).next('.at-payopts').slideToggle(150); $(this).find('.at-paychev').toggleClass('fa-chevron-down fa-chevron-up'); return false;"><i class="fa fa-credit-card"></i>&nbsp;Re-enrollment Payment Options <span class="badge ${payOn > 0 ? 'badge-success' : 'badge-secondary'}" style="margin-left:4px;">${payOn}/4</span><i class="fa fa-chevron-down at-paychev" style="float:right;margin-top:5px;font-size:11px;"></i></a>`;
+										html+=`<div class="at-payopts" style="display:none;margin:0 8px 4px 22px;border-left:2px solid #e3e6ea;">`;
+										payOptions.forEach(function(o){
+											var on = o[1] == 'Y';
+											html+=`<a class="dropdown-item" style="padding-left:14px;" href="javascript:void(0);" title="${on ? 'On - click to inactive' : 'Off - click to activate'}" onclick="return showWarningMessage('Are you sure you want to ${on ? 'inactive' : 'activate'} ${o[3]}?','activateInactiveBookaClassForPtmAndCustom(\\\'teacherOfficialMailForm\\\',\\\'TEACHER\\\',\\\'${o[0]}\\\',\\\'${teacherRequest.teacherId}\\\',\\\'${moduleId}\\\',\\\'${on ? 'N' : 'Y'}\\\') '); "><i class="fa ${on ? 'fa-toggle-on' : 'fa-toggle-off'}" style="color:${on ? '#28a745' : '#9aa1a9'};"></i>&nbsp;${o[2]}</a>`;
+										});
+										html+=`</div>`;
+									}
 									if(teacherRequest.showRecurringOption == 'Y'){
 										html+=`<a class="dropdown-item"   href="javascript:void(0);" onclick="return showWarningMessage('Are you sure you want to inactive recurring class Option?','activateInactiveBookaClassForPtmAndCustom(\\\'teacherOfficialMailForm\\\',\\\'TEACHER\\\',\\\'RECURRING\\\',\\\'${teacherRequest.teacherId}\\\',\\\'${moduleId}\\\',\\\'N\\\') '); "><i class="fa fa-edit"></i>&nbsp;Inactive Recurring Class Option</a>`;
 									}else{
 										html+=`<a class="dropdown-item"   href="javascript:void(0);" onclick="return showWarningMessage('Are you sure you want to activate recurring class Option?','activateInactiveBookaClassForPtmAndCustom(\\\'teacherOfficialMailForm\\\',\\\'TEACHER\\\',\\\'RECURRING\\\',\\\'${teacherRequest.teacherId}\\\',\\\'${moduleId}\\\',\\\'Y\\\') '); "><i class="fa fa-edit"></i>&nbsp;Activate Recurring Class Option</a>`;
 									}
-																		html+=`<a class="dropdown-item" onclick="callTeacherAddBufferAvailaibilitylModal('${teacherRequest.teacherId}','${teacherRequest.userId}','${teacherRequest.bufferHoursToAddAvailability == undefined ? "" : teacherRequest.bufferHoursToAddAvailability}');" href="javascript:void(0);"><i class="fa fa-edit"></i>&nbsp; Add/Edit Buffer Hours to Add Availability</a>`;
+									html+=`<a class="dropdown-item" onclick="callTeacherAddBufferAvailaibilitylModal('${teacherRequest.teacherId}','${teacherRequest.userId}','${teacherRequest.bufferHoursToAddAvailability == undefined ? "" : teacherRequest.bufferHoursToAddAvailability}');" href="javascript:void(0);"><i class="fa fa-edit"></i>&nbsp; Add/Edit Buffer Hours to Add Availability</a>`;
+									if(teacherRequest.showReEnrollOption == 'Y'){
+										html+=`<a class="dropdown-item" href="javascript:void(0);" onclick="return showWarningMessage('Are you sure you want to disable the re-enrollment panel for this teacher?','activateInactiveBookaClassForPtmAndCustom(\\\'teacherOfficialMailForm\\\',\\\'TEACHER\\\',\\\'REENROLL\\\',\\\'${teacherRequest.teacherId}\\\',\\\'${moduleId}\\\',\\\'N\\\') '); "><i class="fa fa-graduation-cap"></i>&nbsp;Disable Re-enrollment</a>`;
+									}else{
+										html+=`<a class="dropdown-item" href="javascript:void(0);" onclick="return showWarningMessage('Are you sure you want to enable the re-enrollment panel for this teacher?','activateInactiveBookaClassForPtmAndCustom(\\\'teacherOfficialMailForm\\\',\\\'TEACHER\\\',\\\'REENROLL\\\',\\\'${teacherRequest.teacherId}\\\',\\\'${moduleId}\\\',\\\'Y\\\') '); "><i class="fa fa-graduation-cap"></i>&nbsp;Enable Re-enrollment</a>`;
+									}
+
 
 								}
 							html+=`</div>

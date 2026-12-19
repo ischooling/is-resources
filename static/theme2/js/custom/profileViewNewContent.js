@@ -57,7 +57,7 @@ async function renderStudentProfilePage(extraParam) {
             SHOW_RESERVE_SEAT_SECTION = true;
             SHOW_STUDENT_REGISTRATION_SECTION = false;
         }
-        console.log(data);
+        
         if ($("#cropModal").length < 1) {
             $("body").append(cropperImageModalContent());
         }
@@ -104,6 +104,9 @@ async function renderStudentProfilePage(extraParam) {
         }
         if (USER_ROLE == "STUDENT" && typeof openWithdrawalRequestForStudent === "function") {
             initStudentWithdrawalSection();
+        }
+        if (window._atxProfileCtx && window._atxProfileCtx.ssId > 0 && typeof atxProfileLoadCommLog === 'function') {
+            atxProfileLoadCommLog($('#profilePageView'));
         }
         setTimeout(function () {
             SAVE_BLUK_PROFILE_DATA = [];
@@ -236,6 +239,10 @@ function getStudentProfilePageContent(data) {
             </div>
         </div>`;
     }
+    if (window._atxProfileCtx && window._atxProfileCtx.ssId > 0 && typeof atxProfileOnboardingSection === 'function') {
+        html += atxProfileOnboardingSection().replace(/\bd-none\b/g, '');
+        html += atxProfileTranscriptSection().replace(/\bd-none\b/g, '');
+    }
     // html+=communicationLogInformation(data)
     html += `
                     </div>
@@ -302,6 +309,7 @@ function profileSectionTabs() {
     var appInstallIndex = profileAppInstallPromptStepIndex();
     var showAppInstallNav = PROFILE_RESPONSE_DATA && PROFILE_RESPONSE_DATA.showAppInstallPromptAdminToggle;
     var quietHoursIndex = profileQuietHoursStepIndex();
+    var hasAtx = !!(window._atxProfileCtx && window._atxProfileCtx.ssId > 0);
     var html =
         `<div class="full mt-3">
         <ul class="m-0 p-0">
@@ -436,15 +444,27 @@ function profileSectionTabs() {
                     </a>
                 </li>`
                 : ``}
-            <li class="bg-white border border-top-left-rounded ${USER_ROLE == "STUDENT" ? '' : 'rounded-bottom-left-10 rounded-bottom-right-10'} overflow-hidden">
+            <li class="bg-white border border-top-left-rounded ${USER_ROLE == "STUDENT" || hasAtx ? '' : 'rounded-bottom-left-10 rounded-bottom-right-10'} overflow-hidden">
                 <a href="#quiet_hours_information" class="d-flex align-items-center py-1 px-3 text-decoration-none bg-light-hover profile-selection-list-anchor">
                     <div class="text-dark font-weight-bold flex-grow-1">${quietHoursIndex}. Quiet Hours</div>
                 </a>
             </li>
             ${USER_ROLE == "STUDENT" ?
-                `<li class="bg-white border border-top-left-rounded rounded-bottom-left-10 rounded-bottom-right-10 overflow-hidden wd-student-nav">
+                `<li class="bg-white border border-top-left-rounded ${hasAtx ? '' : 'rounded-bottom-left-10 rounded-bottom-right-10'} overflow-hidden wd-student-nav">
                     <a href="#withdrawal_request_information" class="d-flex align-items-center py-1 px-3 text-decoration-none bg-light-hover profile-selection-list-anchor">
                         <div class="text-dark font-weight-bold flex-grow-1">${profileWithdrawalStepIndex()}. Withdrawal Request</div>
+                    </a>
+                </li>`
+                : ``}
+            ${hasAtx ?
+                `<li class="bg-white border border-top-left-rounded overflow-hidden">
+                    <a href="#section_11_onboarding" class="d-flex align-items-center py-1 px-3 text-decoration-none bg-light-hover profile-selection-list-anchor">
+                        <div class="text-dark font-weight-bold flex-grow-1">11. Onboarding Checklist &amp; Documents</div>
+                    </a>
+                </li>
+                <li class="bg-white border border-top-left-rounded rounded-bottom-left-10 rounded-bottom-right-10 overflow-hidden">
+                    <a href="#section_12_transcript" class="d-flex align-items-center py-1 px-3 text-decoration-none bg-light-hover profile-selection-list-anchor">
+                        <div class="text-dark font-weight-bold flex-grow-1">12. Transcript &amp; Communication</div>
                     </a>
                 </li>`
                 : ``}
@@ -2390,7 +2410,10 @@ function academicInformation(data) {
                         ${previousCurrentSchoolCountryElement(data.previousCurrentSchoolCountry)}
                     </div>
                     <div class="col-xl-4 col-lg-6 col-md-6 col-sm-6 col-12">
-                        ${ctiTakenRecommendedGradeElement(data.ctiTakenRecommendedGrade)}
+                        ${ctiTakenElement(data)}
+                    </div>
+                    <div class="col-xl-4 col-lg-6 col-md-6 col-sm-6 col-12" id="ctiRecommendedGradeWrap" style="${data.ctiTaken == "Y" ? "" : "display:none;"}">
+                        ${ctiRecommendedGradeElement(data)}
                     </div>
                     <div class="col-12">
                         <hr/>
@@ -2977,13 +3000,70 @@ function previousCurrentSchoolCountryElement(data) {
     return html;
 }
 
-function ctiTakenRecommendedGradeElement(data) {
+function ctiTakenElement(data) {
+    var canEdit = USER_ROLE != "STUDENT" && data.rightToEdit;
+    var taken = data.ctiTaken == "Y" ? "Y" : "N";
+    var applyJs = "applyChanges('ctiTaken','ctiTaken','" + PROFILE_RESPONSE_DATA.userId + "','" + PROFILE_RESPONSE_DATA.studentStandardId + "','" + PROFILE_RESPONSE_DATA.moduleId + "','student','false',2)";
     var html =
-        `<div class="form-group mb-2 p-0">
-        <label for="ctiTakenRecommendedGrade" class="font-weight-semi-bold text-dark">CTI Taken Recommended Grade</label>
-        <input type="text" class="form-control form-control-sm form-control form-control-sm-sm" name="ctiTakenRecommendedGrade" id="ctiTakenRecommendedGrade" value="${data != "" && data != undefined ? data : ""}" autocomplete="off" disabled>
-    </div>`;
+        `<div class="custom-field-scope">
+    <div class="input-group position-relative custom-field mb-2 mt-3 p-0">
+        <select name="ctiTaken" id="ctiTaken" class="form-control form-control-sm group-append-hide-input" data-saved="${taken}" ${canEdit ? "" : "disabled"} onchange="ctiTakenChanged()">
+            <option value="Y" ${taken == "Y" ? "selected" : ""}>Yes</option>
+            <option value="N" ${taken == "N" ? "selected" : ""}>No</option>
+        </select>
+        <label for="ctiTaken">CTI Taken</label>
+        <div class="input-group-append input-group-append-hide position-absolute" style="display:none;right:8px;top:50%;transform:translateY(-50%);z-index:6;gap:4px;margin:0;">
+            <a href="javascript:void(0)" class="btn btn-sm btn-success rounded-circle d-inline-flex align-items-center justify-content-center" onclick="${applyJs}" style="width:24px;height:24px;min-width:24px;padding:0;font-size:11px;line-height:1;">
+                <i class="fa fa-check"></i>
+            </a>
+            <a href="javascript:void(0)" class="btn btn-sm btn-danger rounded-circle d-inline-flex align-items-center justify-content-center profile-input-action-btn" onclick="ctiTakenCancel()" style="width:24px;height:24px;min-width:24px;padding:0;font-size:11px;line-height:1;">
+                <i class="fa fa-times"></i>
+            </a>
+        </div>
+    </div>
+</div>`;
     return html;
+}
+
+function ctiRecommendedGradeElement(data) {
+    var canEdit = USER_ROLE != "STUDENT" && data.rightToEdit;
+    var gradeName = (data.ctiRecommendedGradeName || "").toString().trim().toLowerCase();
+    var gradeId = data.ctiRecommendedGradeId;
+    var savedId = "";
+    var gradeOptions = '<option value="">Select Grade</option>';
+    $.each(getGradesData(requiredGrades), function (k, v) {
+        var picked = gradeId != "" && gradeId != undefined ? String(v.key) === String(gradeId)
+            : (gradeName != "" && String(v.value).trim().toLowerCase() === gradeName);
+        if (picked) {
+            savedId = v.key;
+        }
+        gradeOptions += '<option value="' + v.key + '"' + (picked ? ' selected' : '') + '>' + v.value + '</option>';
+    });
+    var html =
+        `<div class="custom-field-scope">
+    <div class="input-group position-relative custom-field mb-2 mt-3 p-0">
+        <select name="ctiRecommendedGrade" id="ctiRecommendedGrade" class="form-control form-control-sm group-append-hide-input" data-saved="${savedId}" ${canEdit ? "" : "disabled"} onchange="ctiTakenChanged()">${gradeOptions}</select>
+        <label for="ctiRecommendedGrade">CTI Taken Recommended Grade</label>
+    </div>
+</div>`;
+    return html;
+}
+
+function ctiTakenChanged() {
+    var taken = $("#ctiTaken").val();
+    $("#ctiRecommendedGradeWrap").toggle(taken == "Y");
+    if (taken != "Y") {
+        $("#ctiRecommendedGrade").val("").trigger("change.select2");
+    }
+    var changed = taken != $("#ctiTaken").attr("data-saved")
+        || ($("#ctiRecommendedGrade").val() || "") != ($("#ctiRecommendedGrade").attr("data-saved") || "");
+    $("#ctiTaken").closest(".custom-field").find(".input-group-append-hide").css("display", changed ? "flex" : "none");
+}
+
+function ctiTakenCancel() {
+    $("#ctiTaken").val($("#ctiTaken").attr("data-saved")).trigger("change.select2");
+    $("#ctiRecommendedGrade").val($("#ctiRecommendedGrade").attr("data-saved") || "").trigger("change.select2");
+    ctiTakenChanged();
 }
 
 

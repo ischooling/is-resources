@@ -1,23 +1,32 @@
 var commonProfileDTO;
 var chatEligibility;
 async function rendereTeacherHomeContent(){
-    commonProfileDTO = await getUserShortProfile(USER_ID);
-    chatEligibility = await getChatEligibility(USER_ID,SCHOOL_ID);
     customLoader(true);
+    var payload = {};
+    payload['userId'] = USER_ID;
+    // None of these three need each other's result (all take only USER_ID/SCHOOL_ID), so they were a pure
+    // sequential-await waterfall with no real dependency - run them together instead.
+    var openingResults = await Promise.all([
+        getUserShortProfile(USER_ID),
+        getChatEligibility(USER_ID, SCHOOL_ID),
+        getDashboardDataBasedUrlAndPayload(true, true, 'get-teacher-dashboard', payload)
+    ]);
+    commonProfileDTO = openingResults[0];
+    chatEligibility = openingResults[1];
+    var responseData = openingResults[2];
     if(commonProfileDTO.lastPassUpdatedDate){
         window.setTimeout(function(){callCommonDashboardPageForPasswordChange('14', 'No')},1000)
     }
-    var payload = {};
-    payload['userId'] = USER_ID;
-    var responseData = await getDashboardDataBasedUrlAndPayload(true, true,'get-teacher-dashboard', payload);
     renderTeacherDashboard(responseData);
     getTeacherTimePreference();
 	renderAnnouncement(responseData.userId);
     renderNews(USER_ID);
     renderSchoolDaiaryBtnCount();
+    loadEligibleReEnrollBadge();
     //renderActivity(responseData.userId)
     callTeacherLastAttendance('', responseData.userId, '', '');
-    getChat(responseData.email, responseData.userRole, responseData.userId);
+    // getChat(...) removed: masterContent.js's header chat badge already calls it once for every role
+    // except DIRECTOR (see the comment there), so this was a second, redundant api/v1/chat call per load.
     if(commonProfileDTO.declarecheckshow == 'show'){
         $('head').append(`<script src="${PATH_FOLDER_JS2}${RESOURCES_FROM_MIN_LOCATION}custom/signupTeacherStage6.js${SCRIPT_VERSION}">`)
         if($("#teacherAgreementModal").length>0){
@@ -43,6 +52,8 @@ async function rendereTeacherHomeContent(){
 
 async function renderTeacherDashboard(data){
     $('#dashboardContentInHTML').html(dashboardContentTeacher(data));
+    // Games & Quizzes card (quizzesGames.js); never delays the dashboard.
+    if (typeof QuizzesGames !== 'undefined') QuizzesGames.start();
     $('#currentTimeForUser').html(convertUTCToTimezoneAs(getUTCTime(), DATETIME_FORMATTER, data.userTimezone).format('MMM DD, YYYY hh:mm:ss a'));
     setInterval(function(){
         $('#currentTimeForUser').html(convertUTCToTimezoneAs(getUTCTime(), DATETIME_FORMATTER, data.userTimezone).format('MMM DD, YYYY hh:mm:ss a'));
@@ -589,7 +600,7 @@ function onBordingMandotryVideo(){
                         <div class="d-flex w-100 my-2">
                         ${CHAT_URL != ''?
                             `<div class="header-dots mr-0 position-relative ml-auto" style="min-width: 60px;">
-                                <a target="_blank" href="${CHAT_URL}/sign-in?uuid=`+UNIQUEUUID+`" class="notify-bell-chat d-flex justify-content-center align-items-center group">
+                                <a target="_blank" href="${BASE_URL}${CONTEXT_PATH}${SCHOOL_UUID}/chat-sso/sign-in/${UNIQUEUUID}" class="notify-bell-chat d-flex justify-content-center align-items-center group">
                                     <svg class="chat-logo bg-primary" width="25" height="25" viewBox="0 0 25 25" fill="none" xmlns="http://www.w3.org/2000/svg">
                                         <path d="M16.0156 16.0156V16.7969C16.0156 17.4414 15.4883 17.9688 14.8438 17.9688H7.61719L7.42188 18.125L4.88281 20.0781V17.9688H3.32031C2.67578 17.9688 2.14844 17.4414 2.14844 16.7969V8.59375C2.14844 7.94922 2.67578 7.42188 3.32031 7.42188H7.8125V6.64062H3.32031C2.24609 6.64062 1.36719 7.51953 1.36719 8.59375V16.7969C1.36719 17.8711 2.24609 18.75 3.32031 18.75H4.10156V21.6797L7.89063 18.75H14.8438C15.918 18.75 16.7969 17.8711 16.7969 16.7969V16.0156H16.0156Z" fill="white"/>
                                         <path d="M21.6797 4.29688C22.3242 4.29688 22.8516 4.82422 22.8516 5.46875V13.6719C22.8516 14.3164 22.3242 14.8438 21.6797 14.8438H20.1172V16.9727L17.5781 15.0195L17.3828 14.8438H10.1562C9.51172 14.8438 8.98438 14.3164 8.98438 13.6719V5.46875C8.98438 4.82422 9.51172 4.29688 10.1562 4.29688H21.6797ZM21.6797 3.51562H10.1562C9.08203 3.51562 8.20312 4.39453 8.20312 5.46875V13.6719C8.20312 14.7461 9.08203 15.625 10.1562 15.625H17.1094L20.8984 18.5547V15.625H21.6797C22.7539 15.625 23.6328 14.7461 23.6328 13.6719V5.46875C23.6328 4.39453 22.7539 3.51562 21.6797 3.51562Z" fill="white"/>
@@ -799,6 +810,8 @@ function toggleBulkStatusReason(select){
 function meetingStatusUpdateModalBodyContent(data){
 	var html=``;
 	if(data.classDetails != '' && data.classDetails.classDetails.length>0){
+		// Teacher leave (65_2_0): a class with leaveLock is on the dates of the teacher's pending leave request, so it
+		// shows the text instead of the status select (updateBulkClassStatus skips rows without a select).
 		$.each(data.classDetails.classDetails, function(i,v){
             html+=
 			`<tr data-meetingid="${v.meetingId}" data-userid="${v.userId}">
@@ -813,6 +826,7 @@ function meetingStatusUpdateModalBodyContent(data){
 					<span class="full">Course: ${v.subjectName}</span>
 				</td>
 				<td>
+                    ${v.leaveLock ? `<span class="text-warning small"><i class="fa fa-lock"></i> ${$('<span>').text(v.leaveLock).html()}</span>` : `
                     <select class="form-control status" name="meetingResult${i}" id="meetingResult${i}" required="" onchange="toggleBulkStatusReason(this)">
                         <option value="" selected="">Select Status</option>
                         ${v.meetingType == 'PTM' || v.meetingType == 'DEMO_TRANSLATION' ? `
@@ -825,6 +839,7 @@ function meetingStatusUpdateModalBodyContent(data){
                         `}
                     </select>
                     <textarea class="form-control mt-1 statusReason" rows="2" maxlength="1000" placeholder="Reason for reschedule" style="display:none;"></textarea>
+                    `}
                 </td>
             </tr>`;
 		});
@@ -884,3 +899,209 @@ function schoolPopover(show){
 		},150);
 	}
 }
+
+/* ---- Re-Enrollment Eligible Badge + Drawer (Stage 2) ---- */
+
+var _reenrollPanelLoaded = false;
+var _reenrollDrawerRows  = [];
+var _reenrollDrawerTab   = 'notsent';   // 'all' | 'notsent' | 'sent'
+
+function _reenrollIsSent(r) {
+  return r && r.reEnrollState === 'LINK_SENT';
+}
+
+function loadEligibleReEnrollBadge() {
+  if (typeof REENROLL_INFO_ACCESS === 'undefined' || !REENROLL_INFO_ACCESS) return;
+  var payload = {};
+  payload['userId'] = USER_ID;
+  getDashboardDataBasedUrlAndPayload(true, true, 'reenrollment-info-eligible', payload)
+    .then(function(res) {
+      if (!res) return;
+      var rows = (res.data) ? res.data : [];
+      var cnt = rows.filter(function(r) { return !_reenrollIsSent(r); }).length;
+      var $badge = $('#reenrollEligibleBadge');
+      if (cnt > 0) {
+        $badge.text(cnt > 99 ? '99+' : cnt).removeClass('d-none');
+      } else {
+        $badge.addClass('d-none');
+      }
+    });
+}
+
+function loadEligibleReEnrollPanel() {
+  if (typeof REENROLL_INFO_ACCESS === 'undefined' || !REENROLL_INFO_ACCESS) return;
+  if (_reenrollPanelLoaded) return;
+  _reenrollPanelLoaded = true;
+  var $root = $('#reenrollEligiblePanelRoot');
+  $root.html('<div class="p-3 text-muted">Loading...</div>');
+  var payload = {};
+  payload['userId'] = USER_ID;
+  getDashboardDataBasedUrlAndPayload(true, true, 'reenrollment-info-eligible', payload)
+    .then(function(res) {
+      _reenrollDrawerRows = (res && res.data) ? res.data : [];
+      _reenrollRenderPanel();
+    });
+}
+
+function _reenrollRenderPanel() {
+  var $root = $('#reenrollEligiblePanelRoot');
+  $root.html(reenrollEligiblePanelHtml(_reenrollDrawerRows));
+  $('[data-toggle="tooltip"]', $root).tooltip();
+}
+
+function reenrollEligiblePanelHtml(rows) {
+  rows = rows || [];
+  var all     = rows.length;
+  var sent    = rows.filter(_reenrollIsSent).length;
+  var notSent = all - sent;
+
+  var hdr = '<div class="rei-dw-head">'
+    + '<div class="rei-dw-title">'
+    +   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" class="mr-1" aria-hidden="true">'
+    +     '<path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zm0 2.26L19.3 9 12 12.74 4.7 9 12 5.26z"/>'
+    +     '<path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/>'
+    +   '</svg>Eligible for re-enrollment</div>'
+    + '<div class="rei-dw-sub">Students at 75% progress or more with 120 days or fewer to their academic end date. Sorted by days remaining.</div>'
+    + '<div class="rei-dw-tabs">'
+    +   _reenrollTabBtn('all', 'All', all)
+    +   _reenrollTabBtn('notsent', 'Link not sent', notSent)
+    +   _reenrollTabBtn('sent', 'Link sent', sent)
+    + '</div>'
+    + '</div>';
+
+  var filtered = rows.filter(function(r) {
+    if (_reenrollDrawerTab === 'sent')    return _reenrollIsSent(r);
+    if (_reenrollDrawerTab === 'notsent') return !_reenrollIsSent(r);
+    return true;
+  });
+
+  var footer = '<a href="javascript:void(0);" class="rei-dw-foot" onclick="openReEnrollPage()">Open Re-Enrollment &rarr;</a>';
+
+  if (filtered.length === 0) {
+    return hdr + '<div class="rei-dw-empty">'
+      + '<i class="fa fa-check-circle fa-2x mb-2" style="color:var(--sc);"></i>'
+      + '<div>No students in this list right now.</div></div>' + footer;
+  }
+
+  var list = filtered.map(function(r) {
+    var prog = r.overallProgress != null ? Math.round(r.overallProgress) : 0;
+    var course = (r.assigned && r.assigned.length) ? r.assigned[0].course : 'All Courses';
+    var days = r.daysToEnd;
+    var daysColor = (days != null && days <= 90) ? 'var(--dc,#d63333)' : 'var(--wc,#c47a00)';
+    var suid = (r.userId != null ? r.userId : 0);
+    var action = r.inMigration
+      // Already in the migration process for next grade: keep the student card (View, progress), hide create buttons.
+      ? '<span class="rei-dw-pill" title="This student is already in the re-enrollment process for the next grade.">Already in re-enrollment</span>'
+      : (r.reEnrollState === 'PAID' || r.reEnrollState === 'RESERVED')
+      // Either payment type already paid — once either is paid the other is removed.
+      ? '<span class="rei-dw-pill">Already paid</span>'
+      : _reenrollIsSent(r)
+      ? '<span class="rei-dw-pill">Sent</span>'
+      : '<span class="rei-dw-actions">'
+        + '<button type="button" class="rei-dw-send" onclick="createAdvancePaymentFromDrawer(this,' + r.studentId + ',' + suid + ',\'ADVANCE\')">Advance Payment</button>'
+        + '<button type="button" class="rei-dw-send alt" onclick="createAdvancePaymentFromDrawer(this,' + r.studentId + ',' + suid + ',\'BAE\')">Reserve a Seat</button>'
+        + '</span>';
+    return '<div class="rei-dw-card' + (_reenrollIsSent(r) ? ' sent' : '') + '">'
+      + '<div class="rei-dw-row1"><b class="rei-dw-name">' + escapeHtml(r.name || '') + '</b>' + action + '</div>'
+      + '<div class="rei-dw-meta"><span>' + escapeHtml(r.program || '') + ' · ' + escapeHtml(course || '') + '</span>'
+      +   '<span class="rei-dw-pct">' + prog + '%</span>'
+      +   '<span style="color:' + daysColor + ';font-weight:600;">' + (days != null ? days + ' days left' : '') + '</span></div>'
+      + '<div class="rei-dw-bar"><i style="width:' + Math.max(0, Math.min(100, prog)) + '%;"></i></div>'
+      + '<a href="javascript:void(0);" class="rei-dw-view" onclick="openReEnrollPage()">View student</a>'
+      + '</div>';
+  }).join('');
+
+  return hdr + '<div class="rei-dw-list">' + list + '</div>' + footer;
+}
+
+function _reenrollTabBtn(key, label, count) {
+  var on = (_reenrollDrawerTab === key) ? ' on' : '';
+  return '<button type="button" class="rei-dw-tab' + on + '" onclick="setReEnrollDrawerTab(\'' + key + '\')">'
+    + escapeHtml(label) + ' (' + count + ')</button>';
+}
+
+function setReEnrollDrawerTab(key) {
+  _reenrollDrawerTab = key;
+  _reenrollRenderPanel();
+}
+
+function openReEnrollPage() {
+  var link = $('a[onclick*="teacher-reenrollment-info"]').first();
+  if (link.length) { link[0].click(); return; }
+  if (typeof callDashboardPageSchool === 'function') callDashboardPageSchool('teacher-reenrollment-info');
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function createAdvancePaymentFromDrawer(btn, studentId, studentUserId, type) {
+  var label = (type === 'BAE') ? 'Reserve a Seat' : 'Advance Payment';
+  showConfirmTheme2(
+    'Create the ' + label + ' for next grade and email the payment link to the parent and student?',
+    function() {
+      var original = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Processing…';
+      var payload = {};
+      payload['userId'] = USER_ID;
+      payload['studentId'] = studentId;
+      payload['studentUserId'] = studentUserId;
+      payload['type'] = type;
+      getDashboardDataBasedUrlAndPayload(false, true, 'reenrollment-info-create-advance-payment', payload)
+        .then(function(res) {
+          if (res && res.status === '1' && res.state === 'SENT') {
+            showMessageTheme2(1, 'Payment link sent to parent and student.', '', false);
+            _reenrollPanelLoaded = false;
+            loadEligibleReEnrollPanel();
+            loadEligibleReEnrollBadge();
+          } else if (res && res.state === 'ALREADY_PAID') {
+            showMessageTheme2(1, (res.message || 'Already paid.'), '', false);
+            btn.disabled = true;
+            btn.textContent = 'Already paid';
+          } else if (res && res.state === 'IN_MIGRATION') {
+            showMessageTheme2(2, (res.message || 'This student is already in the re-enrollment process for the next grade.'), '', true);
+            btn.disabled = true;
+            btn.textContent = 'Already in re-enrollment';
+          } else {
+            showMessageTheme2(0, (res && res.message) ? res.message : 'Could not create the payment. Please try again.', '', true);
+            btn.disabled = false;
+            btn.innerHTML = original;
+          }
+        });
+    },
+    { title: label, confirmLabel: 'Yes, create & send' }
+  );
+}
+
+function _reenrollDrawerStyles() {
+  if (document.getElementById('rei-dw-styles')) return;
+  var css = '<style id="rei-dw-styles">'
+    + '.rei-dw-head{padding:14px 14px 10px;border-bottom:1px solid #e9ecef;}'
+    + '.rei-dw-title{display:flex;align-items:center;font-weight:700;font-size:1rem;color:var(--pc,#0d6efd);}'
+    + '.rei-dw-sub{font-size:.76rem;color:#6c757d;margin-top:4px;line-height:1.4;}'
+    + '.rei-dw-tabs{display:flex;gap:4px;margin-top:10px;flex-wrap:wrap;}'
+    + '.rei-dw-tab{padding:4px 10px;border-radius:16px;border:1px solid #dee2e6;background:#fff;font-size:.74rem;cursor:pointer;color:#344054;}'
+    + '.rei-dw-tab.on{background:var(--pc,#0d6efd);border-color:var(--pc,#0d6efd);color:#fff;font-weight:600;}'
+    + '.rei-dw-list{overflow-y:auto;max-height:calc(100vh - 230px);padding:8px;}'
+    + '.rei-dw-card{border:1px solid #e9ecef;border-radius:8px;padding:10px 12px;margin-bottom:8px;}'
+    + '.rei-dw-card.sent{background:#f7f9fd;}'
+    + '.rei-dw-row1{display:flex;align-items:center;justify-content:space-between;gap:8px;}'
+    + '.rei-dw-name{font-size:.86rem;}'
+    + '.rei-dw-meta{display:flex;gap:10px;flex-wrap:wrap;font-size:.76rem;color:#444;margin-top:4px;}'
+    + '.rei-dw-pct{font-weight:600;}'
+    + '.rei-dw-bar{height:5px;border-radius:3px;background:#dde3ee;overflow:hidden;margin-top:6px;}'
+    + '.rei-dw-bar i{display:block;height:100%;background:var(--pc,#0d6efd);border-radius:3px;}'
+    + '.rei-dw-send{padding:4px 9px;border-radius:6px;border:1px solid var(--sc,#198754);background:var(--sc,#198754);color:#fff;font-size:.72rem;font-weight:600;cursor:pointer;white-space:nowrap;}'
+    + '.rei-dw-send:disabled{opacity:.6;cursor:not-allowed;}'
+    + '.rei-dw-send.alt{background:#fff;color:var(--pc,#0d6efd);border-color:var(--pc,#0d6efd);}'
+    + '.rei-dw-actions{display:flex;flex-direction:column;gap:4px;align-items:flex-end;}'
+    + '.rei-dw-pill{padding:3px 9px;border-radius:12px;background:#fff6e5;color:var(--wc,#c47a00);font-size:.72rem;font-weight:600;white-space:nowrap;}'
+    + '.rei-dw-view{display:inline-block;margin-top:6px;font-size:.74rem;color:var(--pc,#0d6efd);}'
+    + '.rei-dw-foot{display:block;padding:10px 14px;border-top:1px solid #e9ecef;font-size:.78rem;color:var(--pc,#0d6efd);}'
+    + '.rei-dw-empty{padding:30px 14px;text-align:center;color:#6c757d;}'
+    + '</style>';
+  $('head').append(css);
+}
+_reenrollDrawerStyles();

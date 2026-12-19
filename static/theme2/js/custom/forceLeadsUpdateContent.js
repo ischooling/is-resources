@@ -209,7 +209,7 @@ function forceDemoUpdateModalContent(data){
 							</thead>
 							<tbody>`
 								+demoDetailsModalBodyContent(data.details.allowCallhippoService,data.details.callhippoBypassNumber,data.details.demoDetails.demoDetails,data.details.remarkMendatory,data.details.minRemarkCount);
-								//console.log(data)
+								
 							html+=
 							`</tbody>
 						</table>
@@ -347,7 +347,7 @@ function forceLeadUpdateModalContent(data){
 							</thead>
 							<tbody>`
 								+leadDetailsModalBodyContent(data.details.allowCallhippoService,data.details.callhippoBypassNumber,data.details.leadDetails.leadDetails,data.details.statusList,data.details.remarkMendatory,data.details.minRemarkCount);
-								//console.log(data)
+								
 							html+=
 							`</tbody>
 						</table>

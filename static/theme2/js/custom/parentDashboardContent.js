@@ -63,17 +63,37 @@ async function renderParentDashboardContent(){
         return;
     }
     await openParentChildDashboard(alreadySelectedId || students[0].userId);
+    // A child was already picked (no picker, so no contact check here): the pop-up still waits for any other pop-up.
+    startTeacherAnnouncementPopup();
+}
+
+// Important teacher announcements pop-up "1 of N" (65_2_0, teacherAnnouncementPopup.js). Its two files are loaded
+// here the first time: the parent dashboard is first drawn by the JSP (DashboardRightSideContent.jsp), not through
+// pageConfig.js. It shows once per page load and waits while another pop-up is open.
+async function startTeacherAnnouncementPopup(){
+    try{
+        if(typeof tapStart !== 'function' && typeof loadScript === 'function'){
+            await loadScript([{ role: "", fileName: ["teacherAnnouncementPopupContent.js", "teacherAnnouncementPopup.js"] }]);
+        }
+        if(typeof tapStart === 'function'){
+            tapStart();
+        }
+    }catch(e){
+        console.error('startTeacherAnnouncementPopup', e);
+    }
 }
 
 function renderParentChildSelectionScreen(){
     hideParentChildPickerChrome();
     $('#dashboardContentInHTML').html(getParentChildSelectionContent(STUDENT_LIST));
-    // Contact check first; the app-install popup follows once it is closed (or has nothing to show).
+    // Contact check first; the app-install popup follows once it is closed (or has nothing to show), then the
+    // important teacher announcements (they wait until the app-install popup is closed).
     if(typeof initAppInstallNotification === 'function'){
         if(typeof contactCheckThen === 'function'){
-            contactCheckThen(function(){ initAppInstallNotification(); });
+            contactCheckThen(function(){ initAppInstallNotification(); startTeacherAnnouncementPopup(); });
         }else{
             initAppInstallNotification();
+            startTeacherAnnouncementPopup();
         }
     }
 }
@@ -721,14 +741,8 @@ function getMobileBottomControlViewContent(){
             <span class="counts-badge badge badge-pill badge-danger ml-0 mr-2 schoolDiaryBadge">0</span>
         </a>`;
         if(CHAT_URL != "") {
-                const data = {
-                u: UNIQUEUUID,
-                e: DEPLOYMENT_MODE,
-                d: new Date().getTime(),
-                };
-                const jsonString = JSON.stringify(data);
-                const chatPayload = btoa(unescape(encodeURIComponent(jsonString)));
-                const chatUrl = `${CHAT_URL}/sign-in?uuid=${UNIQUEUUID}+&p=` + chatPayload;
+                // Through the portal: it mints a one-time sign-in code for the chat (ChatSsoController).
+                const chatUrl = `${BASE_URL}${CONTEXT_PATH}${SCHOOL_UUID}/chat-sso/sign-in/${UNIQUEUUID}`;
                 html += `<a href="${chatUrl}" type="button" target="_blank" class="position-relative">
                             <img src="${PATH_FOLDER_IMAGE2}Icon/sidebar/Wati.png" style="width:30px"/>
                         </a>`;

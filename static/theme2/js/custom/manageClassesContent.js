@@ -210,6 +210,12 @@ function getClassroomBody(result, userId, role, resetMeetingRights, showClassCan
 		if(role!='STUDENT' && role!='PARENT'){
 			statusActions.push(mcStatusButton('', 'showClassHistory(\'class\', '+v.meetingId+')', 'History', 'fa-history', 'btn-outline-secondary'));
 		}
+		// Teacher leave (65_2_0): this class is on the dates of the teacher's pending leave request. The teacher sees
+		// why instead of the status buttons (the server refuses the change too); History stays.
+		if(v.leaveLock){
+			statusActions=statusActions.filter(function(btn){ return btn && btn.indexOf('showClassHistory')>-1; });
+			statusText+=(statusText?'<br/>':'')+'<span class="text-warning small"><i class="fa fa-lock"></i> '+$('<span>').text(v.leaveLock).html()+'</span>';
+		}
 		markSession=mcStatusCellHtml(statusText, statusActions);
 
 		action='';

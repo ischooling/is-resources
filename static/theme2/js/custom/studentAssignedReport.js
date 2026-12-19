@@ -257,7 +257,7 @@ function getStudenLastActivityDetails(studentUserId,lmsUserId,entityId) {
 		data : JSON.stringify(data),
 		dataType : 'json',
 		success : function(data) {
-			// console.log(data);
+			// 
 		}
 	});
 }
@@ -406,7 +406,7 @@ function getTeacherPerformance(formId, elementId, callfrom, smonth, syear){
 		dataType : 'json',
 		data : JSON.stringify(getRequestForTeacherPerformance(formId, callfrom, smonth, syear)),
 		success : function(data) {
-			console.log(data)
+			
 			
 			if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 				if(data['status'] == '3'){

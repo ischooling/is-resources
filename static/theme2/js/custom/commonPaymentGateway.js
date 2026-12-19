@@ -12,7 +12,7 @@ window.addEventListener('pageshow', function (event) {
 	}
 });
 function getSchoolAdminChatButton() {
-	return `<a target="_blank" href="${CHAT_URL}/onboarding-support?uuid=${UNIQUEUUID}" class="btn btn-success btn-lg btn-block btn-shadow rounded-10 mb-3 scale-animate" style="width:92%;margin:0 auto 1rem auto;font-size:15px;">
+	return `<a target="_blank" href="${BASE_URL}${CONTEXT_PATH}${SCHOOL_UUID}/chat-sso/onboarding-support/${UNIQUEUUID}" class="btn btn-success btn-lg btn-block btn-shadow rounded-10 mb-3 scale-animate" style="width:92%;margin:0 auto 1rem auto;font-size:15px;">
 								<i class="fa fa-comments mr-2"></i>Live Chat with School Administration
 							</a>`;
 }
@@ -136,7 +136,9 @@ async function invokePaymentGateway(formId, userPaymentDetailsId, paidByUserId, 
         // Referer header, which Safari/referrer-policy can strip on a top-level launch).
         backUrl: window.location.href,
         // This browser's own id: if its checkout tab is closed and it comes back, the in-progress modal is skipped.
-        browserId: getPaymentBrowserId()
+        browserId: getPaymentBrowserId(),
+        // Token of the tracked payment link this page was opened from (fee-receipt page), so its sender gets the credit.
+        paymentLinkToken: $('#paymentLinkToken').length > 0 ? $('#paymentLinkToken').val() : ''
     };
 
     /* =========================================================================

@@ -9,7 +9,7 @@ function getReceivedTeachedProfileListRequestApi(formId, moduleId) {
 	 cache : false,
 	 timeout : 600000,
 	 success : function(data) {
-		console.log(data);
+		
 		 if (data['status'] == '0' || data['status'] == '2') {
 			 showMessageTheme2(0, data['message'],'',true);
 		 } else {
@@ -39,7 +39,7 @@ function getPendingTeachedTrainingListRequestApi(formId, moduleId) {
 	 cache : false,
 	 timeout : 600000,
 	 success : function(data) {
-		console.log(data);
+		
 		 if (data['status'] == '0' || data['status'] == '2') {
 			 showMessageTheme2(0, data['message'],'',true);
 		 } else {
@@ -70,7 +70,7 @@ function getPendingContractListRequestApi(formId, moduleId) {
 	 cache : false,
 	 timeout : 600000,
 	 success : function(data) {
-		console.log(data);
+		
 		 if (data['status'] == '0' || data['status'] == '2') {
 			 showMessageTheme2(0, data['message'],'',true);
 		 } else {
@@ -101,7 +101,7 @@ function getRejectedTeacherListRequestApi(formId, moduleId) {
 	 cache : false,
 	 timeout : 600000,
 	 success : function(data) {
-		console.log(data);
+		
 		 if (data['status'] == '0' || data['status'] == '2') {
 			 showMessageTheme2(0, data['message'],'',true);
 		 } else {
@@ -539,9 +539,8 @@ function checkLinkValid(e, src){
 			   if($('#profileApprovalId #remarksStatus').val()==1){
 				   callCommonAction('','update-teacher-request','dashboard','approve',userId,remarks,'',roleModuleId);
 			   }else if($('#profileApprovalId #remarksStatus').val()==2){
-				   $('#profileApprovalModal').modal('hide');
-				   openInactiveReasonModal(userId, remarks, roleModuleId);
-				   return false;
+				   // Decline saves straight from Add Remarks (no "Select Decline Reason" popup at this step)
+				   callCommonAction('','update-teacher-request','dashboard','decline',userId,remarks,'',roleModuleId);
 			   }else if($('#profileApprovalId #remarksStatus').val()==4){
 				   callCommonAction('','update-teacher-request','dashboard','hold',userId,remarks,'',roleModuleId);
 				   $("#status_"+userId).text('On Hold')
@@ -647,7 +646,7 @@ function getPendingVerificationProfileListRequestApi(formId, moduleId) {
 	 cache : false,
 	 timeout : 600000,
 	 success : function(data) {
-		console.log(data);
+		
 		 if (data['status'] == '0' || data['status'] == '2') {
 			 showMessageTheme2(0, data['message'],'',true);
 		 } else {
@@ -759,7 +758,7 @@ function getPendingBankDetailsProfileListRequestApi(formId, moduleId) {
 	 cache : false,
 	 timeout : 600000,
 	 success : function(data) {
-		console.log(data);
+		
 		 if (data['status'] == '0' || data['status'] == '2') {
 			 showMessageTheme2(0, data['message'],'',true);
 		 } else {

@@ -127,7 +127,7 @@ async function diaryRealtimePoll(){
         var headers = {"Accept": "application/json"};
         if(DIARY_RT.etag) headers["If-None-Match"] = DIARY_RT.etag;
         // no-store: the browser must not answer from its own cache or rewrite our 304.
-        var response = await fetch(APP_BASE_URL + "/api/diary/badge-version", {
+        var response = await fetch(APP_BASE_URL + "api/diary/badge-version", {
             method: "GET",
             credentials: "same-origin",
             cache: "no-store",

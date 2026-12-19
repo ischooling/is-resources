@@ -1817,7 +1817,6 @@ function getB2cLeadList(leaddata, objRights, roleModule){
 	}else{
 		$(".b2blead").addClass('d-none');
 	}
-	//console.log(data);
 	var campaignList = JSON.parse(leaddata.campaignList);
 	// PERF: build the full campaign <option> markup ONCE per render and cache it.
 	// Previously the entire campaign list (~1,700+ options) was inlined into EVERY

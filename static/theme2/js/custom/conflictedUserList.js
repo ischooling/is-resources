@@ -14,7 +14,6 @@ function getConflictedUserList(formId, moduleId) {
 	 cache : false,
 	 timeout : 600000,
 	 success : function(data) {
-		console.log(data);
 		 if (data['status'] == '0' || data['status'] == '2') {
 			 showMessageTheme2(0, data['message'],'',true);
 		 } else {

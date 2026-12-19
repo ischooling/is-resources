@@ -85,7 +85,7 @@ function advanceSearchStudentOrient(formId, moduleId, dataFrom, clickFrom, curre
 		timeout : 600000,
 		// async:false,
 		success : function(data) {
-			console.log(data);
+			
 			if (data['status'] == 'FAILED' || data['status'] == 'EXCEPTION' || data['status'] == 'SESSIONOUT' ) {
 				if(newTheme){
 					showMessageTheme2(0, data['message'],'',true);
@@ -426,7 +426,7 @@ function moveOrientationData(userId, roleModuleId, callFrom, currentPage, newThe
 		cache : false,
 		timeout : 600000,
 		success : function(data) {
-		   console.log(data);
+		   
 			if (data['statusCode'] == '0' || data['statusCode'] == '2' || data['status'] == 'FAILED') {
 				if(newTheme){
 					showMessageTheme2(0, data['message'],'',true);
@@ -511,7 +511,7 @@ function getStudentOrientData(moduleId, userId) {
 			async:true,
 			global : true,
 			success : function(data) {
-				console.log(data);
+				
 				if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 					if (data['status'] == '3') {
 						redirectLoginPage();
@@ -540,7 +540,7 @@ function getOrientaionAssignUser() {
 			cache : false,
 			timeout : 600000,
 			success : function(data) {
-                console.log(data);
+                
 				var assignUserList= data.assignUserList!=""?JSON.parse(data.assignUserList):"";
               
                 if (data['status'] == '0' || data['status'] == '2') {

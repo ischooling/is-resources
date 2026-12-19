@@ -642,7 +642,6 @@ function getLeadMergeB2BFormPopup(objRights){
 }
 
 function getTotalB2BLeads(data){
-	console.log(data);
 	var leadTotalData=data.leadTotalData;
 	var htmlt=getB2BLeadCount(leadTotalData)
 	$("#b2b-total-head").html(htmlt);
@@ -855,7 +854,6 @@ function getB2bLeadList(leaddata, objRights, roleModule){
 	}else{
 		$(".b2blead").addClass('d-none');
 	}
-	console.log(data);
 	var html='';
 	html+='<div class="d-flex align-items-center mb-2">';
 	html+='<input type="checkbox" id="selectLeadAll" class="ml-2" />&nbsp;All'

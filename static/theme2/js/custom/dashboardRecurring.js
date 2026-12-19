@@ -1289,7 +1289,9 @@ function callRecurringShow(formId) {
 				var availableClassCount =0;
 				var notAvailabileClassCount=0;
 				var holidayRowCount=0;
-				var totalAvailableClass = $('#totalClass').html() - $('#totalBookedClass').html();
+				// The server numbers (data-raw), not the shown ones: an Elementary student's cards show x2 (getClassRecodsContent).
+				var rawCount = function (id) { var el = $('#' + id); var raw = el.attr('data-raw'); return raw != null ? raw : el.html(); };
+				var totalAvailableClass = rawCount('totalClass') - rawCount('totalBookedClass');
 				$('.proceedRecurringClassbtn').html('<i class="fa fa-check"></i> Save');
 				for(var i=0;i<recurringclass.length;i++){
 					var isHolidayRow = recurringclass[i]['slotAvailable']=='Holiday';
@@ -1326,7 +1328,7 @@ function callRecurringShow(formId) {
 						+'<p class="mb-0"><b>Student Timezone: </b>'+recurringclass[i]['studentTime']+'</p>'
 						+(USER_ROLE == 'TEACHER' ? '' : '<p class="mb-0"><b>Admin Timezone: </b>'+recurringclass[i]['meetingDate']+" ("+recurringclass[i]['startTime']+" - "+recurringclass[i]['endTime']+')</p>')
 					+"</td>";
-					htmlRecu = htmlRecu +" <td>"+recurringStatusBadge(recurringclass[i]['slotAvailable'])+"</td>";
+					htmlRecu = htmlRecu +" <td>"+recurringStatusBadge(isHolidayRow ? recurringHolidayLabel(recurringclass[i]) : recurringclass[i]['slotAvailable'])+"</td>";
 					var reason =recurringclass[i]['slotAvailableReason'];
 					if(recurringclass[i]['slotAvailable']=='Available' && (reason==null || reason=='' || reason=='NA' || reason=='N/A')){
 						reason='Available';
@@ -1340,7 +1342,7 @@ function callRecurringShow(formId) {
 					var bookableByPlan = bookingStatus=='Can be booked';
 					var weekClassStatus =recurringclass[i]['classBookedStatus'];
 					if(isHolidayRow){
-						htmlRecu = htmlRecu +" <td><span class='badge badge-secondary'><i class='fa fa-calendar-times-o'></i> Holiday</span></td>";
+						htmlRecu = htmlRecu +" <td><span class='badge badge-secondary'><i class='fa fa-calendar-times-o'></i> "+recurringHolidayLabel(recurringclass[i])+"</span></td>";
 					}else if(bookableByPlan && (totalAvailableClass == 0 || weekClassStatus=="NA")){
 						htmlRecu = htmlRecu +" <td>Booked from "+escapeTeacherText(recurringclass[i]['drawsFrom']||'other balance')+"</td>";
 					}else if(totalAvailableClass == 0 || weekClassStatus=="NA"){
@@ -1963,7 +1965,7 @@ function bookedCalssCotentFun(subjectId, studentStandardId,startDate,endDate) {
 		cache: false,
 		timeout: 600000,
 		success: function (data) {
-			console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 				if (data['status'] == '3') {
 					redirectLoginPage();
@@ -1988,6 +1990,9 @@ function bookedCalssCotentFun(subjectId, studentStandardId,startDate,endDate) {
 
 function getClassRecodsContent(data){
 	ensureRecurringUiStyles();
+	// Elementary: every count in these cards is shown x2 for teacher and admin (user, 9 Dec 2026), like the balance box
+	// (balanceTilesFactor). Display only: data-raw keeps the server number for the code that reads it back.
+	var factor = (typeof USER_ROLE != 'undefined' && USER_ROLE != 'STUDENT' && USER_ROLE != 'PARENT') ? balanceTilesFactor(true) : 1;
 	var tiles = [
 		{label:'Total', id:'totalClass', value:data.total, tone:'primary', icon:'fa-calendar'},
 		{label:'Booked', id:'totalBookedClass', value:data.booked, tone:'success', icon:'fa-check-circle'},
@@ -2003,7 +2008,7 @@ function getClassRecodsContent(data){
 		html += '<div class="rc-tile rc-tone-'+t.tone+'">'
 			+ '<span class="rc-tile-icon"><i class="fa '+t.icon+'"></i></span>'
 			+ '<span class="rc-tile-text"><span class="rc-tile-label">'+t.label+'</span>'
-			+ '<span class="rc-tile-value"'+(t.id ? ' id="'+t.id+'"' : '')+'>'+t.value+'</span></span>'
+			+ '<span class="rc-tile-value"'+(t.id ? ' id="'+t.id+'"' : '')+' data-raw="'+t.value+'">'+balanceTilesCount(t.value, factor)+'</span></span>'
 			+ '</div>';
 	});
 	html += '</div>';
@@ -2035,9 +2040,18 @@ function ensureRecurringUiStyles(){
 	$('<style id="recurringUiStyles"></style>').text(css).appendTo('head');
 }
 
+/**
+ * 65_2_0 phase 5B: the shown word of a skipped (holiday) row: "On leave" when the day is the teacher's approved
+ * leave day (the server sends classBookedStatus "On leave"), else "Holiday". The row stays a Holiday row for every
+ * count and check (slotAvailable / bookingStatus are still 'Holiday').
+ */
+function recurringHolidayLabel(row){
+	return row && row.classBookedStatus=='On leave' ? 'On leave' : 'Holiday';
+}
+
 function recurringStatusBadge(value){
 	var text = value==null ? '' : String(value);
-	var tone = text=='Available' ? 'ok' : (text=='Holiday' ? 'holiday' : (text=='NA' ? 'warn' : 'no'));
+	var tone = text=='Available' ? 'ok' : ((text=='Holiday' || text=='On leave') ? 'holiday' : (text=='NA' ? 'warn' : 'no'));
 	if(text==''){
 		return '';
 	}
@@ -2151,23 +2165,24 @@ function teacherBookingRulesCard() {
 		+ '</ul></div>';
 }
 
-function teacherBalanceTilesHtml(t, title) {
+function teacherBalanceTilesHtml(t, title, factor) {
 	if (!t) {
 		return '';
 	}
 	var tile = function (cls, n, label, sub) {
 		return '<div class="tb-tile ' + cls + '"><span class="tb-n">' + n + '</span><span class="tb-l">' + label + '<small>' + sub + '</small></span></div>';
 	};
-	var schoolAdded = t.schoolAddedUsed + (t.schoolAddedLimit != null ? ' <em>of ' + t.schoolAddedLimit + '</em>' : '');
+	var x = function (n) { return balanceTilesCount(n, factor); };
+	var schoolAdded = x(t.schoolAddedUsed) + (t.schoolAddedLimit != null ? ' <em>of ' + x(t.schoolAddedLimit) + '</em>' : '');
 	return '<div class="tb-box">' + (title ? '<div class="tb-title">' + escapeTeacherText(title) + ' · balance before this booking</div>' : '')
 		+ '<div class="tb-tiles">'
-		+ tile('tb-c', t.complimentary, 'Complimentary', 'left this week')
-		+ tile('tb-r', t.rescheduled, 'Rescheduled', 'open')
-		+ tile('tb-e', t.extra, 'Extra', 'left')
+		+ tile('tb-c', x(t.complimentary), 'Complimentary', 'left this week')
+		+ tile('tb-r', x(t.rescheduled), 'Rescheduled', 'open')
+		+ tile('tb-e', x(t.extra), 'Extra', 'left')
 		+ tile('tb-a', schoolAdded, 'School-added', 'this year')
-		+ tile('tb-t', '<span class="tbTotal">' + (TB_LAST_COUNTS.total != null ? TB_LAST_COUNTS.total : '-') + '</span>', 'Total', 'classes')
-		+ tile('tb-b', '<span class="tbBooked">' + (TB_LAST_COUNTS.booked != null ? TB_LAST_COUNTS.booked : '-') + '</span>', 'Booked', 'classes')
-		+ tile('tb-g', '<span class="tbLeft">' + (TB_LAST_COUNTS.left != null ? TB_LAST_COUNTS.left : '-') + '</span>', 'Left', 'classes')
+		+ tile('tb-t', '<span class="tbTotal">' + (TB_LAST_COUNTS.total != null ? x(TB_LAST_COUNTS.total) : '-') + '</span>', 'Total', 'classes')
+		+ tile('tb-b', '<span class="tbBooked">' + (TB_LAST_COUNTS.booked != null ? x(TB_LAST_COUNTS.booked) : '-') + '</span>', 'Booked', 'classes')
+		+ tile('tb-g', '<span class="tbLeft">' + (TB_LAST_COUNTS.left != null ? x(TB_LAST_COUNTS.left) : '-') + '</span>', 'Left', 'classes')
 		+ '</div></div>';
 }
 
@@ -2210,7 +2225,7 @@ function ensureTeacherBookingStyles() {
 	$('<style id="teacherBookingStyles"></style>').text(css).appendTo('head');
 }
 
-function loadTeacherClassCounts(studentStandardId, subjectId) {
+function loadTeacherClassCounts(studentStandardId, subjectId, factor) {
 	var data = { userId: USER_ID, subjectId: subjectId, studentStandardId: studentStandardId, callFrom: USER_ROLE, startDate: '', endDate: '', dateType: '' };
 	$.ajax({
 		type: 'GET',
@@ -2223,20 +2238,34 @@ function loadTeacherClassCounts(studentStandardId, subjectId) {
 			var c = r && r.subjectCountDatials;
 			if (c) {
 				TB_LAST_COUNTS = { total: c.total, booked: c.booked, left: c.left };
-				$('.tbTotal').text(c.total);
-				$('.tbBooked').text(c.booked);
-				$('.tbLeft').text(c.left);
+				$('.tbTotal').text(balanceTilesCount(c.total, factor));
+				$('.tbBooked').text(balanceTilesCount(c.booked, factor));
+				$('.tbLeft').text(balanceTilesCount(c.left, factor));
 			}
 		}
 	});
 }
 
-// TEMPORARY (user, 8 Dec 2026: "it will come back in two days"): teachers do not see the balance box for an
-// Elementary student (grade picked on the form = STANDARD_ID 11-17 or 19), neither on the Book a Class form
-// (#teacherFormBalanceTiles) nor in the Validate popup (#teacherBookingTiles). Other grades still show it, and so does
-// the admin Recurring Class page. To bring it back, set this to false. The booking rules card gets its numbers from
-// loadTeacherRuleSettings, so it does not need the tiles call.
-var HIDE_TEACHER_BALANCE_TILES = true;
+// Off since 9 Dec 2026 (user: show the box again, with Elementary counts x2, see balanceTilesFactor). From 8 to 9 Dec 2026
+// it was true: teachers did not see the balance box for an Elementary student, neither on the Book a Class form
+// (#teacherFormBalanceTiles) nor in the Validate popup (#teacherBookingTiles). Set it to true to hide it again that way.
+var HIDE_TEACHER_BALANCE_TILES = false;
+
+// Elementary (STANDARD_ID 11-17 or 19, the same range as isElementaryStandard in jquery.commonFunction.js, which can be an
+// old cached copy): every count in the balance box is shown x2, for teacher and admin (user, 9 Dec 2026). Display only:
+// the server's numbers and every booking rule are unchanged. The grade comes from the form that opened the box: the
+// admin Recurring Class page (#recurringClass, allowAdmin) or the teacher Book a Class form (#classroomSessionFilter).
+function balanceTilesFactor(allowAdmin) {
+	var adminGrade = allowAdmin ? $('#recurringClass #standardId') : $();
+	var standardId = parseInt((adminGrade.length ? adminGrade : $('#classroomSessionFilter #standardId')).val(), 10);
+	return (standardId >= 11 && standardId <= 17) || standardId === 19 ? 2 : 1;
+}
+
+// A count from the server, as the box shows it (x factor); anything that is not a number is shown as it is.
+function balanceTilesCount(n, factor) {
+	var v = Number(n);
+	return n == null || n === '' || isNaN(v) || !(factor > 1) ? n : v * factor;
+}
 
 function hideTeacherBalanceTiles() {
 	if (!HIDE_TEACHER_BALANCE_TILES || typeof USER_ROLE == 'undefined' || USER_ROLE != 'TEACHER') {
@@ -2274,9 +2303,10 @@ function loadTeacherBalanceTiles(target, studentStandardId, subjectId, allowAdmi
 			var student = $('#classroomSessionFilter #studentName option:selected').text().split(' (')[0] || (allowAdmin ? $.trim($('#recurringClass #studentName').val() || '') : '');
 			var course = $('#classroomSessionFilter #subjectIds option:selected').text().split(' (')[0] || (allowAdmin ? $('#recurringClass #subjectIds option:selected').text().split(' (')[0] : '');
 			var title = student && course ? student + ' · ' + tilesCourseWithSecond(course, allowAdmin) : '';
-			$(target).html(response.status == '1' ? teacherBalanceTilesHtml(response.tiles, title) : '');
+			var factor = balanceTilesFactor(allowAdmin);
+			$(target).html(response.status == '1' ? teacherBalanceTilesHtml(response.tiles, title, factor) : '');
 			if (response.status == '1' && response.tiles) {
-				loadTeacherClassCounts(studentStandardId, response.tiles.countSubjectId != null ? response.tiles.countSubjectId : subjectId);
+				loadTeacherClassCounts(studentStandardId, response.tiles.countSubjectId != null ? response.tiles.countSubjectId : subjectId, factor);
 				if (response.tiles.cancelCutoffHours != null) {
 					$('#tbRuleCancelHours').text(response.tiles.cancelCutoffHours);
 				}
@@ -2368,7 +2398,8 @@ function enhanceTeacherValidation(rows, ctx) {
 		var reasonBold = status == 'Can be booked' && r.fromAnotherWeek;
 		var reason = r.bookingReason ? '<div class="font-12' + (reasonBold ? ' font-weight-bold' : '') + '">' + escapeTeacherText(r.bookingReason).split('~').join('<br>') + '</div>' : '';
 		var saBg = '';
-		$(this).append('<td' + saBg + '>' + (status ? '<span class="' + pill + '"' + (schoolAddedRow ? ' style="background:#ffc107 !important;color:#000 !important"' : '') + '>' + escapeTeacherText(status) + '</span>' : '') + reason + '</td>');
+		var shownStatus = status == 'Holiday' ? recurringHolidayLabel(r) : status;
+		$(this).append('<td' + saBg + '>' + (status ? '<span class="' + pill + '"' + (schoolAddedRow ? ' style="background:#ffc107 !important;color:#000 !important"' : '') + '>' + escapeTeacherText(shownStatus) + '</span>' : '') + reason + '</td>');
 		$(this).append('<td' + saBg + '>' + (r.drawsFrom ? '<span class="rc-badge ' + 'rc-badge-holiday' + '">' + escapeTeacherText(r.drawsFrom) + '</span>' : '—') + '</td>');
 	});
 	if (USER_ROLE != 'TEACHER') {

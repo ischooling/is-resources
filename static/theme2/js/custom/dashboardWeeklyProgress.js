@@ -279,7 +279,7 @@ function getStudentMailHistory(weeklyReportId, userId, uniueId, courseProviderId
 		cache : false,
 		timeout : 600000,
 		success : function(data) {
-			//console.log(data);
+			
 			customLoader(false);
 			if (data['status'] == '0' || data['status'] == '2' || data['status'] == 'ERROR') {
 				if (typeof SMSErrorLogger !== 'undefined') {

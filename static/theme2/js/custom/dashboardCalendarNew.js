@@ -1985,7 +1985,7 @@ var FEEDBACK_EVENT_MAP = (typeof FEEDBACK_EVENT_MAP !== "undefined" && FEEDBACK_
     }
 
     function bindTopbarEvents() {
-        console.log("studentCalendarState",studentCalendarState)
+        // console.log("studentCalendarState",studentCalendarState)
         $(document).off("click.dashboardCalendarNew", "#dashboardCalendarPrev");
         $(document).on("click.dashboardCalendarNew", "#dashboardCalendarPrev", function() {
             if (studentCalendarState.viewName === "today") {
@@ -2989,7 +2989,7 @@ var FEEDBACK_EVENT_MAP = (typeof FEEDBACK_EVENT_MAP !== "undefined" && FEEDBACK_
     // (mirrors the legacy dashboardCalendar.js handleSchoolCalendarResponse), so a
     // dummy student and a real student go through identical event processing.
     function handleNewSchoolCalendarResponse(data, formId, userId, uniqueId, viewName, startdate, enddate, flag, resolve, reject) {
-        console.log(data);
+        
         if (data.status === "0" || data.status === "2") {
             showMessageTheme2(0, data.message);
             resolve([]);
@@ -3012,7 +3012,7 @@ var FEEDBACK_EVENT_MAP = (typeof FEEDBACK_EVENT_MAP !== "undefined" && FEEDBACK_
         studentCalendarState.masterEvents = events.map(event =>
             normalizeCalendarEvent(event, data.courseDetails)
         );
-        console.log("studentCalendarState", studentCalendarState)
+        // console.log("studentCalendarState", studentCalendarState)
         applyFilters();
         IS_CLASS_LIVE = checkIfAnyClassRunning(studentCalendarState.filteredEvents);
         studentCalendarState.liveClassCheckedAt = Date.now();
@@ -3076,7 +3076,7 @@ var FEEDBACK_EVENT_MAP = (typeof FEEDBACK_EVENT_MAP !== "undefined" && FEEDBACK_
                 timeout: 600000,
                 async: true,
                 success: function(data) {
-                    console.log(data)
+                    
                     handleNewSchoolCalendarResponse(data, formId, userId, uniqueId, viewName, startdate, enddate, flag, resolve, reject);
                 },
                 error: function(error) {

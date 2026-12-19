@@ -334,7 +334,8 @@ $(function () {
 	// Export = the last query that ran, all of its rows, in its own order; the table's filters are not applied.
 	$('#dqExport').on('click', function () {
 		if (dataQueryState.sql) {
-			dataQueryDownload('data-query-export', { q: dataQueryEncode(dataQueryState.sql) });
+			// A form POST sends no X-Account header, so the account goes in the URL (two accounts in one browser).
+			dataQueryDownload('data-query-export/' + UNIQUEUUID, { q: dataQueryEncode(dataQueryState.sql) });
 		}
 	});
 });

@@ -373,7 +373,7 @@ function advanceTeacherSearch(formId, moduleId) {
 		dataType: "json",
 		async: true,
 		success: function (data) {
-			console.log(data);
+			
 			if (data.status === "success") {
 				$("#manageProfileTeacherContent").show();
 				let htmlContent = "";

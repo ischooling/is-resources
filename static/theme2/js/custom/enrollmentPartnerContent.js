@@ -538,7 +538,7 @@ async function renderEnrollmentPartnerTracker(UNIQUEUUID, MAINTENANCEDOWNTIME,pa
 	schoolSettingsLinks = await getSchoolSettingsLinks(SCHOOL_ID);
 	var data = getEnrollmentPartnerTracker(payload);
 	$("body").append(renderEnrollmentPartnerTrackerContent(UNIQUEUUID, MAINTENANCEDOWNTIME,payload, data));
-	console.log(data)
+	
 	$(document).ready(function(){
 		$('[data-toggle="popover"]').popover()
 	})

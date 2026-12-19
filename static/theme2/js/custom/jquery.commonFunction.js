@@ -1422,6 +1422,106 @@ function hideMessageTheme2(){
 	$('.message-hide-bar').css({'width':'100%',});
 }
 
+/*
+ * Reusable themed confirmation modal — the app's standard "Are you sure?" dialog,
+ * so features never fall back to the browser's native window.confirm() box.
+ * Uses the native <dialog> element (modal), which the browser makes accessible,
+ * focus-trapped, Esc-dismissable and top-layered for us.
+ *
+ *   showConfirmTheme2('Delete this item?', function () { ...run on Yes... });
+ *   showConfirmTheme2(message, onConfirm, { title, confirmLabel, cancelLabel, danger });
+ *
+ * The safe action (Cancel) is auto-focused; onConfirm runs only when the user
+ * clicks the confirm button. Esc / backdrop close = cancel (onConfirm not called).
+ */
+function showConfirmTheme2(message, onConfirm, opts) {
+    opts = opts || {};
+    if (!document.getElementById('confirmDialogTheme2Styles')) {
+        var style = document.createElement('style');
+        style.id = 'confirmDialogTheme2Styles';
+        style.textContent =
+            // Centred explicitly: some legacy pages (e.g. the transcript print page) carry CSS or a
+            // quirks doctype that breaks the browser's default margin:auto centring of a modal <dialog>.
+            '#confirmDialogTheme2{position:fixed;inset:0;margin:auto;block-size:fit-content;max-block-size:calc(100vh - 32px);'
+            + 'inline-size:min(440px,calc(100vw - 32px));border:none;border-radius:16px;padding:0;overflow:hidden;background:#fff;'
+            + 'color:#2b3442;box-shadow:0 24px 60px rgba(16,24,40,.28);opacity:0;transform:scale(.94);'
+            + 'transition-property:opacity,transform,display,overlay;transition-duration:.22s;transition-timing-function:ease-out;transition-behavior:allow-discrete;}'
+            + '#confirmDialogTheme2[open]{opacity:1;transform:scale(1);}'
+            + '@starting-style{#confirmDialogTheme2[open]{opacity:0;transform:scale(.94);}}'
+            + '#confirmDialogTheme2::backdrop{background-color:rgba(16,24,40,0);backdrop-filter:blur(0px);overscroll-behavior:contain;'
+            + 'transition-property:background-color,backdrop-filter,display,overlay;transition-duration:.22s;transition-timing-function:ease-out;transition-behavior:allow-discrete;}'
+            + '#confirmDialogTheme2[open]::backdrop{background-color:rgba(16,24,40,.5);backdrop-filter:blur(3px);}'
+            + '@starting-style{#confirmDialogTheme2[open]::backdrop{background-color:rgba(16,24,40,0);backdrop-filter:blur(0px);}}'
+            + '#confirmDialogTheme2 .cdt2-head{display:flex;align-items:center;gap:14px;padding:22px 24px 14px;}'
+            + '#confirmDialogTheme2 .cdt2-icon{flex:none;inline-size:46px;block-size:46px;border-radius:50%;display:grid;place-items:center;font-size:20px;}'
+            + '#confirmDialogTheme2 .cdt2-icon.is-danger{background:#fdecec;color:#d63333;}'
+            + '#confirmDialogTheme2 .cdt2-icon.is-primary{background:#e8f0fe;color:var(--pc,#0d6efd);}'
+            + '#confirmDialogTheme2 .cdt2-title{margin:0;font-size:1.12rem;font-weight:700;color:#1f2937;line-height:1.3;}'
+            + '#confirmDialogTheme2 .cdt2-body{padding:0 24px 4px 84px;}'
+            + '#confirmDialogTheme2 .cdt2-msg{margin:0;font-size:.92rem;line-height:1.55;color:#475467;}'
+            + '#confirmDialogTheme2 .cdt2-icon svg{inline-size:24px;block-size:24px;}'
+            + '#confirmDialogTheme2 .cdt2-actions{display:flex;justify-content:flex-end;gap:10px;padding:18px 24px 22px;margin:0;}'
+            // Buttons are styled fully here (not via Bootstrap .btn): some pages that use this modal,
+            // like the transcript print page, do not load Bootstrap or FontAwesome at all.
+            + '#confirmDialogTheme2 .cdt2-actions button{min-width:112px;border:1px solid transparent;border-radius:9px;padding:10px 18px;'
+            + 'font-family:inherit;font-size:.9rem;font-weight:600;cursor:pointer;transition:filter .15s,background-color .15s;}'
+            + '#confirmDialogTheme2 .cdt2-cancel{background:#fff;color:#475467;border-color:#cbd2dc;}'
+            + '#confirmDialogTheme2 .cdt2-cancel:hover{background:#f3f5f8;}'
+            + '#confirmDialogTheme2 .cdt2-ok{color:#fff;}'
+            + '#confirmDialogTheme2 .cdt2-ok.is-primary{background:var(--pc,#0d6efd);}'
+            + '#confirmDialogTheme2 .cdt2-ok.is-danger{background:#d63333;}'
+            + '#confirmDialogTheme2 .cdt2-ok:hover{filter:brightness(.93);}'
+            + '#confirmDialogTheme2 button:focus-visible{outline:3px solid rgba(13,110,253,.4);outline-offset:1px;}'
+            + '@media (max-width:480px){#confirmDialogTheme2 .cdt2-body{padding-left:24px;}}'
+            + '@media (prefers-reduced-motion:reduce){#confirmDialogTheme2{transform:none;transition-duration:.12s;}@starting-style{#confirmDialogTheme2[open]{transform:none;}}}';
+        document.head.appendChild(style);
+    }
+    var dlg = document.getElementById('confirmDialogTheme2');
+    if (!dlg) {
+        dlg = document.createElement('dialog');
+        dlg.id = 'confirmDialogTheme2';
+        dlg.setAttribute('closedby', 'closerequest');
+        dlg.setAttribute('aria-labelledby', 'cdt2-title');
+        dlg.innerHTML =
+            '<div class="cdt2-head">'
+            + '<span class="cdt2-icon" aria-hidden="true"></span>'
+            + '<h2 id="cdt2-title" class="cdt2-title"></h2>'
+            + '</div>'
+            + '<div class="cdt2-body"><p class="cdt2-msg"></p></div>'
+            + '<form method="dialog" class="cdt2-actions">'
+            + '<button type="submit" value="cancel" class="cdt2-cancel" autofocus></button>'
+            + '<button type="submit" value="confirm" class="cdt2-ok"></button>'
+            + '</form>';
+        document.body.appendChild(dlg);
+    }
+    dlg.querySelector('.cdt2-title').textContent = opts.title || 'Please confirm';
+    dlg.querySelector('.cdt2-msg').textContent = message || 'Are you sure?';
+    dlg.querySelector('.cdt2-cancel').textContent = opts.cancelLabel || 'Cancel';
+    var ok = dlg.querySelector('.cdt2-ok');
+    ok.textContent = opts.confirmLabel || 'Yes';
+    ok.className = 'cdt2-ok ' + (opts.danger ? 'is-danger' : 'is-primary');
+    // Icon follows the tone: a warning triangle for destructive confirms, a help mark otherwise.
+    // Inline SVG (not an icon font) so it renders on pages that do not load FontAwesome.
+    var iconWrap = dlg.querySelector('.cdt2-icon');
+    iconWrap.className = 'cdt2-icon ' + (opts.danger ? 'is-danger' : 'is-primary');
+    iconWrap.innerHTML = opts.danger
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><line x1="12" y1="9" x2="12" y2="13.5"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    dlg.onclose = function () {
+        var choice = dlg.returnValue;
+        dlg.returnValue = '';
+        if (choice === 'confirm' && typeof onConfirm === 'function') {
+            onConfirm();
+        }
+    };
+    if (typeof dlg.showModal === 'function') {
+        dlg.showModal();
+    } else if (window.confirm(message)) {
+        // Very old browser with no <dialog>: fall back to native confirm.
+        if (typeof onConfirm === 'function') onConfirm();
+    }
+}
+
 // Global timer references
 var messageTheme2Timer = null;
 var messageTheme2HideTimer = null;
@@ -5805,6 +5905,36 @@ function copyToClipboardNew(elementId, messageElementId) {
 //   $(showmsgEle).removeClass("btn-primary");
 //   $(showmsgEle).addClass("btn-success");
 // }
+
+/**
+ * "Copy Payment Link" button: records the copy as a payment link sent by the logged-in admin (PAYMENT_LINK_SEND)
+ * and copies the link with its own tracking token. The first click on a link asks the server; later clicks
+ * copy the same tracked link again. If the server call fails, the plain link is copied.
+ * The call is synchronous on purpose: browsers only allow copying inside the click itself.
+ * copyFunction: the existing copy helper of that screen (copyToClipboard, copyToClipboardNew or copyURL).
+ */
+function copyPaymentLink(elementId, copyFunction, messageElementId) {
+  var $input = $("#" + elementId);
+  var link = $input.val();
+  // ask the server only for a link not tracked yet (the screen may have put a new link in the box since)
+  if (link && link !== $input.data("trackedLink")) {
+    $.ajax({
+      type: "POST",
+      contentType: APPLICATION_JSON_VALUE,
+      url: getURLForHTML('dashboard', 'payment-link-copy'),
+      data: JSON.stringify({ paymentLink: link }),
+      dataType: 'json',
+      async: false,
+      success: function (resp) {
+        if (resp && resp.status == '1' && resp.paymentLink) {
+          $input.val(resp.paymentLink);
+          $input.data("trackedLink", resp.paymentLink);
+        }
+      }
+    });
+  }
+  copyFunction(elementId, messageElementId);
+}
 
 function copyToClipboard(elementId, showElement) {
   $("#" + elementId).attr("disabled", false);

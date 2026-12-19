@@ -128,7 +128,6 @@ function getRequestForPartnerEnrolledList(formId,callFrom){
 	// enrollmentListFilterDTO['pageSize']= $("#"+formId+" #pageSize").val() == "" ? 25 : parseInt($("#"+formId+" #pageSize").val());
 	// enrollmentListFilterDTO['pageNo']=currentPageB2bPartnerEnrollmentList;
 	data['enrollmentListFilterDTO']=enrollmentListFilterDTO;
-	console.log(data)
 	return data;
 }
 

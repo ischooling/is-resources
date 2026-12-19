@@ -275,6 +275,12 @@ async function callUserLoginFun(formId, moduleId, loginType) {
 				if(redirectUrl.startsWith('http')){
 					if(loginType=='FRESH'){
 						showMessage(true, data.message);
+						// Signed in from a link that needed it (?return=, added by the server): go back there.
+						var backTo = safeLoginReturn();
+						if (backTo) {
+							window.location.href = backTo;
+							return false;
+						}
 						goAhead(redirectUrl, data['userLoginHash']);
 						//sync one by one all static contents
 						// getCommonCustomScript(data['userId'],SCHOOL_ID);
@@ -314,4 +320,23 @@ async function callUserLoginFun(formId, moduleId, loginType) {
 			}
 		}
 	});
+}
+
+
+/**
+ * The page to go back to after signing in: the login page's ?return= when it is a path of this school ("/<school>/…"),
+ * never another site; null otherwise. The server only adds same-school paths; this checks again.
+ */
+function safeLoginReturn() {
+	try {
+		var back = new URLSearchParams(window.location.search).get('return');
+		if (!back || back.length > 1000 || typeof SCHOOL_UUID !== 'string' || back.indexOf('/' + SCHOOL_UUID + '/') !== 0
+				|| back.indexOf('//') === 0 || back.indexOf('\\') !== -1 || back.indexOf('://') !== -1
+				|| /[\u0000-\u001f]/.test(back) || back.indexOf('/common/login') !== -1) {
+			return null;
+		}
+		return BASE_URL + CONTEXT_PATH + back.substring(1);
+	} catch (e) {
+		return null;
+	}
 }

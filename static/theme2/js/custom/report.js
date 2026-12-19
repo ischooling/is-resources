@@ -192,7 +192,7 @@ function getReportStudentCount(reportTitle, stanardId, reporttype, callfrom){
 		timeout : 600000,
 		async:true,
 		success : function(data) {
-			console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2'|| data.statusResponse['status'] == 'FAILED' || data['status'] == '3') {
 				if(data['status'] == '3'){
 					redirectLoginPage();

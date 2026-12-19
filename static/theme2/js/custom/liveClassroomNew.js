@@ -136,7 +136,7 @@ function getSchoolClassTime(){
       data : JSON.stringify(data),
       dataType : 'json',
       success : function(data) {
-        console.log(data);
+        
        if (data['status'] == '0' || data['status'] == '2'|| data['status'] == '3') {
               if(data['status'] == '3'){
                   redirectLoginPage();

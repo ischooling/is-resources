@@ -51,6 +51,7 @@ function getCallRequestForAdvanceTranscriptSearchStudent(formId, moduleId){
 	advanceTranscriptSearchDTO['schoolUUID'] = SCHOOL_UUID;
 	advanceTranscriptSearchDTO['schoolId'] = SCHOOL_ID;
 	advanceTranscriptSearchDTO['transcriptStatus'] = $("#"+formId+" #transcriptStatus").select2('val');
+	advanceTranscriptSearchDTO['transcriptHoldReasonId'] = $("#"+formId+" #transcriptHoldReasonId").select2('val');
 	requestTranscriptSearch['advanceTranscriptSearchDTO'] = advanceTranscriptSearchDTO;
 	authentication['hash'] = getHash();
 	authentication['schoolUUID'] = SCHOOL_UUID;
@@ -74,6 +75,7 @@ function advanceTranscriptSearchStudentReset(formId){
 	$("#"+formId+" #countryId").val('').trigger('change');
 	$("#"+formId+" #studentRollNumber").val('');
 	$("#"+formId+" #sortBy").val('DESC').trigger('change');
+	$("#"+formId+" #transcriptHoldReasonId").val('0').trigger('change');
 
 	$("#"+formId+" #startPosition").val('0');
 	$("#"+formId+" #numberOfRecords").val('25');

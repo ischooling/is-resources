@@ -26,7 +26,7 @@ function getShoolDashboardData(moduleId, userId) {
 			async:true,
 			global : true,
 			success : function(data) {
-				//console.log(data);
+				
 				if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 					if (data['status'] == '3') {
 						redirectLoginPage();
@@ -56,7 +56,7 @@ function getSchoolUserCountData() {
 			cache : false,
 			timeout : 600000,
 			success : function(data) {
-				//console.log(data);
+				
 				if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 					if (data['status'] == '3') {
 						redirectLoginPage();

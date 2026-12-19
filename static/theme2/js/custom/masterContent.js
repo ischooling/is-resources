@@ -752,7 +752,7 @@ function getTimeZonesList(formId, elementId, elementIdCheck,offsetForDate){
 		global:false,
 		async : false,
 		success : function(data) {
-			//console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2') {
 				showMessage(true, data['message']);
 			} else {
@@ -4105,10 +4105,8 @@ function getAnnouncementAndNewsContent() {
     //   }
 	
 	if(!showOnlyReleaseNote && CHAT_URL != "" && USER_ROLE != "DIRECTOR") {
-        var data = {u: UNIQUEUUID, e: DEPLOYMENT_MODE, d: new Date().getTime()};
-        var jsonString = JSON.stringify(data);
-        var chatPayload = btoa(unescape(encodeURIComponent(jsonString)));
-        var chatUrl = `${CHAT_URL}/sign-in?uuid=${UNIQUEUUID}+&p=` + chatPayload;
+        // Through the portal: it mints a one-time sign-in code for the chat (ChatSsoController).
+        var chatUrl = `${BASE_URL}${CONTEXT_PATH}${SCHOOL_UUID}/chat-sso/sign-in/${UNIQUEUUID}`;
         html += 
           `<a href="${chatUrl}" type="button" target="_blank" class="custom-btn-open-options btn bg-success text-white" data-toggle="tooltip" data-toggle="tooltip" data-placement="left" title="Talk to Us!">
               <img src="${PATH_FOLDER_IMAGE2}chat.gif" width="30" />
@@ -4172,8 +4170,15 @@ function getAnnouncementAndNewsContent() {
           <i class="fa fa-calendar-check-o fa-w-16"></i>
           <span class="counts-badge badge badge-pill badge-danger ml-0 mr-2 d-none" id="updateClassStatusBadge"></span>
         </button>`;
+        // 65_2_0 phase 5B: "Leave updates" = decisions on the teacher's leave requests and classes given to the teacher
+        // as a substitute. Hidden until teacherLeaveBubble.js finds the leave switch on (see startTeacherLeaveBubbles).
+        html +=
+        `<button type="button" class="custom-btn-open-options btn btn-primary d-none" id="leaveUpdatesBtn" onclick="openRightSideBar('leaveUpdates_side_wrapper')" data-toggle="tooltip" data-placement="left" title="Leave updates">
+          <i class="fa fa-suitcase fa-w-16"></i>
+          <span class="counts-badge badge badge-pill badge-danger ml-0 mr-2 d-none" id="leaveUpdatesBadge"></span>
+        </button>`;
       }
-      
+
       if (
         !showOnlyReleaseNote &&
         (
@@ -4187,6 +4192,17 @@ function getAnnouncementAndNewsContent() {
             <i class="fa fa-address-book fa-w-16"></i>
             <span class="counts-badge badge badge-pill badge-danger ml-0 mr-2 d-none" id="schoolDiaryBadge"></span>
           </button>`;
+      }
+      if(!showOnlyReleaseNote && USER_ROLE == "TEACHER" && (typeof REENROLL_INFO_ACCESS !== 'undefined' && REENROLL_INFO_ACCESS)) {
+        html += `<button type="button" class="custom-btn-open-options btn btn-primary" id="reenrollEligibleBtn"
+          onclick="openRightSideBar(\'reenrollEligible_side_wrapper\');loadEligibleReEnrollPanel();"
+          data-toggle="tooltip" data-placement="left" title="Eligible for Re-Enrollment">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" fill="white" aria-hidden="true">
+            <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zm0 2.26L19.3 9 12 12.74 4.7 9 12 5.26z"/>
+            <path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/>
+          </svg>
+          <span class="counts-badge badge badge-pill badge-danger ml-0 mr-2 d-none" id="reenrollEligibleBadge"></span>
+        </button>`;
       }
       // Hidden until the auto-shown App Install modal is closed once this page
       // load (see appInstallNotification.js: showGetAppButton()); lets the user
@@ -4250,6 +4266,24 @@ function getAnnouncementAndNewsContent() {
           <div class="full" id="schoolDiaryDiv"></div>
         </div>`;
 	}
+	if (!showOnlyReleaseNote && USER_ROLE == "TEACHER") {
+        html += `<div class="ui-theme-settings custome-ui-theme-settings" id="leaveUpdates_side_wrapper">
+          <button type="button" class="custom-btn-open-options close-right-slide-bar-btn border text-white mb-0" onclick="openRightSideBar('leaveUpdates_side_wrapper')" style="position: absolute;left: -18px;top: 20px;z-index: 99;background:red;">
+            <i class="fa fa-times"></i>
+          </button>
+          <div class="full" id="leaveUpdatesDiv"></div>
+        </div>`;
+	}
+  if(!showOnlyReleaseNote && USER_ROLE == "TEACHER") {
+    html += `<div class="ui-theme-settings custome-ui-theme-settings" id="reenrollEligible_side_wrapper">
+      <button type="button" class="custom-btn-open-options close-right-slide-bar-btn border text-white mb-0"
+        onclick="openRightSideBar(\'reenrollEligible_side_wrapper\')"
+        style="position:absolute;left:-18px;top:20px;z-index:99;background:red;">
+        <i class="fa fa-times"></i>
+      </button>
+      <div class="full" id="reenrollEligiblePanelRoot"></div>
+    </div>`;
+  }
   html += `<div class="custome-ui-theme-settings-overlay" onclick="openRightSideBar(\'settings-overlay\')"></div>`;
   setTimeout(function () {
       loadDashboardReleaseNotePanel(true);
@@ -4257,8 +4291,27 @@ function getAnnouncementAndNewsContent() {
       if (typeof initWebNoticeDashboard === "function") {
         initWebNoticeDashboard();
       }
+      if (!showOnlyReleaseNote && USER_ROLE == "TEACHER") {
+        startTeacherLeaveBubbles();
+      }
   }, 250);
   return html;
+}
+
+// 65_2_0 phase 5B: the teacher's "Leave updates" bubbles. Their two files are loaded here the first time (like the
+// parent's announcement pop-up), then tlbStart asks the server for the bubbles and shows the button when the leave
+// switch is on.
+async function startTeacherLeaveBubbles() {
+  try {
+    if (typeof tlbStart !== "function" && typeof loadScript === "function") {
+      await loadScript([{ role: "", fileName: ["teacherLeaveBubbleContent.js", "teacherLeaveBubble.js"] }]);
+    }
+    if (typeof tlbStart === "function") {
+      tlbStart();
+    }
+  } catch (e) {
+    console.error("startTeacherLeaveBubbles", e);
+  }
 }
 
 // Toggle a notification badge based on its count: hide when 0/empty, show otherwise.

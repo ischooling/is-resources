@@ -1461,7 +1461,7 @@ function callCampain(formId, value, elementId) {
     cache: false,
     timeout: 600000,
     success: function (data) {
-      console.log(data);
+      
       if (data["status"] == "0" || data["status"] == "2") {
         showMessageRequestDemoPage(true, stringMessage[1], "serverError", "");
       } else {

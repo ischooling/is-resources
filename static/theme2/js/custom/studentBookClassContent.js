@@ -120,7 +120,7 @@ function pageTitleContentForClassError() {
 function getBookClassContent(data,moduleId,showAcademicYearValidation,classPlanCount) {
   
   var firstSubject = data.subjectList[0];
-  console.log(data);
+  
   var html=
     `<div id="bookClassContent" data-moduleId="${moduleId}">
       <div id="pageTitle"></div>

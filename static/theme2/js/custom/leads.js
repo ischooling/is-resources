@@ -5548,7 +5548,7 @@ function submitFollowupSaveFromLeadList(formId, leadId,  leadType, roleModuleId,
 		cache : false,
 		timeout : 600000,
 		success : function(data) {
-			//console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2') {
 				showMessageTheme2(0, data['message'],'',true);
 				return false;
@@ -5758,7 +5758,7 @@ function submitFollowupSaveFromLeadList(formId, leadId,  leadType, roleModuleId,
 		contentType: false,
 		enctype: 'multipart/form-data',
 		success : function(data) {
-			//console.log(data);
+			
 			if (data['statusCode'] == '0' || data['statusCode'] == '2') {
 				showMessageTheme2(0, data['message'],'',false);
 			} else {
@@ -6253,7 +6253,6 @@ function callLeadDemoList(modeSearch, startDate, endDate) {
 		cache : false,
 		timeout : 600000,
 		success : function(data) {
-			// console.log(data);
 			if (data['status'] == '0' || data['status'] == '2') {
 				showMessage(true, data['message']);
 			} else {
@@ -6353,7 +6352,7 @@ function callLeadCampaignList(modeSearch, startDate, endDate, campaignName, even
 		timeout : 600000,
 		global : false, // keep this slow call out of the shared page-level loader; the tab has its own local spinner
 		success : function(data) {
-			//console.log(data);
+			
 			
 			if (data['status'] == '0' || data['status'] == '2') {
 				showMessage(true, data['message']);
@@ -7807,7 +7806,7 @@ function callB2CDashboardLead(moduleId,leadType) {
 		cache : false,
 		timeout : 600000,
 		success : function(data) {
-			//console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2') {
 				showMessage(true, data['message']);
 			} else {
@@ -7992,7 +7991,7 @@ function callLeadCounselorsList(formId, modeSearch, startDate, endDate, elementI
 		cache : false,
 		timeout : 600000,
 		success : function(data) {
-			//console.log(data);
+			
 			$("#leadReportSearch").modal('hide');
 			if (data['status'] == '0' || data['status'] == '2') {
 				showMessageTheme2(0, data['message']);
@@ -8620,7 +8619,7 @@ function getLeadWatsAppchat(leadId){
 		cache : false,
 		timeout : 600000,
 		success : function(data) { 
-			//console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2') {
 				//showMessageTheme2(0, data['message'],'',true);
 			}
@@ -13076,7 +13075,7 @@ function getEnrollmentPartnerPaymentDetails() {
 		data : JSON.stringify(payload),
 		async: false,
 		success: function (data) {
-			console.log(data);
+			
 			if (data.status) {
 				let isStripeActive = false;
 				let isAirwallexActive = false;

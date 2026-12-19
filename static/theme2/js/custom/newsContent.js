@@ -1,5 +1,5 @@
 function getNewsContent(data, userId, index) {
-//   console.log(data);
+//   
   var html =
     `<div class="full">
         <div class="card box-shadow-none rounded-15">${dashboardNewsHeader(data, userId, index) + dashboardNewsContent(data)}</div>

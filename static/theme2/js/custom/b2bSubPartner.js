@@ -244,7 +244,6 @@ function B2BsavePatnerWithReferralCode(formId) {
 			if (data['status'] == '0' || data['status'] == '2') {
 				showMessageTheme2(0, data['message']);
 			} else {
-				console.log(data)
 				showMessageTheme2(1, data['message']);
 				$("#"+formId)[0].reset();
 				if($("#"+formId+" #saveSubPartnerBtn").attr("alreadySubPartnerCreadted") != "Y"){

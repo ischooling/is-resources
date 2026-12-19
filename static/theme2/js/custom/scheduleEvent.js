@@ -494,7 +494,7 @@ function moveInterviewData(meetingId) {
 		cache : false,
 		timeout : 600000,
 		success : function(data) {
-		   console.log(data);
+		   
 			if (data['statusCode'] == '0' || data['statusCode'] == '2' || data['status'] == 'FAILED') {
 				showMessageTheme2(0, data['message'],'',true);
 			} else {

@@ -189,7 +189,7 @@ function handleSchoolCalendarResponse(data, formId, userId, UNIQUEUUID, viewName
 		var finalEvents=[];
 		var events = data.event || [];
 		if(events.length>0){
-			console.log(data)
+			
 			// events.sort((a, b) => new Date(a.start) - new Date(b.start));
 			events.forEach(obj => {
 				if(obj.id.startsWith("announce", 0) || obj.id.startsWith("holiday", 0)){
@@ -265,7 +265,7 @@ function callSchoolCalendar(formId, userId, UNIQUEUUID, viewName, startdate, end
 					var finalEvents=[];
                     var events = data.event || [];
 					if(events.length>0){
-						console.log(data)
+						
 						// events.sort((a, b) => new Date(a.start) - new Date(b.start));
 						events.forEach(obj => {
 							if(obj.id.startsWith("announce", 0) || obj.id.startsWith("holiday", 0)){

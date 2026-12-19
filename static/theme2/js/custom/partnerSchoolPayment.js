@@ -318,7 +318,7 @@ function openPartnerPaymentModal(){
                     showMessageTheme2(0, data['message'], '', true);
                 }
             } else {
-                console.log(data);
+                
                 let parentSchoolId = data.parentSchoolId;
                 let userPaymentDetailsId = data.userPaymentDetailsId;
                 let schoolPaymentRequestId = data.schoolPaymentRequestId;

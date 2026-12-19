@@ -71,7 +71,7 @@ function getAllTimeZone(fromTimeId) {
 		data : JSON.stringify(getRequestForMaster('', 'TIMEZONE-LIST', '')),
 		dataType : 'json',
 		success : function(data) {
-			//console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2') {
 			} else {
 				$.each(data['mastersData']['countryTimeZones'], function(k, v) {
@@ -108,7 +108,7 @@ function callTeacherListForAvailability(formId, teacherUserId) {
         data: JSON.stringify(getRequestForTeacherAvailability(formId, teacherUserId)),
         dataType: 'json',
         success: function(data) {
-            console.log(data);
+            
 
             if (data['status'] == '0' || data['status'] == '2') {
                 showMessageTheme2(false, data['message']);
@@ -205,7 +205,7 @@ function getRequestForTeacherAvailability(formId, teacherUserId){
 	teacherTimeListFilterDTO['categoryId']=$("#"+formId+" #categoryId").val();
 	
 	data['teacherTimeListFilterDTO']=teacherTimeListFilterDTO;
-	//console.log(data);
+	
 	return data;
 }
 
@@ -243,7 +243,7 @@ function getAllRecommendedTeacher(formId) {
 		globle:false,
 		success : function(data) {
 			data = JSON.parse(data)
-			console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2') {
 				if(data['status'] == '3'){
 					redirectLoginPage();
@@ -296,7 +296,7 @@ function getAllRecommendedTeacherBySubject(subjectId, elementId, elementrySubjec
 		globle:false,
 		success : function(data) {
 			data = JSON.parse(data)
-			console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2') {
 				if(data['status'] == '3'){
 					redirectLoginPage();
@@ -352,7 +352,7 @@ function getTeacherTimeAvailable(teacherUserId, subjectId) {
 		globle:false,
 		success : function(data) {
 			data = JSON.parse(data)
-			console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2') {
 				if(data['status'] == '3'){
 					redirectLoginPage();
@@ -505,7 +505,7 @@ function callTeacherAvailability(formId, teacherUserId, elementId, sreno) {
 			//global : false,
 			async:true,
 			success : function(data) {
-				console.log(data);
+				
 				if (data['status'] == '0' || data['status'] == '2') {
 					showMessageTheme2(false, data['message']);
 					$(".teacher-time-body").html('');
@@ -1007,7 +1007,7 @@ function getTeacherTimeToShowWeeklyCalendar(teacherUserId,userRole,callType,stud
 			timeout: 600000,
 			success: function(data) {
 				//customLoader(false);
-				console.log(data);
+				
 				resolve(data);
 			  },
 			error: function(xhr, status, error) {
@@ -1034,7 +1034,7 @@ function callTeacherRemainingTime(callfrom, teacherId, teacherUserId, userRole, 
 		timeout: 600000,
 		async: true,
 		success: function (data) {
-			console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 				if (data['status'] == '3') {
 					redirectLoginPage();
@@ -1134,7 +1134,7 @@ function callTimeBookingTeacher(callfrom, bookingId, bookType, startDate, iddate
 		timeout: 600000,
 		async: true,
 		success: function (data) {
-			//console.log(data);
+			
 			if (data['status'] == '0' || data['status'] == '2' || data['status'] == '3') {
 				if (data['status'] == '3') {
 					redirectLoginPage();
