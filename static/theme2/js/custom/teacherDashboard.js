@@ -154,6 +154,7 @@ async function tdSearch() {
     $("#tdPartStudents").html(tdStudentsHtml(d.students, d.requestsSince, d.filters));
     $("#tdPartTiles").html(tdTilesHtml(d.tiles));
     $("#tdPartRest").html(tdRestHtml(d));
+    tdTaughtTileFill(d.teachers || []);
     $("#tdFind").val("");
     TD.countries = d.countries || [];
     TD.tz = { q: "", open: { plus: false, minus: false } };
@@ -165,6 +166,13 @@ async function tdSearch() {
       $("#tdPartRest").html('<p class="muted">The Teacher Dashboard could not load. Please try again.' + tdWhy(e) + "</p>");
     }
   }
+}
+
+/** The "Taught outside their time" card: teachers with published class time outside the time they gave. */
+function tdTaughtTileFill(teachers) {
+  var T = tdTotals(teachers);
+  $("#tdTaughtValue").text(T.taughtOutsideTeachers.toLocaleString());
+  $("#tdTaughtHint").text(tdHrs(T.taughtOutside) + " outside given time · " + tdHrs(T.aboveContract) + " above contract");
 }
 
 function tdDay(iso) {
@@ -640,13 +648,13 @@ function tdFindTeacher(id) {
 }
 
 /** The rows behind one number of a teacher's row. */
-async function tdPart(teacherUserId, part, title) {
+async function tdPart(teacherUserId, part, title, pick) {
   var t = tdFindTeacher(teacherUserId);
   if (!t) {
     return;
   }
   tdEnter("part:" + teacherUserId + ":" + part);
-  TD.partFilter = null;
+  TD.partFilter = pick ? { part: part, key: pick } : null;
   tdOpen('<p class="muted">Loading…</p>');
   try {
     var d = await tdPost("drill", $.extend(tdFilters(), { kind: "teacherPart", teacherUserId: teacherUserId, part: part }));
@@ -1138,11 +1146,13 @@ function tdExportTeachers() {
   tdCsv("teacher-dashboard-" + f.from + "-to-" + f.to,
     ["Sr.", "Teacher", "Timezone", "Given by teacher (h)", "Added by admin or system (h)", "Booked inside (h)", "Outside own time (h)", "Classes booked", "Booked total (h)", "1:1 (h)", "Batch (h)", "Other (h)", "Recurring (h)",
       "Recurring classes past", "Recurring classes held", "Recurring held (h)", "Free (h)",
-      "Leakage (h)", "Booked %", "Recorded (h)", "Accepted (h)", "Contract total (h)", "Live-class contract (h)", "Admin contract (h)", "Contract used %", "Requests for this teacher", "Got no slot", "Nearby time, not booked", "Status"],
+      "Leakage (h)", "Booked %", "Recorded (h)", "Accepted (h)", "Contract total (h)", "Live-class contract (h)", "Admin contract (h)", "Contract used %",
+      "Taught, published (h)", "Taught inside given time (h)", "Taught outside given time (h)", "Classes outside given time", "Above contract (h)", "Waiting for review (h)", "Requests for this teacher", "Got no slot", "Nearby time, not booked", "Status"],
     tdVisibleTeachers().map(function (t, i) {
       return [i + 1, t.name, t.timezone, t.givenSelfHours, t.addedHours, t.bookedInsideHours, t.bookedOutsideHours, t.classCount, t.bookedTotalHours, t.oneToOneHours, t.batchHours, t.otherHours, t.recurringHours,
         t.recurringPast, t.recurringHeld, t.recurringHeldHours, t.freeHours,
-        t.leakageHours, t.bookedPct, t.recordedHours, t.acceptedHours, t.contractTotalHours, t.contractHours, t.contractAdminHours, t.contractUsedPct, t.askedRequests, t.askedNoSlot, t.askedNearbyNotBooked, (t.statuses || []).join(" ")];
+        t.leakageHours, t.bookedPct, t.recordedHours, t.acceptedHours, t.contractTotalHours, t.contractHours, t.contractAdminHours, t.contractUsedPct,
+        t.taughtHours, t.taughtInsideHours, t.taughtOutsideHours, t.taughtOutsideClasses, t.aboveContractHours, t.waitingReviewHours, t.askedRequests, t.askedNoSlot, t.askedNearbyNotBooked, (t.statuses || []).join(" ")];
     }));
 }
 
