@@ -326,6 +326,13 @@ function getScholarshipCapsuleHtml() {
 		+ '<i class="fa fa-graduation-cap" style="margin-right:4px;"></i>Scholarship</span>';
 }
 
+// Lead came from the Shopify course store, courses.internationalschooling.org (tag "Shopify" in LEADS_DETAILS.TAGGING).
+function getShopifyCapsuleHtml() {
+	return ' <span class="badge ml-1" data-toggle="tooltip" data-placement="top" data-original-title="Lead from the Shopify course store (courses.internationalschooling.org)" '
+		+ 'style="background:#95BF47;color:#ffffff;border:1px solid #5E8E3E;font-size:11px;font-weight:700;vertical-align:middle;padding:3px 8px;border-radius:10px;">'
+		+ '<i class="fa fa-shopping-bag" style="margin-right:4px;"></i>Shopify</span>';
+}
+
 // LEADS.GENDER is stored as MALE / FEMALE / OTHER by the website and free text by older forms.
 function getLeadGenderLabel(gender) {
 	if (gender == null || String(gender).trim() == '') {
@@ -1943,6 +1950,9 @@ function getB2cLeadList(leaddata, objRights, roleModule){
 				html+='<span class="lead-no-cell lead-no-cell-'+leads.leadId+'">'+leads.srNo+'.&nbsp;Filled details &nbsp;<span class="font-weight-bold">'+leads.leadNo + getInlineCopyHtml(leads.leadNo, 'Leadno_'+leads.leadId,"text-white")+'</span></span> | Lead Score: <span class="'+lScoreColor+' text-white bold p-1 rounded">'+(leads.leadScore!=''?leads.leadScore:'0')+'</span>'
 				if(leads.isScholarship=='Y'){
 					html+=getScholarshipCapsuleHtml();
+				}
+				if(leads.isShopify=='Y'){
+					html+=getShopifyCapsuleHtml();
 				}
 				html+='<br><div class="d-flex justify-content-center"><p class="bold font-12 p-1 bg-white text-dark w-fit-content mt-1 mb-0 rounded" id="timerLeadDisplay_'+leads.leadId+'"></p></div>'
             var priorityColor='bg-warning text-dark';

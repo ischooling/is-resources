@@ -43,7 +43,7 @@ async function callDashboardPageSchool(moduleId, pageNo, replaceDiv, extraParam,
         // JS-rendered SIS/LMS Sync module (SyncLmsContent.js) — replaces the old
         // standalone LMSSync.jsp opened via getAsPost. Reuses agilixbuzzApi.js helpers.
         "lms-sync":{url:"",file:[{role:"",fileName:["SyncLmsContent.js","agilixbuzzApi.js","masterContent.js","copyCourseFilter.js"]}],funName:function(){},type:"JS",pageReqType:"IN"},
-        "manage-session":{url:"",file:[{role:"",fileName:["manageSessionContent.js","manageSession.js","agilixbuzzApi.js"]}, {role:"",fileName:["dashboardStudent.js"]}],funName:function(){},type:"JS",pageReqType:"IN"},
+        "manage-session":{url:"",file:[{role:"",fileName:["manageSessionContent.js","manageSession.js","agilixbuzzApi.js","adminExtraClasses.js"]}, {role:"",fileName:["dashboardStudent.js"]}],funName:function(){},type:"JS",pageReqType:"IN"},
         // JS-rendered School Settings module (schoolSettingContent.js) — replaces the old
         // standalone SchoolSettings.jsp opened via getAsPost.
         "school-settings":{url:"",file:[{role:"",fileName:["masterContent.js","standardFeeContent.js","schoolSetting.js","schoolSettingContent.js"]}],funName:function(){},type:"JS",pageReqType:"IN"},

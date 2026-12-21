@@ -2363,6 +2363,7 @@ function academicInformation(data) {
                             <div class="ml-auto">
                                 ${skipSystemTrainingHeaderControl(data)}
                                 ${restoreExpiredCountHeaderControl(data)}
+                                ${moveToSqooraHeaderControl(data)}
                                 ${data.standardStatus == 0 ?
                                     `<a href="javascript:void(0)" onclick="callWithSession('${data.studentIdCardDownloadUrl}');" class="btn btn-sm btn-success mr-1">Download Student ID Card</a>` : ``
                                 }
@@ -2883,6 +2884,110 @@ function confirmRestoreExpiredCount(subjectId) {
         // Subject-wise restore (subjectId > 0) keeps the modal open — only the success/fail message is shown.
         showMessageTheme2(1, data.message, '', false);
     });
+}
+
+/* ---------- Move to SQOORA (ongoing Buzz-GC student -> SQOORA, one student at a time) ---------- */
+
+// Header button: only for users with the edit right, only for an ongoing Buzz-GC student.
+// Disabled (reason on hover) when a course's progress is above SETTINGS SQOORA_MOVE_MAX_PROGRESS.
+function moveToSqooraHeaderControl(data) {
+    if (USER_ROLE == "STUDENT" || !data.rightToEdit || !data.showMoveToSqoora) {
+        return ``;
+    }
+    if (data.moveToSqooraDisabledReason) {
+        return `<span class="d-inline-block mr-1" tabindex="0" title="${sqooraMoveEscape(data.moveToSqooraDisabledReason)}">
+                    <a href="javascript:void(0)" class="btn btn-sm btn-primary disabled" style="pointer-events: none;">Move to SQOORA</a>
+                </span>`;
+    }
+    return `<a href="javascript:void(0)" class="btn btn-sm btn-primary mr-1" onclick="openMoveToSqooraModal();">Move to SQOORA</a>`;
+}
+
+// Step 1: load the preview (course -> SQOORA course -> teacher, counts, block reasons) and show it.
+function openMoveToSqooraModal() {
+    var payload = {};
+    payload['studentStandardId'] = $("#timeStuStandardId").val();
+    payload['schoolId'] = SCHOOL_ID;
+    getDashboardDataBasedUrlAndPayload(true, true, 'get-move-to-sqoora-preview', payload).then(function (data) {
+        $('#moveToSqooraModal').remove();
+        $('body').append(moveToSqooraModal(data.details || {}));
+        $('#moveToSqooraModal').modal({ backdrop: 'static', keyboard: false });
+    });
+}
+
+function moveToSqooraModal(details) {
+    var courses = details.courses || [];
+    var reasons = details.reasons || [];
+    var courseRows = courses.map(function (course) {
+        return `<tr>
+                    <td class="text-left">${sqooraMoveEscape(course.buzzCourse)}</td>
+                    <td class="text-left">${sqooraMoveEscape(course.sqooraCourse)}</td>
+                    <td class="text-left">${sqooraMoveEscape(course.teacher)}</td>
+                </tr>`;
+    }).join('');
+    // Why the move can't happen: every reason at once, each with its course name
+    var reasonBox = reasons.length === 0 ? `` :
+        `<div class="alert alert-danger py-2">
+            <div class="font-weight-semi-bold mb-1">This student can't be moved to SQOORA:</div>
+            <ul class="mb-0 pl-3">${reasons.map(function (reason) { return `<li>${sqooraMoveEscape(reason)}</li>`; }).join('')}</ul>
+        </div>`;
+    return `<div class="modal fade fade-scale" id="moveToSqooraModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+                <div class="modal-content">
+                    <div class="modal-header py-2 bg-primary">
+                        <h5 class="modal-title text-white">Move to SQOORA</h5>
+                        <button type="button" class="close" aria-label="Close" onclick="closeMoveToSqooraModal();">
+                            <span aria-hidden="true" class="text-white">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        ${reasonBox}
+                        ${courses.length === 0 ? `` :
+                        `<table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th class="text-left">Buzz-GC Course</th>
+                                    <th class="text-left">SQOORA Course</th>
+                                    <th class="text-left">Teacher</th>
+                                </tr>
+                            </thead>
+                            <tbody>${courseRows}</tbody>
+                        </table>`}
+                    </div>
+                    <div class="modal-footer">
+                        <div class="m-auto">
+                            <button type="button" id="confirmMoveToSqooraBtn" class="btn btn-success mr-2" onclick="confirmMoveToSqoora();"${details.canMove ? '' : ' disabled'}>Confirm Move</button>
+                            <button type="button" class="btn btn-secondary" onclick="closeMoveToSqooraModal();">Cancel</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+}
+
+function closeMoveToSqooraModal() {
+    $('#moveToSqooraModal').modal('hide');
+    window.setTimeout(function () { $('#moveToSqooraModal').remove(); }, 1000);
+}
+
+// Step 2: move. The button is disabled at once so a double click can't send it twice.
+function confirmMoveToSqoora() {
+    $('#confirmMoveToSqooraBtn').prop('disabled', true);
+    var payload = {};
+    payload['studentStandardId'] = $("#timeStuStandardId").val();
+    payload['schoolId'] = SCHOOL_ID;
+    getDashboardDataBasedUrlAndPayload(true, true, 'move-to-sqoora', payload).then(function (data) {
+        closeMoveToSqooraModal();
+        showMessageTheme2(1, data.message, '', false);
+        renderStudentProfilePage(PROFILE_VIEW_PAYLOAD);
+    }, function () {
+        $('#confirmMoveToSqooraBtn').prop('disabled', false);
+    });
+}
+
+function sqooraMoveEscape(text) {
+    return String(text == null ? '' : text)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 function enrollmentDateElement(data) {

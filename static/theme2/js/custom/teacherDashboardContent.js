@@ -102,7 +102,7 @@ function tdEnsureStyles() {
     + ".td-wm-head:hover{background:#f4f7fb}.td-wm-head small{display:block;color:var(--td-ink3);font-size:12px}.td-wm-arrow{color:var(--td-ink3)}.td-wm-band{font-size:12px;border:1px solid var(--td-line);border-radius:6px;padding:1px 7px;color:var(--td-ink2)}"
     + ".td-wm-stu table{margin:0}@media(max-width:900px){.td-wm-head{grid-template-columns:20px minmax(0,1fr) minmax(0,1fr)}.td-wm-reasons{grid-template-columns:minmax(0,1fr)}}"
     + ".td-wm-tiles{grid-template-columns:repeat(3,minmax(0,1fr))!important}.td-short-time{font-weight:600}.td-short-boxnote{display:block;margin-top:6px;font-size:11.5px;color:var(--td-ink3)}.td-short-split{margin:6px 0 0;padding-left:16px;font-size:12.5px;color:var(--td-ink2)}.td-short-split li{margin:2px 0}.td-slotcard .td-short-boxnote b,.td-slotcard .td-short-split b{display:inline;font-size:inherit;font-weight:600;margin:0}.td-short-tip{position:fixed;z-index:1200;width:min(440px,92vw);max-height:60vh;overflow:auto;background:#fff;border:1px solid var(--td-line);border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:10px 12px;font-size:12.5px}.td-short-thead{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.td-short-tday{border-radius:8px;padding:6px 8px;margin-top:6px}.td-short-tday small{display:block}.td-short-tline{display:flex;justify-content:space-between;gap:8px}.td-short-tday.r{background:#fdecec;color:#7f1d1d}.td-short-tday.o{background:#fdf1dc;color:#7c4a03}.td-short-tday.g{background:#ecf6e3;color:#2f5410}.td-short-tag.move{background:#e8f1fb;color:#0c447c}.td-short-key{margin-top:8px;color:var(--td-ink3)}.td-short-key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 10px;vertical-align:-1px}.td-short-key i:first-child{margin-left:0}.td-short-key i.r{background:#f4b4b4}.td-short-key i.o{background:#f6cf8d}.td-short-key i.g{background:#bfe0a0}.td-short-table{table-layout:fixed;width:100%}.td-short-table td{overflow-wrap:anywhere;vertical-align:top}.td-short-table td small{display:block}.td-short-tag{max-width:100%;white-space:normal}.td-short-more{display:inline}.td-short-more summary{display:inline;cursor:pointer;text-decoration:underline;margin-left:4px}.td-short-start td:first-child{white-space:nowrap}.td-short-hour td{background:#fafaf7;font-weight:600}.td-short-start td:first-child{padding-left:28px;color:var(--td-ink2)}.td-short-tag{display:inline-block;margin-top:4px;border-radius:6px;padding:2px 8px;font-size:12px;background:#f3f4f6;color:var(--td-ink2)}.td-short-tag.why{background:#fef2f2;color:#991b1b}.td-short-tag.ok{background:#f0fdf4;color:#166534}.td-short-tag.warn{background:#fef9c3;color:#854d0e}.td-short-ok{color:#15803d}.td-short-count{display:inline-block;min-width:20px;text-align:center;margin-left:4px;background:#fde7c7;color:#92400e;border-radius:999px;font-size:12px;padding:1px 7px}.td-short-count.zero{background:#eef0f4;color:#9ca3af}.td-short-st{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;white-space:nowrap}.td-short-st.ok{background:#dcfce7;color:#166534}.td-short-st.part{background:#fef3c7;color:#92400e}.td-short-st.no{background:#fee2e2;color:#991b1b}.td-short-st.else{background:#e0e7ff;color:#3730a3}.td-short-st.off{background:#f3f4f6;color:#6b7280}.td-pop-card.wide{width:min(980px,100%)}.td-wm-fit{display:flex;gap:2px;margin-top:4px}.td-wm-fit i{width:14px;height:8px;border-radius:2px;background:#eeede9}.td-wm-fit i.ok{background:#bfe3bd}.td-wm-fit i.no{background:#f4b6c1}.td-wm-bad{color:#b4233c;font-weight:600}.td-wm-ok{color:#13870f;font-weight:600}"
-    + ".td-cu{min-width:250px}.td-cu-f{font-size:12.5px;color:var(--td-ink2);line-height:1.5;white-space:nowrap}.td-cu-f b{color:#1f1e1b;font-weight:600}.td-cu-f small{display:inline!important}"
+    + ".td-cu{min-width:250px}.td-cu-f{font-size:12.5px;color:var(--td-ink2);line-height:1.5;white-space:nowrap}.td-cu-f b{color:#1f1e1b;font-weight:600}.td-cu-f small{display:inline!important}.td-cu-p{font-size:11.5px;color:var(--td-ink3);line-height:1.4;white-space:nowrap;margin:0 0 3px 10px}"
     + ".td-cu-bar{position:relative;display:flex;gap:2px;height:8px;margin:7px 0 5px;background:#eeede9;border-radius:4px}.td-cu-bar i{display:block;height:100%}.td-cu-bar i:first-child{border-radius:4px 0 0 4px}"
     + ".td-cu-bar i.in,.td-cu-leg i.in{background:var(--td-blue)}.td-cu-bar i.out,.td-cu-leg i.out{background:var(--td-orange)}.td-cu-mark{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:#1f1e1b}"
     + ".td-cu-leg{display:flex;gap:12px;align-items:baseline;font-size:12px;color:var(--td-ink2);white-space:nowrap}.td-cu-leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}"
@@ -1258,10 +1258,11 @@ function tdTeachersHtml() {
 
     + "<dt>Recorded / Accepted</dt><dd>Class time from the attendance records for the same dates, and the approved part of it.</dd>"
     + "<dt>Contract used</dt><dd>Top: <b>Booked %</b> = one-to-one and batch class time booked inside the time given ÷ the time given (teacher + admin), without buffers; "
-    + "<b>Contract %</b> = all booked class time (one-to-one inside and outside, and batch) ÷ the live-class contract hours. Both use booked time. "
+    + "<b>Contract %</b> = all booked class time (one-to-one inside and outside, and batch) ÷ the live-class contract hours, and how much of the contract is left. Both use booked time, classes still to come included; the small line under each shows its parts, named as the Booked and Class type columns name them. "
+    + "Inside / outside always means the time the teacher or admin gave, never the contract. "
     + "Bar: class time really taught and published (the hours salary counts), <b style='color:var(--td-blue)'>blue</b> = inside the time the teacher or admin gave, "
     + "<b style='color:#c2531c'>orange</b> = outside it (a slot the system added on booking is not given time; up to " + TD_TAUGHT_GRACE + " minutes early or late still counts as inside). "
-    + "The black line is the contract for these dates; anything past it is above contract. Unpublished time is shown as waiting for review. The contract split (total = live class + admin) is under the teacher's name.</dd>"
+    + "The black line is the contract for these dates; anything past it is above contract. Taught so far counts only published time, so it is smaller than booked until classes are held and reviewed; unpublished time is shown as waiting for review. The contract split (total = live class + admin) is under the teacher's name.</dd>"
     + "<dt>Total</dt><dd>How many classes were booked in these dates, and their hours (inside + outside).</dd>"
     + "<dt>Held</dt><dd>Recurring classes whose time has passed, and how many really happened: marked Completed, or the student joined the class link. Cancelled and rescheduled classes are left out.</dd>"
     + "<dt>No slot (under the teacher's name)</dt><dd>Class requests that asked for this teacher in these dates. Red = got no slot at the asked time; orange = offered a nearby time and not booked.</dd>"
@@ -1332,22 +1333,27 @@ function tdContractCellHtml(t) {
   var c = t.contractHours;
   var given = (t.givenSelfHours || 0) + (t.givenAdminHours || 0);
   var classes = (t.bookedInsideHours || 0) + (t.bookedOutsideHours || 0) + (t.batchHours || 0);
+  var oneIn = t.bookedInsideHours || 0, oneOut = t.bookedOutsideHours || 0, batchIn = t.batchInsideHours || 0, batch = t.batchHours || 0;
+  // each part is named as its column names it, so the sums can be checked against the Booked and Class type columns
   var f = "<div class='td-cu-f'><b>Booked " + (t.bookedPct == null ? "—" : tdLink(tdPct(t.bookedPct), 'onclick="tdTeacher(' + id + ')"')) + "</b> = "
-    + tdH((t.bookedInsideHours || 0) + (t.batchInsideHours || 0)) + " booked inside ÷ " + tdH(given) + " given</div>"
+    + tdH(oneIn + batchIn) + " ÷ " + tdH(given) + " given</div>"
+    + "<div class='td-cu-p'>" + tdH(oneIn) + " 1:1 inside + " + tdH(batchIn) + " batch inside the time given</div>"
     + (c == null ? "<div class='td-cu-f muted'>no contract</div>"
-      : "<div class='td-cu-f'><b>Contract " + tdLink(tdPct(t.contractUsedPct), 'onclick="tdTeacher(' + id + ')"') + "</b> = " + tdH(classes) + " booked ÷ " + tdH(c) + " contract"
-        + (t.contractNewerPending ? " <small class='td-pending' title='Counted by the last accepted agreement; a newer one is not accepted yet'>new agreement pending</small>" : "") + "</div>");
+      : "<div class='td-cu-f'><b>Contract " + tdLink(tdPct(t.contractUsedPct), 'onclick="tdTeacher(' + id + ')"') + "</b> = " + tdH(classes) + " booked of " + tdH(c) + " contract · "
+        + (classes > c ? "<span class='td-cu-above'>" + tdH(classes - c) + " over contract</span>" : tdH(c - classes) + " left")
+        + (t.contractNewerPending ? " <small class='td-pending' title='Counted by the last accepted agreement; a newer one is not accepted yet'>new agreement pending</small>" : "") + "</div>"
+        + "<div class='td-cu-p'>" + tdH(oneIn) + " 1:1 inside + " + tdH(oneOut) + " 1:1 outside + " + tdH(batch) + " batch</div>");
   var taught = t.taughtHours || 0, inn = t.taughtInsideHours || 0, out = t.taughtOutsideHours || 0;
   var scale = Math.max(c || 0, taught);
-  var bar = scale ? "<div class='td-cu-bar' title='Taught " + tdH(taught) + (c != null ? " of " + tdH(c) + " contract" : "") + "'><i class='in' style='width:" + (100 * inn / scale)
+  var bar = scale ? "<div class='td-cu-bar' title='Taught so far (published) " + tdH(taught) + (c != null ? " of " + tdH(c) + " contract" : "") + "'><i class='in' style='width:" + (100 * inn / scale)
     + "%'></i><i class='out' style='width:" + (100 * out / scale) + "%'></i>" + (c ? "<b class='td-cu-mark' style='left:" + (100 * c / scale) + "%'></b>" : "") + "</div>" : "";
   // each hour opens the teacher's classes on that view of the taught popup
   var go = function (text, hours, pick) { return hours ? tdLink(text, 'onclick="tdPart(' + id + ", 'taught', '" + TD_TAUGHT_TITLE + "', '" + pick + "')\"") : text; };
-  var leg = "<div class='td-cu-leg'><span><i class='in'></i>" + go(tdH(inn) + " inside", inn, "inside") + "</span><span><i class='out'></i>"
-    + (out ? go(tdH(out) + " outside", out, "outside") + "&nbsp;· " + t.taughtOutsideClasses + " class" + (t.taughtOutsideClasses === 1 ? "" : "es") : "0 outside")
+  var leg = "<div class='td-cu-leg'><span><i class='in'></i>" + go(tdH(inn) + " inside given time", inn, "inside") + "</span><span><i class='out'></i>"
+    + (out ? go(tdH(out) + " outside given time", out, "outside") + "&nbsp;· " + t.taughtOutsideClasses + " class" + (t.taughtOutsideClasses === 1 ? "" : "es") : "0 outside")
     + "</span></div>";
-  var sub = (t.aboveContractHours ? "<b class='td-cu-above'>" + go(tdH(t.aboveContractHours) + " above contract", 1, "taught") + "</b> · " : "") + go("taught " + tdH(taught), taught, "taught")
-    + (c != null && !t.aboveContractHours ? " · within contract" : "") + (t.waitingReviewHours ? " · " + go(tdH(t.waitingReviewHours) + " waiting for review", 1, "waiting") : "");
+  var sub = go("Taught so far (published) " + tdH(taught), taught, "taught") + (t.waitingReviewHours ? " · " + go(tdH(t.waitingReviewHours) + " waiting for review", 1, "waiting") : "")
+    + (c == null ? "" : " · " + (t.aboveContractHours ? "<b class='td-cu-above'>" + go(tdH(t.aboveContractHours) + " above contract", 1, "taught") + "</b>" : "0h above contract"));
   return "<td class='td-cu'>" + f + bar + (scale ? leg : "") + "<small class='td-cu-sub'>" + sub + "</small></td>";
 }
 
