@@ -108,7 +108,7 @@ function muLoadPlatformCounts(searchRequest) {
 // Clears the card selection alongside the existing filter-form reset.
 function muResetStudentFilterAndCards(formId) {
 	advanceStudentSearchReset(formId);
-	$("#" + formId + " #emailStatusFilter, #" + formId + " #parentEmailStatusFilter, #" + formId + " #studentTagFilter").val("").trigger("change");
+	$("#" + formId + " #emailStatusFilter, #" + formId + " #parentEmailStatusFilter, #" + formId + " #studentTagFilter, #" + formId + " #demoUserFilter").val("").trigger("change");
 	$('#muPlatformCards .mu-platform-card').removeClass('active');
 	if (typeof refreshCustomFieldState === "function") {
 		refreshCustomFieldState($("#" + formId));
@@ -264,6 +264,7 @@ function muAddStudentParentFilters(formId, studentDetailDTO) {
 	studentDetailDTO["parentAccountCreated"] = $(form + "#parentAccountCreated").val() || "";
 	studentDetailDTO["emailStatus"] = $(form + "#emailStatusFilter").val() || "";
 	studentDetailDTO["studentTag"] = $(form + "#studentTagFilter").val() || "";
+	studentDetailDTO["demoUser"] = $(form + "#demoUserFilter").val() || "";
 	studentDetailDTO["parentEmailStatus"] = $(form + "#parentEmailStatusFilter").val() || "";
 	studentDetailDTO["isPrimaryParent"] = $(form + "#isPrimaryParent").val() || "";
 	// Multi-select → comma list; backend matches a parent with ANY of the selected modes.
@@ -275,7 +276,7 @@ function muStudentFilterReset(formId) {
 	advanceStudentSearchReset(formId);
 	var form = "#" + formId + " ";
 	$(form + "#globalSearch, " + form + "#parentNameFilter, " + form + "#parentEmailId, " + form + "#parentMobileNo").val("");
-	$("#" + formId + " #emailStatusFilter, #" + formId + " #parentEmailStatusFilter, #" + formId + " #studentTagFilter").val("").trigger("change");
+	$("#" + formId + " #emailStatusFilter, #" + formId + " #parentEmailStatusFilter, #" + formId + " #studentTagFilter, #" + formId + " #demoUserFilter").val("").trigger("change");
 	$(form + "#parentCountryId, " + form + "#parentAccountCreated, " + form + "#isPrimaryParent, " +
 		form + "#parentRelation").val("").trigger("change");
 	$(form + "#parentPreferredComm").val([]).trigger("change");
@@ -447,6 +448,10 @@ function getManageUserStudentTabContent(meta) {
 							'<div class="col-md-3 col-sm-3 col-12 custom-field">' +
 								'<select name="studentTagFilter" id="studentTagFilter" class="form-control">' + studentTagFilterOptionsHtml([]) + '</select>' +
 								'<label>Student Tag</label>' +
+							'</div>' +
+							'<div class="col-md-3 col-sm-3 col-12 custom-field">' +
+								'<select name="demoUserFilter" id="demoUserFilter" class="form-control">' + muYesNoOptions('Select Is Demo User') + '</select>' +
+								'<label>Is Demo User</label>' +
 							'</div>' +
 							'<div class="col-md-4 col-sm-12 col-12 mt-2 text-left">' +
 								addProfileFieldButton +

@@ -504,7 +504,7 @@ async function tdRequests(match, weekday, hour, offset, title, standardId, band,
     }
     TD.lastRequests = d.rows;
     TD.lastTitle = title || "Requests";
-    tdOpen(tdRequestsHtml(TD.lastTitle, d));
+    tdOpen(tdRequestsHtml(TD.lastTitle, d, !!(extra && extra.localHour != null)));
   } catch (e) {
     tdOpen('<p class="muted">These requests could not load. Please try again.' + tdWhy(e) + '</p>');
   }
@@ -690,6 +690,7 @@ async function tdNotBooked(match, label, band, extra) {
       tdOpen('<p class="muted">' + tdEsc(d.message) + "</p>");
       return;
     }
+    d.localFirst = !!(extra && extra.localHour != null);
     TD.notBooked = { data: d, label: label };
     tdOpen(tdNotBookedHtml(label, d, ""));
   } catch (e) {
@@ -1118,7 +1119,7 @@ function tdAskedOpen(teacherUserId, hour, what) {
     tdEnter("askedLocal:" + teacherUserId + ":" + hour + ":" + what);
     TD.lastRequests = rows;
     TD.lastTitle = title;
-    tdOpen(tdRequestsHtml(title, { total: rows.length, shown: rows.length, rows: rows }));
+    tdOpen(tdRequestsHtml(title, { total: rows.length, shown: rows.length, rows: rows }, false));
     return;
   }
   var pick = { all: [null, null, ""], none: ["NONE", null, " · got no slot"], near: ["NEAREST", false, " · nearby time, not booked"], booked: [null, true, " · booked"] }[what];
@@ -1429,11 +1430,11 @@ async function tdBandGo(band) {
   }
 }
 
-/** The requests (or the why-not-booked breakdown) of one hour of the shown zone, east, west or both. */
+/** The requests (or the why-not-booked breakdown) of one student-local hour, east, west or both. */
 function tdSlotGo(hour, side) {
   var c = TD.bandCtx;
-  var label = c.title + (c.band ? " · " + c.band : "") + " · " + tdClock(hour) + " – " + tdClock(hour + 1) + " " + tdTzName() + (side ? " · " + (side === "east" ? "East (+)" : "West (−)") : "");
-  var slot = { hour: hour, side: side || null };
+  var label = c.title + (c.band ? " · " + c.band : "") + " · " + tdClock(hour) + " – " + tdClock(hour + 1) + " student local" + (side ? " · " + (side === "east" ? "East (+)" : "West (−)") : "");
+  var slot = { localHour: hour, side: side || null };
   return c.kind === "notBooked" ? tdNotBooked(c.match, label, c.band || null, slot)
     : tdRequests(c.match, null, null, null, label, null, c.band || null, null, c.booked, c.sameTime, slot);
 }

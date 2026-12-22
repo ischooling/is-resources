@@ -532,7 +532,7 @@ function tdSlotsHtml(c, d) {
     return n > 0 ? tdLink(n.toLocaleString(), 'onclick="tdSlotGo(' + hour + ", " + (side ? "'" + side + "'" : "null") + ')"') : "<span class='td-muted'>0</span>";
   };
   var card = function (label, n, cls) { return '<div class="td-slotcard"><span>' + label + '</span><b class="' + (cls || "") + '">' + n.toLocaleString() + "</b></div>"; };
-  var head = "<tr><th class='n'>Sr. No</th><th>Time (" + tdEsc(tdTzName()) + ")</th><th class='n'>East (+)</th><th class='n'>West (−)</th><th class='n'>Total</th>" + (showBooked ? "<th class='n'>Booked</th>" : "") + "</tr>";
+  var head = "<tr><th class='n'>Sr. No</th><th>Time (student local)</th><th class='n'>East (+)</th><th class='n'>West (−)</th><th class='n'>Total</th>" + (showBooked ? "<th class='n'>Booked</th>" : "") + "</tr>";
   var rows = slots.map(function (x, i) {
     return ["<tr><td class='n td-muted'>" + (i + 1) + "</td><td><b>" + tdClock(x.hour) + " – " + tdClock(x.hour + 1) + "</b></td><td class='n'>" + link(x.east, x.hour, "east")
       + "</td><td class='n'>" + link(x.west, x.hour, "west") + "</td><td class='n'>" + link(x.total, x.hour, null) + "</td>" + (showBooked ? "<td class='n'>" + x.booked.toLocaleString() + "</td>" : "") + "</tr>",
@@ -540,7 +540,7 @@ function tdSlotsHtml(c, d) {
   });
   return "<h2 id='tdDrawerTitle'>" + tdEsc(c.title) + " · " + tdEsc(c.band || "All bands") + "</h2><div class='td-sub'>requested hours, busiest first · " + tdEsc(tdDay(TD.data.filters.from) + " – " + tdDay(TD.data.filters.to)) + "</div>"
     + '<div class="td-slotcards">' + card("Requests", d.total || 0) + (showBooked ? card("Booked", booked, "ok") + card("Not booked", (d.total || 0) - booked, "no") : "") + "</div>"
-    + "<p class='td-muted' style='margin:12px 0 6px'>" + slots.length + " time slot" + (slots.length === 1 ? "" : "s") + " · each row is one hour in " + tdEsc(tdTzName()) + " across all days · East (+) = students at UTC+0 or ahead, West (−) = behind UTC</p>"
+    + "<p class='td-muted' style='margin:12px 0 6px'>" + slots.length + " time slot" + (slots.length === 1 ? "" : "s") + " · each row is one student-local hour across all days · East (+) = students at UTC+0 or ahead, West (−) = behind UTC</p>"
     + tdPagedHtml("slots", head, rows, "No requests.", showBooked ? 6 : 5);
 }
 
@@ -575,8 +575,9 @@ function tdNotBookedHtml(title, d, only) {
       + '<span class="td-reason-bar"><i style="width:' + pct + "%;background:" + x[2] + '"></i></span><small>' + x[1] + "</small></button>";
   }).join("");
   var list = d.rows.filter(function (r) { return !only || r.reason === only; });
-  var groups = tdDayGroups(list, "wanted", "request", "<tr><th>" + tdWantedHead() + "</th><th>Student</th><th>Teacher</th><th>Reason</th></tr>", function (r) {
-    return "<tr><td>" + tdWantedCell(r, true) + "</td><td>" + tdEsc(r.student || "—") + "<small>" + tdEsc([r.grade, r.course].filter(Boolean).join(" · ")) + "</small></td><td>"
+  var day = function (r) { return d.localFirst && r.wantedLocal ? r.wantedLocal : r.wanted; };
+  var groups = tdDayGroups(list, day, "request", "<tr><th>" + tdWantedHead(d.localFirst) + "</th><th>Student</th><th>Teacher</th><th>Reason</th></tr>", function (r) {
+    return "<tr><td>" + tdWantedCell(r, d.localFirst, true) + "</td><td>" + tdEsc(r.student || "—") + "<small>" + tdEsc([r.grade, r.course].filter(Boolean).join(" · ")) + "</small></td><td>"
       + tdEsc(r.teacher || "—") + "</td><td>" + tdEsc(TD_REASON[r.reason] ? TD_REASON[r.reason][0] : r.reason) + "</td></tr>";
   });
   return "<h2 id='tdDrawerTitle'>Why not booked</h2><div class='td-sub'>" + total.toLocaleString() + " requests " + tdEsc(title) + " · " + tdEsc($("#tdFrom").val()) + " to " + tdEsc($("#tdTo").val()) + "</div>"
@@ -1220,8 +1221,8 @@ function tdTimezonesHtml(rows) {
     + '<label class="td-search" style="margin-left:auto"><span class="sr-only">Search country</span><input type="search" id="tdTzFind" oninput="tdTzSearch(this.value)" placeholder="Search country"></label>'
     + '</div>';
   var table = '<div class="td-scroll"><table class="td-table"><thead><tr id="tdTzHead"><th class="n">Sr. No</th>' + tdTzTh("country", "Country") + tdTzTh("offsetMinutes", "UTC") + tdTzTh("requests", "Requests") + tdTzTh("none", "No slot", true)
-    + tdTzTh("peakViewHour", "Busiest hour in " + tdTzName()) + tdTzTh("peakLocalHour", "Student's own hour") + tdTzTh("freeHoursAtPeak", "Free teacher-hours then", true) + '</tr></thead><tbody id="tdTzRows"></tbody></table></div>';
-  return tdSection("By student timezone", "Countries split into UTC+ (east) and UTC− (west). Open a group with + to see its countries, each with its busiest hour in the selected time zone and that same hour in the student's own.",
+    + tdTzTh("peakLocalHour", "Busiest local hour") + tdTzTh("peakViewHour", "Same hour in " + tdTzName()) + tdTzTh("freeHoursAtPeak", "Free teacher-hours then", true) + '</tr></thead><tbody id="tdTzRows"></tbody></table></div>';
+  return tdSection("By student timezone", "Countries split into UTC+ (east) and UTC− (west). Open a group with + to see its countries, each with its busiest student-local hour and that hour in the selected time zone.",
     toolbar + table, "",
     "Plus = students at UTC+0 or ahead (Europe, Africa, Asia, Oceania). Minus = behind UTC (mostly the Americas). A country sits in the group of its most common student offset. Busiest local hour = the hour most of that country's requests asked for in the student's own time; Same hour is that hour in the selected time zone. Free teacher-hours then = all active teachers' free time a whole class fits in, at that hour in the selected time zone, over the selected dates. Unknown = students with no country set.");
 }
@@ -1238,8 +1239,8 @@ function tdCountryRowHtml(r, sr, max) {
   var requests = "<span class='td-served'><span class='td-served-bar' aria-hidden='true'><i style='width:" + pct + "%'></i></span>" + Number(r.requests).toLocaleString() + "</span>";
   var none = r.none > 0 ? "<span class='td-badge-bad'>" + Number(r.none).toLocaleString() + "</span>" : "<span class='td-muted'>0</span>";
   return "<tr" + (unknown ? " class='td-muted'" : "") + "><td class='n td-muted'>" + sr + "</td><th>" + tdEsc(r.country) + "</th><td class='td-muted'>" + (unknown ? "—" : tdEsc(r.offset))
-    + "</td><td>" + requests + "</td><td class='n'>" + none + "</td><td>" + (unknown ? "—" : tdHour(r.peakViewHour))
-    + "</td><td>" + (unknown ? "—" : tdHour(r.peakLocalHour)) + "</td><td class='n'>" + (unknown ? "—" : tdH(r.freeHoursAtPeak)) + "</td></tr>";
+    + "</td><td>" + requests + "</td><td class='n'>" + none + "</td><td>" + (unknown ? "—" : tdHour(r.peakLocalHour))
+    + "</td><td>" + (unknown ? "—" : tdHour(r.peakViewHour)) + "</td><td class='n'>" + (unknown ? "—" : tdH(r.freeHoursAtPeak)) + "</td></tr>";
 }
 
 function tdHour(h) {
@@ -1791,22 +1792,27 @@ function tdCoursesHtml(t, d) {
     + (rows || '<tr><td colspan="6" class="muted">No active courses.</td></tr>') + "</tbody></table>";
 }
 
-/** The asked-for time of a request, in the page's zone; the student's own time follows only when it reads differently. */
-function tdWantedCell(r, timeOnly) {
-  var main = timeOnly ? tdTime(r.wanted).split(" · ")[1] : tdTime(r.wanted);
-  return main + (r.wantedLocal && r.wantedLocal !== r.wanted
-    ? "<small>Student local: " + tdTime(r.wantedLocal) + " (" + tdEsc(r.studentOffset) + ")</small>" : "");
+/**
+ * The asked-for time of a request. From a student-local hour slot the student's own time leads, so it matches the slot;
+ * elsewhere the time in the page's zone leads.
+ */
+function tdWantedCell(r, localFirst, timeOnly) {
+  var main = function (iso) { return timeOnly ? tdTime(iso).split(" · ")[1] : tdTime(iso); };
+  if (localFirst && r.wantedLocal) {
+    return "<b>" + main(r.wantedLocal) + "</b> <span class='td-muted'>(" + tdEsc(r.studentOffset) + ")</span><small>In " + tdEsc(tdTzName()) + ": " + tdTime(r.wanted) + "</small>";
+  }
+  return main(r.wanted) + (r.wantedLocal ? "<small>Student local: " + tdTime(r.wantedLocal) + " (" + tdEsc(r.studentOffset) + ")</small>" : "");
 }
 
-function tdWantedHead() {
-  return "Wanted (" + tdTzName() + ")";
+function tdWantedHead(localFirst) {
+  return localFirst ? "Student local time" : "Wanted (" + tdTzName() + ")";
 }
 
-function tdRequestsHtml(title, d) {
+function tdRequestsHtml(title, d, localFirst) {
   var hasTT = d.rows.some(function (r) { return r.teacherTime; });
   var byDay = {}, days = [];
   d.rows.forEach(function (r, i) {
-    var k = String(r.wanted).slice(0, 10);
+    var k = String(localFirst && r.wantedLocal ? r.wantedLocal : r.wanted).slice(0, 10);
     if (!byDay[k]) {
       byDay[k] = [];
       days.push(k);
@@ -1815,12 +1821,12 @@ function tdRequestsHtml(title, d) {
   });
   var row = function (p) {
     var r = p[0], i = p[1];
-    return "<tr><td class='n td-muted'>" + (i + 1) + "</td><td>" + tdWantedCell(r, true) + "</td><td>" + tdEsc(r.student)
+    return "<tr><td class='n td-muted'>" + (i + 1) + "</td><td>" + tdWantedCell(r, localFirst, true) + "</td><td>" + tdEsc(r.student)
       + "<small>" + tdEsc(r.grade) + "</small></td><td>" + tdEsc(r.course) + "</td><td>" + tdEsc(TD_RESULT[r.result] || r.result)
       + (r.booked ? "<small class='td-isbooked'>" + (r.bookedAt && r.bookedAt !== r.wanted ? "Booked " + tdTime(r.bookedAt) : "Booked this time") + "</small>" : "<small class='td-notbooked'>Not booked</small>")
-      + "</td>" + (hasTT ? "<td>" + tdTeacherDayHtml(r) + "</td>" : "") + "<td>" + tdEsc(r.teacher || "—") + "</td></tr>";
+      + "</td>" + (hasTT ? "<td>" + tdTeacherDayHtml(r) + "</td>" : "") + "<td>" + tdEsc(r.teacher || "—") + tdLocalContent(r.teacherLocal) + "</td></tr>";
   };
-  var headRow = "<tr><th class='n'>Sr. No</th><th>" + tdWantedHead() + "</th><th>Student</th><th>Course</th><th>Result</th>" + (hasTT ? "<th>Teacher's time that day <small class='td-tl-key'><i class='gv'></i>given <i class='bz'></i>booked <i class='ask'></i>class asked <i class='cut'></i>outside given</small></th>" : "")
+  var headRow = "<tr><th class='n'>Sr. No</th><th>" + tdWantedHead(localFirst) + "</th><th>Student</th><th>Course</th><th>Result</th>" + (hasTT ? "<th>Teacher's time that day <small class='td-tl-key'><i class='gv'></i>given <i class='bz'></i>booked <i class='ask'></i>class asked <i class='cut'></i>outside given</small></th>" : "")
     + "<th>Teacher</th></tr>";
   var groups = days.map(function (k) {
     var list = byDay[k], booked = list.filter(function (p) { return p[0].booked; }).length;

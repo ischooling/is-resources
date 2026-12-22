@@ -1125,25 +1125,49 @@ function callSchoolSettingCrm(path, body) {
 	});
 }
 
-/** The CRM lead sync switch lives in the CRM; it is read and set through it. */
+var CRM_SWITCH_NAMES = {
+	FB_LEAD_SYNC: "Facebook Lead Ads › sync", FB_CRM_MESSAGES: "Facebook Lead Ads › CRM sends messages",
+	OTHER_LEAD_SYNC: "Other sources › sync", OTHER_CRM_MESSAGES: "Other sources › CRM sends messages",
+	B2B_LEAD_SYNC: "B2B › sync", B2B_CRM_MESSAGES: "B2B › CRM sends messages",
+	SMS_LEAD_MESSAGES: "SMS sends B2C lead and demo messages",
+	SMS_B2B_LEAD_MESSAGES: "SMS sends B2B lead and demo messages"
+};
+
+/** The CRM switches are kept here; the CRM reads the sync ones. */
 async function getSchoolSettingCrmLeadSync() {
-	var data = await callSchoolSettingCrm('school-setting-crm-lead-sync');
-	var ok = data && data['status'] == '1';
-	$("#crmLeadSync").prop("checked", ok && data.active === true).prop("disabled", !ok);
-	$("#crmLeadSyncHint").text(!ok ? ((data && data.message) || "Could not reach the CRM")
-		: data.connected === false ? "Connect the SMS in the CRM first (Settings › Integrations › SMS)."
-		: "On: the CRM pulls new leads and enrollments every few minutes.");
+	renderSchoolSettingCrmSwitches(await callSchoolSettingCrm('school-setting-crm-lead-sync'));
 }
 
-async function saveSchoolSettingCrmLeadSync(active) {
-	var data = await callSchoolSettingCrm('save-school-setting-crm-lead-sync', { active: active });
+async function saveSchoolSettingCrmSwitch(input) {
+	var body = {};
+	body[input.id] = input.checked;
+	var data = await callSchoolSettingCrm('save-school-setting-crm-lead-sync', body);
 	if (!data || data['status'] != '1') {
-		$("#crmLeadSync").prop("checked", !active);
-		showMessageTheme2(0, (data && data.message) || 'Could not change the CRM lead sync', '', true);
+		input.checked = !input.checked;
+		showMessageTheme2(0, (data && data.message) || 'Could not save the switch', '', true);
 		return;
 	}
-	$("#crmLeadSync").prop("checked", data.active === true);
-	showMessageTheme2(1, "CRM lead sync is " + (data.active === true ? "on" : "off"), '', true);
+	renderSchoolSettingCrmSwitches(data);
+	showMessageTheme2(1, CRM_SWITCH_NAMES[input.id] + " is " + (input.checked ? "on" : "off"), '', true);
+}
+
+function renderSchoolSettingCrmSwitches(data) {
+	var ok = data && data['status'] == '1';
+	var sw = (ok && data.switches) || {};
+	Object.keys(CRM_SWITCH_NAMES).forEach(function (key) {
+		$("#" + key).prop("checked", sw[key] === true).prop("disabled", !ok);
+	});
+	["FB", "OTHER", "B2B"].forEach(function (s) {
+		// sync off but the CRM sends the messages: nobody messages these leads
+		$("#" + s + "_LEAD_SYNC_warn").toggleClass("d-none", !(sw[s + "_LEAD_SYNC"] === false && sw[s + "_CRM_MESSAGES"] === true));
+	});
+	var list = $("#crmSwitchLogList").empty();
+	((ok && data.log) || []).slice().reverse().forEach(function (e) {
+		var from = e.from === true ? "on" : e.from === false ? "off" : "-";
+		$("<li>").text(new Date(e.at).toLocaleString() + " · " + e.by + " · " + (CRM_SWITCH_NAMES[e.key] || e.key)
+			+ ": " + from + " → " + (e.to ? "on" : "off")).appendTo(list);
+	});
+	if (!list.children().length) $("<li class='text-muted'>").text("No changes yet").appendTo(list);
 }
 
 /** The eye: shows the typed key, or the saved one (read from the server), and hides it again. */
@@ -1175,10 +1199,16 @@ async function revealSchoolSettingCrmKey(which) {
 	return data.key;
 }
 
-async function newSchoolSettingCrmSyncKey() {
-	if ($("#crmSyncKey").data("set") && !confirm("The CRM stops syncing until the new key is saved there. Make a new key?")) {
-		return false;
+function newSchoolSettingCrmSyncKey() {
+	if (!$("#crmSyncKey").data("set")) { // no key saved yet, so the CRM has nothing to lose
+		return makeSchoolSettingCrmSyncKey();
 	}
+	$("#crmSyncKeyConfirmModal").modal("show");
+	return false;
+}
+
+async function makeSchoolSettingCrmSyncKey() {
+	$("#crmSyncKeyConfirmModal").modal("hide");
 	var data = await callSchoolSettingCrm('new-school-setting-crm-sync-key');
 	if (!data || data['status'] != '1' || !data.key) {
 		showMessageTheme2(0, (data && data.message) || 'Could not make the API key', '', true);
@@ -1194,21 +1224,30 @@ async function newSchoolSettingCrmSyncKey() {
 async function copySchoolSettingCrmSyncKey() {
 	var key = $.trim($("#crmSyncKey").val() || "") || await revealSchoolSettingCrmKey('sync');
 	if (!key) return;
-	if (!navigator.clipboard) {
-		showMessageTheme2(0, 'Copy is not available here; use the eye and copy the key by hand', '', true);
+	if (navigator.clipboard) {
+		navigator.clipboard.writeText(key).then(function () {
+			showMessageTheme2(1, 'Key copied', '', true);
+		});
 		return;
 	}
-	navigator.clipboard.writeText(key).then(function () {
-		showMessageTheme2(1, 'Key copied', '', true);
-	});
+	// plain http pages have no navigator.clipboard; the old copy command still works there
+	var box = $('<textarea readonly style="position:fixed;top:0;left:0;opacity:0"></textarea>').val(key).appendTo('body');
+	box[0].select();
+	var copied = false;
+	try { copied = document.execCommand('copy'); } catch (e) { }
+	box.remove();
+	showMessageTheme2(copied ? 1 : 0, copied ? 'Key copied' : 'Copy is not available here; use the eye and copy the key by hand', '', true);
 }
 
 function renderSchoolSettingCrmFields(details) {
 	var settings = details || {};
 	$("#crmBaseUrl").val(settings.baseUrl || "");
-	$("#crmOwnsB2cMessages").prop("checked", settings.ownsB2cMessages !== false);
-	$("#crmOwnsB2bMessages").prop("checked", settings.ownsB2bMessages !== false);
-	["crmApiKey", "crmBridgeKey"].forEach(hideSchoolSettingCrmKey);
+	["crmApiKey", "crmBridgeKey", "crmSsoSecret"].forEach(hideSchoolSettingCrmKey);
+	$("#crmWebUrl").val(settings.webUrl || "");
+	$("#crmWebUrlHint").text(settings.workspace ? "Workspace (from the CRM): " + settings.workspace
+		: "The CRM address users open, not the API URL.");
+	$("#crmSsoSecret").attr("placeholder", settings.ssoSecretSet
+		? "Saved " + (settings.ssoSecretHint || "") + " (leave blank to keep)" : "At least 32 characters");
 	renderSchoolSettingCrmSyncKey(settings);
 	$("#crmBridgeKey").attr("placeholder", settings.bridgeKeySet
 		? "Saved " + (settings.bridgeKeyHint || "") + " (leave blank to keep)" : "At least 16 characters");
@@ -1229,9 +1268,20 @@ function getSchoolSettingCrmRequest() {
 		// a shown saved key is not a new one; a key typed or pasted over it is
 		apiKey: typedSchoolSettingCrmKey("crmApiKey"),
 		bridgeKey: typedSchoolSettingCrmKey("crmBridgeKey"),
-		ownsB2cMessages: $("#crmOwnsB2cMessages").is(":checked"),
-		ownsB2bMessages: $("#crmOwnsB2bMessages").is(":checked")
+		webUrl: $.trim($("#crmWebUrl").val() || ""),
+		ssoSecret: typedSchoolSettingCrmKey("crmSsoSecret")
 	};
+}
+
+/** A random 48-character sign-in secret, shown so it can be copied into the CRM; saved with Save. */
+function newSchoolSettingCrmSsoSecret() {
+	var chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+	var bytes = new Uint8Array(48);
+	window.crypto.getRandomValues(bytes);
+	var secret = Array.prototype.map.call(bytes, function (b) { return chars[b % chars.length]; }).join("");
+	$("#crmSsoSecret").val(secret).data("revealed", false).attr("type", "text");
+	$("#crmSsoSecretEye").removeClass("fa-eye").addClass("fa-eye-slash");
+	showMessageTheme2(1, 'Secret made. Copy it into the CRM, then Save here.', '', true);
 }
 
 function hideSchoolSettingCrmKey(id) {

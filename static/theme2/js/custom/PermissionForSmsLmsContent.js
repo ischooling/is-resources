@@ -8,7 +8,7 @@ async function permissionForLmsSmsContent(){
     payload['userId'] = USER_ID;
     responseData = await getDashboardDataBasedUrlAndPayload(true, true, 'get-lms-details', payload);
     var html=
-        `<div class="app-container body-tabs-shadow fixed-header fixed-sidebar">`
+        `<div class="app-container body-tabs-shadow fixed-header fixed-sidebar permission-sms-lms">`
             html+=await topHeaderContent();
             html+=await cardContent(responseData.details);
             html+=await footerContent();
@@ -39,12 +39,12 @@ async function topHeaderContent(data){
                             //     </label>`
                             // }
                         html+=`</div>
-                        <div style="align-items: center;display: flex; margin-left: auto;padding-right:20px;">
-                            <a href="${APP_BASE_URL}${SCHOOL_UUID}/common/logout/${UNIQUEUUID}?from=dashboard" class="btn-shine btn btn-primary">
-                                Log out
-                            </a>
-                        </div>
                     </div>
+                </div>
+                <div class="permission-logout">
+                    <a href="${APP_BASE_URL}${SCHOOL_UUID}/common/logout/${UNIQUEUUID}?from=dashboard" class="btn-shine btn btn-primary text-nowrap">
+                        Log out
+                    </a>
                 </div>
             </div>
         </div>`;
@@ -56,7 +56,7 @@ async function cardContent(data){
     var html=
         `<div class="app-main my-4">
             <div class="col-lg-8 col-md-10 col-sm-12 col-12 mr-auto ml-auto text-center mt-4">
-                <div class="app-main__inner app-theme-white m-auto p-4 card zoomIn animated br-4">
+                <div class="app-main__inner app-theme-white m-auto p-4 card zoomIn animated br-4 permission-outer-card">
                     <div class="full my-2 p-1 card br-4">`
                         if(MAINTENANCEDOWNTIME != ''){
                             html+=
@@ -82,7 +82,7 @@ async function cardContent(data){
                                         <div class="full">
                                             <h2 class="full text-center text-primary font-weight-bold">SMS</h2>
                                         </div>
-                                        <a href="javascript:void(0)" onclick="windowRedirectToDashboard('${data.dashboardUrl}')" class="mb-2 mr-2 btn-icon-vertical btn bg-primary text-white p-4 br-3">
+                                        <a href="javascript:void(0)" onclick="windowRedirectToDashboard('${data.dashboardUrl}')" class="mb-2 mr-2 btn-icon-vertical btn bg-primary text-white p-4 br-3 permission-sms-btn">
                                             <div class="d-flex flex-wrap justify-content-center">
                                                 <h6 class="mt-2 mb-0"><i class="fa fa-user" style="font-size:22px"> </i> <b>School Management System (SMS)</b></h6>
                                             </div>

@@ -86,20 +86,20 @@ function submitSchoolHoliday(formId) {
 	fdata['holidayType']=$("#"+formId+" #holidayType").val();
 	
 	if($("#" + formId + " #enrollType").val()=='BATCH'){
-		fdata['lmsPlatform']='38';
+		fdata['lmsPlatform']='38,42';
 	}else if($("#" + formId + " #enrollType").val()=='SSP'){
-		fdata['lmsPlatform']='37,40,41';
+		fdata['lmsPlatform']='37,40,41,42';
 	}else if($("#" + formId + " #enrollType").val()=='SCHOLARSHIP'){
-		fdata['lmsPlatform']='37,39,40,41';
+		fdata['lmsPlatform']='37,39,40,41,42';
 	}else if($("#" + formId + " #enrollType").val()=='ALL' || $("#" + formId + " #holidayFor").val()=='TEACHER'){
-		fdata['lmsPlatform']='37,38,39,40,41';
+		fdata['lmsPlatform']='37,38,39,40,41,42';
 	}else if($("#" + formId + " #enrollType").val()=='ONE_TO_ONE_FLEX'){
-		fdata['lmsPlatform']='37';
+		fdata['lmsPlatform']='37,42';
 	}else{
-		fdata['lmsPlatform']='37,39,41';
+		fdata['lmsPlatform']='37,39,41,42';
 	}
 	if($("#" + formId + " #holidayFor").val()=='TEACHER' || $("#" + formId + " #holidayFor").val()=='ALL'){
-		fdata['lmsPlatform']='37,38,39,40,41';
+		fdata['lmsPlatform']='37,38,39,40,41,42';
 	}
 	fdata['holidayHome']= $("#"+formId+" #holidayHome").val();
 	fdata['holidayStartDate']=$("#"+formId+" #holidayStartDate").val();

@@ -117,20 +117,20 @@ function submitSchoolAnnounce(formId,moduleId) {
 	data['schoolId']=$("#"+formId+" #schoolId").val();
 	data['subjectId']=$("#"+formId+" #subjectIds").select2('val');
 	if($("#" + formId + " #enrollType").val()=='BATCH'){
-		data['lmsPlatform']='38,39,40,41';
+		data['lmsPlatform']='38,39,40,41,42';
 	}else if($("#" + formId + " #enrollType").val()=='ALL' || $("#" + formId + " #announceFor").val()=='TEACHER'){
-		data['lmsPlatform']='37,38,39,40,41';
+		data['lmsPlatform']='37,38,39,40,41,42';
 	}else if($("#" + formId + " #enrollType").val()=='SSP'){
-		data['lmsPlatform']='37,40,41';
+		data['lmsPlatform']='37,40,41,42';
 	}else if($("#" + formId + " #enrollType").val()=='SCHOLARSHIP'){
-		data['lmsPlatform']='37,39,40,41';
+		data['lmsPlatform']='37,39,40,41,42';
 	}else if($("#" + formId + " #enrollType").val()=='ONE_TO_ONE_FLEX'){
-		data['lmsPlatform']='37';
+		data['lmsPlatform']='37,42';
 	}else{
-		data['lmsPlatform']='37,39,41';
+		data['lmsPlatform']='37,39,41,42';
 	}
 	if($("#" + formId + " #announceFor").val()=='TEACHER'){
-		data['lmsPlatform']='37,38,39,40,41';
+		data['lmsPlatform']='37,38,39,40,41,42';
 	}
 	data['announceTitle']= $("#"+formId+" #announceTitle").val();
 	if($("#" + formId + " #fileupload1Span").text()=='No file chosen...'){

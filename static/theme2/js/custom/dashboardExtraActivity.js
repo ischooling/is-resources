@@ -372,20 +372,20 @@ function saveExtraActivityDetailsFun(formId,moduleId, roleModuleId) {
 		extraActivityDetailsDTO['activityFor'] = $("#" + formId + " #activityFor").val();
 		extraActivityDetailsDTO['enrollType'] = $("#" + formId + " #enrollType").val();
 		if($("#" + formId + " #enrollType").val()=='BATCH'){
-			extraActivityDetailsDTO['courseProIds'] = '38';
+			extraActivityDetailsDTO['courseProIds'] = '38,42';
 		}else if($("#" + formId + " #enrollType").val()=='ALL'){
-			extraActivityDetailsDTO['courseProIds'] = '37,38,39,40,41';
+			extraActivityDetailsDTO['courseProIds'] = '37,38,39,40,41,42';
 		}else if($("#" + formId + " #enrollType").val()=='SSP'){
-			extraActivityDetailsDTO['courseProIds'] = '37,40,41';
+			extraActivityDetailsDTO['courseProIds'] = '37,40,41,42';
 		}else if($("#" + formId + " #enrollType").val()=='SCHOLARSHIP'){
-			extraActivityDetailsDTO['courseProIds'] = '37,39,40,41';
+			extraActivityDetailsDTO['courseProIds'] = '37,39,40,41,42';
 		}else if($("#" + formId + " #enrollType").val()=='ONE_TO_ONE_FLEX'){
-			extraActivityDetailsDTO['courseProIds'] = '37';
+			extraActivityDetailsDTO['courseProIds'] = '37,42';
 		}else{
-			extraActivityDetailsDTO['courseProIds'] = '37,39,41';
+			extraActivityDetailsDTO['courseProIds'] = '37,39,41,42';
 		}
 		if($("#" + formId + " #activityFor").val()=='Teachers'){
-			extraActivityDetailsDTO['courseProIds'] = '37,38,39,40,41';
+			extraActivityDetailsDTO['courseProIds'] = '37,38,39,40,41,42';
 		}
 		extraActivityDetailsDTO['standardIds'] = $("#" + formId + " #standardIds").select2('val');
 		extraActivityDetailsDTO['batchIds'] = $("#" + formId + " #batchIds").select2('val');

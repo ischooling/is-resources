@@ -1037,6 +1037,13 @@ function getLeadListMasterContent(roleAndModule, objRights){
 		// +'	<button class=" btn btn-primary" onclick="window.close();"><i class="fa fa-arrow-left"></i>&nbsp;Back</button>'
 		+'	<button class=" btn btn-primary" onclick="openPopup(\'leadAdvanceSearch\',\''+objRights.leadType+'\');"><i class="fa fa-search"></i>&nbsp;Advance Search</button>'
 		+'	<button class=" btn btn-primary" onclick="renderTimzoneConverter()"><i class="fa fa-clock"></i>&nbsp;Time Zone Converter</button>'
+		// Shown only when Settings has CONFIGURATION / SHOW_NEW_CRM_SWITCH = true.
+		+(String(getSettingMetaValue(getSettingsByTypeAndKey('CONFIGURATION','SHOW_NEW_CRM_SWITCH',false))).toLowerCase()=='true'?
+			'	<div class="custom-control custom-switch d-flex align-items-center">'
+			+'		<input type="checkbox" class="custom-control-input" id="newCrmSwitch" '+(localStorage.getItem('newCrmOn')=='1'?'checked':'')+' onchange="toggleNewCrm(this)">'
+			+'		<label class="custom-control-label" for="newCrmSwitch">New CRM</label>'
+			+'	</div>'
+		:'')
 		+'</div>';
 	html+='</div>'
 	+'	</div>'
@@ -1793,4 +1800,12 @@ function showNewDiscardLeadModelFunction(functionName,leadSource,studentName,stu
 	$("#studentPhoneNo").html(studentPhoneNo);
 	$("#createdDate").html(createdDate);
 	$("#discardLeadModel").modal("show");
+}
+
+// "New CRM" switch on the Lead List: on opens the CRM's lead list in a new tab through the existing sign-on.
+function toggleNewCrm(el){
+	localStorage.setItem('newCrmOn', el.checked?'1':'0');
+	if(el.checked){
+		window.open(BASE_URL+CONTEXT_PATH+SCHOOL_UUID+'/dashboard/crm-sso?next='+encodeURIComponent('/leads'), '_blank', 'noopener');
+	}
 }

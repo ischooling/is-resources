@@ -2033,17 +2033,29 @@ function getSchoolCrmSettingInfoDiv() {
 						</div>
 					</div>
 					<div class="row">
-						<div class="col-md-4">
+						<div class="col-md-6">
 							<div class="form-group">
-								<label class="m-0">CRM lead sync</label>
-								<div class="custom-control custom-checkbox pt-2">
-									<input type="checkbox" class="custom-control-input" id="crmLeadSync" onchange="saveSchoolSettingCrmLeadSync(this.checked);">
-									<label class="custom-control-label font-weight-bold" for="crmLeadSync">Send new leads to the CRM</label>
-								</div>
-								<small class="text-muted" id="crmLeadSyncHint">On: the CRM pulls new leads and enrollments every few minutes.</small>
+								<label class="m-0">CRM web URL (sign-in)</label>
+								<input name="crmWebUrl" id="crmWebUrl" type="text" class="form-control" placeholder="https://crm.example.com" maxlength="255">
+								<small class="text-muted" id="crmWebUrlHint">The CRM address users open, not the API URL.</small>
 							</div>
 						</div>
-						<div class="col-md-8">
+						<div class="col-md-6">
+							<div class="form-group">
+								<label class="m-0">Sign-in secret</label>
+								<div class="input-group">
+									<input name="crmSsoSecret" id="crmSsoSecret" type="password" class="form-control" autocomplete="new-password" maxlength="255">
+									<div class="input-group-append">
+										<button type="button" class="btn btn-outline-secondary" title="Show / hide the secret" aria-label="Show the secret" onclick="toggleSchoolSettingCrmKey('crmSsoSecret', 'sso');"><i class="fa fa-eye" id="crmSsoSecretEye"></i></button>
+										<button type="button" class="btn btn-outline-primary" onclick="newSchoolSettingCrmSsoSecret();">Generate</button>
+									</div>
+								</div>
+								<small class="text-muted" id="crmSsoSecretHint">32+ characters. Paste the same value in the CRM › Settings › Integrations › Single sign-on › Shared secret.</small>
+							</div>
+						</div>
+					</div>
+					<div class="row">
+						<div class="col-md-12">
 							<div class="form-group">
 								<label class="m-0">SMS API key for the CRM</label>
 								<div class="input-group">
@@ -2059,19 +2071,64 @@ function getSchoolCrmSettingInfoDiv() {
 						</div>
 					</div>
 					<div class="row">
-						<div class="col-md-6">
-							<div class="custom-control custom-checkbox mb-1">
-								<input type="checkbox" class="custom-control-input" id="crmOwnsB2cMessages">
-								<label class="custom-control-label font-weight-bold" for="crmOwnsB2cMessages">The CRM sends B2C lead messages</label>
+						<div class="col-md-4">
+							<div class="border rounded p-3 mb-3">
+								<h6 class="font-weight-bold mb-2">Facebook Lead Ads</h6>
+								<div class="custom-control custom-switch mb-2">
+										<input type="checkbox" class="custom-control-input crm-switch" id="FB_LEAD_SYNC" onchange="saveSchoolSettingCrmSwitch(this);">
+										<label class="custom-control-label" for="FB_LEAD_SYNC">Auto lead &amp; demo sync</label>
+									</div>
+								<div class="custom-control custom-switch mb-2">
+										<input type="checkbox" class="custom-control-input crm-switch" id="FB_CRM_MESSAGES" onchange="saveSchoolSettingCrmSwitch(this);">
+										<label class="custom-control-label" for="FB_CRM_MESSAGES">CRM sends messages (SMS quiet)</label>
+									</div>
+								<small class="text-danger d-none" id="FB_LEAD_SYNC_warn">These leads get no messages.</small>
 							</div>
-							<small class="text-muted">While the lead sync is on, the CRM's flow emails and messages B2C leads. Untick to keep sending them from here.</small>
+						</div>
+						<div class="col-md-4">
+							<div class="border rounded p-3 mb-3">
+								<h6 class="font-weight-bold mb-2">Other sources (B2C)</h6>
+								<div class="custom-control custom-switch mb-2">
+										<input type="checkbox" class="custom-control-input crm-switch" id="OTHER_LEAD_SYNC" onchange="saveSchoolSettingCrmSwitch(this);">
+										<label class="custom-control-label" for="OTHER_LEAD_SYNC">Auto lead &amp; demo sync</label>
+									</div>
+								<div class="custom-control custom-switch mb-2">
+										<input type="checkbox" class="custom-control-input crm-switch" id="OTHER_CRM_MESSAGES" onchange="saveSchoolSettingCrmSwitch(this);">
+										<label class="custom-control-label" for="OTHER_CRM_MESSAGES">CRM sends messages (SMS quiet)</label>
+									</div>
+								<small class="text-danger d-none" id="OTHER_LEAD_SYNC_warn">These leads get no messages.</small>
+							</div>
+						</div>
+						<div class="col-md-4">
+							<div class="border rounded p-3 mb-3">
+								<h6 class="font-weight-bold mb-2">B2B</h6>
+								<div class="custom-control custom-switch mb-2">
+										<input type="checkbox" class="custom-control-input crm-switch" id="B2B_LEAD_SYNC" onchange="saveSchoolSettingCrmSwitch(this);">
+										<label class="custom-control-label" for="B2B_LEAD_SYNC">Auto lead &amp; demo sync</label>
+									</div>
+								<div class="custom-control custom-switch mb-2">
+										<input type="checkbox" class="custom-control-input crm-switch" id="B2B_CRM_MESSAGES" onchange="saveSchoolSettingCrmSwitch(this);">
+										<label class="custom-control-label" for="B2B_CRM_MESSAGES">CRM sends messages (SMS quiet)</label>
+									</div>
+								<small class="text-danger d-none" id="B2B_LEAD_SYNC_warn">These leads get no messages.</small>
+							</div>
+						</div>
+					</div>
+					<div class="row">
+						<div class="col-md-6">
+							<div class="custom-control custom-switch mb-2">
+										<input type="checkbox" class="custom-control-input crm-switch" id="SMS_LEAD_MESSAGES" onchange="saveSchoolSettingCrmSwitch(this);">
+										<label class="custom-control-label" for="SMS_LEAD_MESSAGES">SMS sends B2C lead and demo messages</label>
+									</div>
+							<div class="custom-control custom-switch mb-2">
+										<input type="checkbox" class="custom-control-input crm-switch" id="SMS_B2B_LEAD_MESSAGES" onchange="saveSchoolSettingCrmSwitch(this);">
+										<label class="custom-control-label" for="SMS_B2B_LEAD_MESSAGES">SMS sends B2B lead and demo messages</label>
+									</div>
+							<small class="text-muted">Off: no lead or demo email / WhatsApp from the SMS. Fee and class mails continue.</small>
 						</div>
 						<div class="col-md-6">
-							<div class="custom-control custom-checkbox mb-1">
-								<input type="checkbox" class="custom-control-input" id="crmOwnsB2bMessages">
-								<label class="custom-control-label font-weight-bold" for="crmOwnsB2bMessages">The CRM sends B2B lead messages</label>
-							</div>
-							<small class="text-muted">The same for B2B leads and enrollment partners.</small>
+							<a href="javascript:void(0)" data-toggle="collapse" data-target="#crmSwitchLog">Switch changes</a>
+							<div class="collapse" id="crmSwitchLog"><ul class="list-unstyled small mt-2 mb-0" id="crmSwitchLogList"></ul></div>
 						</div>
 					</div>
 					<div class="col-12 p-0">
@@ -2079,6 +2136,25 @@ function getSchoolCrmSettingInfoDiv() {
 						<button type="button" class="mt-2 ml-2 btn btn-outline-primary" onclick="testSchoolSettingCrmConnection();">Test connection</button>
 					</div>
 				</form>
+			</div>
+		</div>
+		<div class="modal fade fade-scale" id="crmSyncKeyConfirmModal" tabindex="-1" role="dialog" aria-labelledby="crmSyncKeyConfirmTitle">
+			<div class="modal-dialog modal-dialog-centered box-shadow-none" role="document">
+				<div class="modal-content text-center">
+					<div class="modal-header pt-2 pb-2 bg-warning justify-content-center">
+						<h5 class="heading mb-0" id="crmSyncKeyConfirmTitle">Make a new API key?</h5>
+					</div>
+					<div class="modal-body">
+						<i class="fa fa-key fa-3x text-warning"></i>
+						<p class="mt-3 mb-0">The CRM stops syncing until the new key is saved there.</p>
+					</div>
+					<div class="modal-footer">
+						<div class="m-auto">
+							<button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Cancel</button>
+							<button type="button" class="btn btn-warning ml-2" onclick="makeSchoolSettingCrmSyncKey();">Make a new key</button>
+						</div>
+					</div>
+				</div>
 			</div>
 		</div>
 	`;
