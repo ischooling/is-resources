@@ -3465,15 +3465,14 @@ function attachPhoneLengthLimit(inputEl, iti, isEnabledOverrideFn) {
 	};
 	inputEl.__lockedCountry = getIso();
 
-	// Detect a genuine user pick from the dropdown.
+	// Detect a genuine user pick from the dropdown. This only covers a country
+	// list rendered inside the .iti wrapper; the full-screen mobile popup and
+	// Enter in the search box are covered by markUserPickedCountry (below).
 	try {
 		var $limitWrap = $(inputEl).closest(".iti");
 		$limitWrap.off("mousedown.lockPick touchstart.lockPick keydown.lockPick")
 			.on("mousedown.lockPick touchstart.lockPick", ".iti__country, .iti__country-list li, .iti__dropdown-content .iti__country", function () {
 				inputEl.__userPickedCountry = true;
-			})
-			.on("keydown.lockPick", ".iti__search-input", function (e) {
-				if (e.which === 13) { inputEl.__userPickedCountry = true; }
 			});
 	} catch (e) {}
 
@@ -3548,6 +3547,35 @@ function attachPhoneLengthLimit(inputEl, iti, isEnabledOverrideFn) {
 	inputEl.addEventListener("countrychange", onLockedCountryChange);
 	inputEl.__phoneLimitCountryChangeHandler = onLockedCountryChange;
 }
+
+// Flags a user's country pick on the phone input it belongs to, so
+// attachPhoneLengthLimit accepts the new country instead of reverting it.
+// On phones v29 shows the country list in a full-screen popup attached to <body>,
+// outside the input's .iti wrapper, and it stops Enter keydowns from bubbling.
+// So we listen once on document in the capture phase (before the library handles
+// the event) and find the input through the list id "iti-<N>__country-listbox".
+function markUserPickedCountry(e) {
+	var target = e.target;
+	if (!target || typeof target.closest !== "function") { return; }
+	var listId = "";
+	if (e.type === "click") {
+		var item = target.closest(".iti__country");
+		var list = item && item.closest(".iti__country-list");
+		listId = list ? list.id : "";
+	} else if (e.key === "Enter" && target.closest(".iti__search-input")) {
+		listId = target.getAttribute("aria-controls") || "";
+	}
+	var match = /^iti-(\d+)__country-listbox$/.exec(listId);
+	var inputEl = match && document.querySelector('[data-intl-tel-input-id="' + match[1] + '"]');
+	if (!inputEl) { return; }
+	inputEl.__userPickedCountry = true;
+	// The library changes the country synchronously in this same event. Drop the
+	// flag afterwards so that picking the already selected country (no
+	// countrychange) does not let a later auto-switch through.
+	setTimeout(function () { inputEl.__userPickedCountry = false; }, 0);
+}
+document.addEventListener("click", markUserPickedCountry, true);
+document.addEventListener("keydown", markUserPickedCountry, true);
 
 // Opt-in helper: clears a phone input's value whenever the user picks a
 // different country from the intl-tel-input dropdown (iti__country-container),
