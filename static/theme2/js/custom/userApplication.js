@@ -16,8 +16,121 @@ var sortableInstances = {};
 var FINAL_INTERVIEW_SLOTS_COUNT;
 var FINAL_INTERVIEW_SLOTS_INTERVAL;
 var TEACHER_SUB_ROLES;
+var HIRED_VIA_CAREERS_STATE = { page: 0, size: 20, loaded: false, filter: {} };
+
+function switchJobApplicantsTab(btn){
+    $(".ja-tabs .ja-tab").removeClass("active");
+    $(btn).addClass("active");
+    var pane = $(btn).data("pane");
+    $("#jaApplicationsPane").toggle(pane === "jaApplicationsPane");
+    $("#jaHiredPane").toggle(pane === "jaHiredPane");
+    if (pane === "jaHiredPane" && !HIRED_VIA_CAREERS_STATE.loaded) {
+        $("#hiredFromDate, #hiredToDate").datepicker({ format: "M dd, yyyy", autoclose: true });
+        HIRED_VIA_CAREERS_STATE.loaded = true;
+        loadHiredViaCareers(0);
+    }
+}
+
+function hiredIsoDate(value){
+    if (!value) return "";
+    var d = new Date(value);
+    if (isNaN(d.getTime())) return "";
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function fetchHiredViaCareers(body){
+    return callCommonAjax({ method: "POST", url: BASE_URL + API_VERSION + "hiring/hired", body: body, global: false, showMessage: false });
+}
+
+// Saves Careers hires as Job Applicants (status Hired); quiet on page load, with a message from the button.
+function syncHiredViaCareers(force){
+    var btn = $("#hiredSyncBtn");
+    if (force) { btn.prop("disabled", true).find("i").addClass("fa-spin"); }
+    return callCommonAjax({ method: "POST", url: BASE_URL + API_VERSION + "hiring/hired/sync", body: { force: !!force }, global: false, showMessage: false })
+        .then(function (res) {
+            if (!res || res.status !== "SUCCESS" || !res.details) {
+                if (force) { showMessageTheme2(0, (res && res.message) || "Could not sync hired candidates.", "", true); }
+                return;
+            }
+            var d = res.details;
+            var added = (d.created || 0) + (d.linked || 0);
+            if (added > 0) {
+                loadUserApplicationData(false, "filter");
+            }
+            if (force) {
+                showMessageTheme2(1, added > 0
+                    ? added + " hired candidate(s) added to Job Applicants as Hired."
+                    : "Job Applicants already has everyone hired via Careers.", "", true);
+            }
+        })
+        .catch(function () { if (force) { showMessageTheme2(0, "Could not reach the hiring server.", "", true); } })
+        .finally(function () { if (force) { btn.prop("disabled", false).find("i").removeClass("fa-spin"); } });
+}
+
+function loadHiredViaCareersCount(){
+    fetchHiredViaCareers({ page: 0, size: 1 }).then(function (res) {
+        if (res && res.status === "SUCCESS" && res.details) {
+            $("#jaHiredCount").text(res.details.total || "");
+        }
+    }).catch(function () {});
+}
+
+function searchHiredViaCareers(){
+    HIRED_VIA_CAREERS_STATE.filter = {
+        from: hiredIsoDate($("#hiredFromDate").val()),
+        to: hiredIsoDate($("#hiredToDate").val()),
+        email: $.trim($("#hiredEmail").val())
+    };
+    loadHiredViaCareers(0);
+}
+
+function resetHiredViaCareers(){
+    $("#hiredViaCareersFilterForm")[0].reset();
+    $("#hiredFromDate, #hiredToDate").datepicker("update", "");
+    HIRED_VIA_CAREERS_STATE.filter = {};
+    loadHiredViaCareers(0);
+}
+
+function loadHiredViaCareers(page){
+    var state = HIRED_VIA_CAREERS_STATE;
+    var tbody = $("#hiredViaCareersTable tbody");
+    tbody.html('<tr><td colspan="8" class="text-center text-muted"><i class="fa fa-spinner fa-spin"></i> Loading...</td></tr>');
+    $("#hiredViaCareersPagination").empty();
+    var body = $.extend({}, state.filter, { page: page, size: state.size });
+    fetchHiredViaCareers(body).then(function (res) {
+        if (!res || res.status !== "SUCCESS" || !res.details) {
+            tbody.html(`<tr><td colspan="8" class="text-center text-danger">${screeningEscape((res && res.message) || "Could not load hired candidates.")}</td></tr>`);
+            return;
+        }
+        var d = res.details;
+        var items = d.items || [];
+        state.page = d.page || 0;
+        if (!state.filter.from && !state.filter.to && !state.filter.email) {
+            $("#jaHiredCount").text(d.total || "");
+        }
+        if (!items.length) {
+            tbody.html('<tr><td colspan="8" class="text-center text-muted">No hired candidates found</td></tr>');
+            return;
+        }
+        var start = state.page * state.size;
+        tbody.html(items.map(function (item, i) { return hiredViaCareersRow(item, start + i + 1); }).join(""));
+        var total = d.total || items.length;
+        $("#hiredViaCareersPagination").html(
+            `<span class="text-muted font-12">Showing ${start + 1}–${start + items.length} of ${total}</span>
+            <div>
+                <button type="button" class="btn btn-sm btn-outline-primary" ${state.page > 0 ? "" : "disabled"} onclick="loadHiredViaCareers(${state.page - 1});"><i class="fa fa-chevron-left"></i> Prev</button>
+                <button type="button" class="btn btn-sm btn-outline-primary ml-1" ${d.hasMore ? "" : "disabled"} onclick="loadHiredViaCareers(${state.page + 1});">Next <i class="fa fa-chevron-right"></i></button>
+            </div>`
+        );
+    }).catch(function () {
+        tbody.html('<tr><td colspan="8" class="text-center text-danger">Could not reach the hiring server.</td></tr>');
+    });
+}
+
 async function userApplicationProfileOnloadFunction(){
     CURRENT_PAGE_USER_APPLICATION = 1;
+    HIRED_VIA_CAREERS_STATE = { page: 0, size: 20, loaded: false, filter: {} };
+    loadHiredViaCareersCount();
     USER_APPLICATION_FILTER_STATE = {
         filterValues: {}
     };
@@ -75,6 +188,7 @@ async function userApplicationProfileOnloadFunction(){
     $("#userScreeningFilterForm #filterCourses").val("").trigger("change");
     USER_APPLICATION_SORT_STATE.sortBy = "";
     loadUserApplicationData(false, "onLoad");
+    syncHiredViaCareers(false);
     if($("#cropModalChatSuport").length == 1){
         $("#cropModalChatSuport").remove();
     }
@@ -103,7 +217,9 @@ function bindUserApplicationData(responseData) {
     if (responseData.DataArray && responseData.DataArray.length > 0) {
         var pageSize = responseData.pagination.pageSize;
         responseData.DataArray.forEach(function(user, index) {
-            var row = 
+            var locationBy = "";
+            try { locationBy = (JSON.parse(user.location || "{}") || {}).by || ""; } catch (e) { locationBy = ""; }
+            var row =
                 `<tr id="tr_${user.id}">
                     <td>
                         ${(CURRENT_PAGE_USER_APPLICATION - 1) * pageSize + index + 1}
@@ -132,9 +248,9 @@ function bindUserApplicationData(responseData) {
                         }
 
                         ${
-                            JSON.parse(user.location).by
+                            locationBy
                             ? `<br/><p class="bg-success rounded p-1 w-fit-content mt-1 text-white">
-                                    ${JSON.parse(user.location).by}
+                                    ${locationBy}
                             </p>`
                             : ""
                         }

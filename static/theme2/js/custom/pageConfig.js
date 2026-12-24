@@ -302,6 +302,8 @@ async function callDashboardPageSchool(moduleId, pageNo, replaceDiv, extraParam,
         "my-certificates":{url:"",file:[{role:"",fileName:["myCertificatesContent.js","myCertificates.js"]}],funName:function(){},type:"JS",pageReqType:"IN"},
         "inbox":{url:"",file:[{role:"",fileName:["inboxContent.js","inbox.js","inboxComposeAssist.js"]}],funName:function(){},type:"JS",pageReqType:"IN"},
         "inbox-compose":{url:"",file:[{role:"",fileName:["inboxContent.js","inbox.js","inboxComposeAssist.js"]}],funName:function(){},type:"JS",pageReqType:"IN"},
+        // Careers Admin: single sign-on into the Hiring Management System
+        "careers-admin":{url:"",file:[{role:"",fileName:["careersAdmin.js"]}],funName:function(){},type:"JS",pageReqType:"IN"},
     };
     
     var pageMapJSPWithFun = {

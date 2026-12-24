@@ -9,6 +9,16 @@ function renderUserApplicationContent(title){
                 </div>
             </div>
         </div>
+        <div class="ja-tabs mb-3">
+            <button type="button" class="ja-tab active" data-pane="jaApplicationsPane" onclick="switchJobApplicantsTab(this);">
+                <i class="pe-7s-note2"></i> Applications
+            </button>
+            <button type="button" class="ja-tab" data-pane="jaHiredPane" onclick="switchJobApplicantsTab(this);">
+                <i class="pe-7s-medal"></i> Hired via Careers <span class="ja-tab-count" id="jaHiredCount"></span>
+            </button>
+        </div>
+        <div id="jaHiredPane" style="display:none;">${hiredViaCareersContent()}</div>
+        <div id="jaApplicationsPane">
         <div class="d-flex align-items-center justify-content-end gap-5">
             <a href="javascript:void(0)" onclick="showAddQuestionsModal();" class="btn btn-outline-primary">
                 View/Add Questions
@@ -19,8 +29,118 @@ function renderUserApplicationContent(title){
         </div>`
         +userScreeningFilter()
         +userApplicationTableContent()
+        +`</div>`
         +viewApplicantsAttachementModalContent()
     return html;
+}
+
+function hiredViaCareersContent(){
+    return `
+        <form id="hiredViaCareersFilterForm" class="border rounded-10 bg-white p-3 mb-3 custom-field-scope" onsubmit="searchHiredViaCareers(); return false;">
+            <div class="row align-items-start">
+                <div class="col-xl-3 col-lg-3 col-md-6 col-12 custom-field">
+                    <input type="text" class="form-control" id="hiredFromDate" placeholder=" " readonly onkeydown="return false" />
+                    <label for="hiredFromDate">Hired From</label>
+                </div>
+                <div class="col-xl-3 col-lg-3 col-md-6 col-12 custom-field">
+                    <input type="text" class="form-control" id="hiredToDate" placeholder=" " readonly onkeydown="return false" />
+                    <label for="hiredToDate">Hired To</label>
+                </div>
+                <div class="col-xl-3 col-lg-3 col-md-6 col-12 custom-field">
+                    <input type="text" class="form-control" id="hiredEmail" placeholder=" " />
+                    <label for="hiredEmail">Candidate Email</label>
+                </div>
+                <div class="col-xl-3 col-lg-3 col-md-6 col-12 d-flex justify-content-end gap-5">
+                    <button type="button" class="btn btn-danger" onclick="resetHiredViaCareers();"><i class="fa fa-undo"></i>&nbsp;Reset</button>
+                    <button type="submit" class="btn btn-success ml-2"><i class="fa fa-search"></i>&nbsp;Search</button>
+                </div>
+            </div>
+        </form>
+        <div class="d-flex align-items-center justify-content-between flex-wrap mb-2">
+            <span class="text-muted font-12">Everyone hired here is saved in the Applications tab with status <b>Hired</b>, so contract and the next steps can be sent from there.</span>
+            <button type="button" id="hiredSyncBtn" class="btn btn-outline-primary btn-sm" onclick="syncHiredViaCareers(true);"><i class="fa fa-refresh"></i>&nbsp;Sync to Job Applicants</button>
+        </div>
+        <div class="table-responsive bg-white p-2">
+            <table id="hiredViaCareersTable" class="table table-bordered font-12 mb-0">
+                <thead class="bg-primary text-white">
+                    <tr>
+                        <th class="text-center">S.No.</th>
+                        <th style="min-width:110px;">Hired On<br/>Applied On</th>
+                        <th style="min-width:180px;">Candidate</th>
+                        <th style="min-width:160px;">Job</th>
+                        <th style="min-width:170px;">Offer</th>
+                        <th style="min-width:140px;">Experience</th>
+                        <th>Documents</th>
+                        <th>Source</th>
+                    </tr>
+                </thead>
+                <tbody><tr><td colspan="8" class="text-center text-muted">Loading...</td></tr></tbody>
+            </table>
+        </div>
+        <div id="hiredViaCareersPagination" class="d-flex align-items-center justify-content-between mt-2"></div>`;
+}
+
+function hiredViaCareersRow(item, serial){
+    var e = screeningEscape;
+    var c = item.candidate || {};
+    var job = item.job || {};
+    var offer = item.offer;
+    var place = [c.city && c.city.name, c.state && c.state.name, c.country && c.country.name].filter(Boolean).join(", ");
+    var phone = c.phoneNumber ? ((c.phoneIsd ? "+" + String(c.phoneIsd).replace(/^\+/, "") + " " : "") + c.phoneNumber) : "";
+    var offerHtml = '<span class="text-muted">No offer</span>';
+    if (offer) {
+        var salary = offer.salaryAmount != null
+            ? `${e(offer.salaryCurrency || "")} ${Number(offer.salaryAmount).toLocaleString()}${offer.salaryPeriod ? " / " + e(hiredLabel(offer.salaryPeriod)) : ""}`
+            : "";
+        offerHtml = `<div class="font-weight-bold">${e(offer.position || "")}</div>
+            ${salary ? `<div>${salary}</div>` : ""}
+            ${offer.joiningDate ? `<div>Joining: ${e(hiredDate(offer.joiningDate))}</div>` : ""}
+            ${offer.status ? `<span class="ja-chip ja-chip-green">${e(hiredLabel(offer.status))}</span>` : ""}`;
+    }
+    var docs = [
+        c.resume && c.resume.url ? hiredDocLink(c.resume.url, "Resume") : "",
+        offer && offer.letter && offer.letter.url ? hiredDocLink(offer.letter.url, "Offer Letter") : "",
+        offer && offer.signedLetter && offer.signedLetter.url ? hiredDocLink(offer.signedLetter.url, "Signed Letter") : ""
+    ].filter(Boolean).join("");
+    return `<tr>
+        <td class="text-center">${serial}</td>
+        <td><div class="font-weight-bold">${e(hiredDate(item.hiredAt))}</div><div class="text-muted">${e(hiredDate(item.appliedAt))}</div></td>
+        <td>
+            <div class="font-weight-bold">${e(c.fullName || [c.firstName, c.lastName].filter(Boolean).join(" "))}</div>
+            ${c.email ? `<div><a href="mailto:${e(c.email)}">${e(c.email)}</a></div>` : ""}
+            ${phone ? `<div>${e(phone)}${c.whatsapp ? ' <i class="fa fa-whatsapp text-success" title="WhatsApp"></i>' : ""}</div>` : ""}
+            ${place ? `<div class="text-muted">${e(place)}</div>` : ""}
+        </td>
+        <td>
+            <div class="font-weight-bold">${e(job.title || "")}</div>
+            <div class="text-muted">${e([job.role && job.role.name, job.department && job.department.name].filter(Boolean).join(" | "))}</div>
+            <div>${e([hiredLabel(job.employmentType || item.employmentType), hiredLabel(job.workMode)].filter(Boolean).join(" | "))}</div>
+            ${job.code ? `<span class="ja-chip">${e(job.code)}</span>` : ""}
+        </td>
+        <td>${offerHtml}</td>
+        <td>
+            ${c.experienceYears != null ? `<div>${e(c.experienceYears)} yrs</div>` : ""}
+            ${c.lastOrganization ? `<div class="text-muted">${e(c.lastOrganization)}</div>` : ""}
+            ${c.headline ? `<div class="text-muted font-italic">${e(c.headline)}</div>` : ""}
+        </td>
+        <td>${docs || '<span class="text-muted">-</span>'}</td>
+        <td><span class="ja-chip">${e(hiredLabel(item.source || ""))}</span><div class="text-muted mt-1">${e(item.applicationCode || "")}</div></td>
+    </tr>`;
+}
+
+function hiredDocLink(url, label){
+    var safe = /^https?:\/\//i.test(url) ? url : "#";
+    return `<div><a href="${screeningEscape(safe)}" target="_blank" rel="noopener noreferrer"><i class="fa fa-file-text-o"></i> ${label}</a></div>`;
+}
+
+function hiredLabel(value){
+    return String(value || "").toLowerCase().replace(/_/g, " ").replace(/\b\w/g, function(ch){ return ch.toUpperCase(); });
+}
+
+function hiredDate(value){
+    if (!value) return "";
+    var d = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(value + "T00:00:00") : new Date(value);
+    return isNaN(d.getTime()) ? String(value) : d.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
 }
 
 function appendUserApplicationCustomCss(){
@@ -31,6 +151,17 @@ function appendUserApplicationCustomCss(){
 
 function getUserApplicationCustomCss(){
     return `
+.ja-tabs{display:flex;gap:6px;border-bottom:2px solid #e3e8f4;}
+.ja-tabs .ja-tab{border:0;background:transparent;padding:9px 16px;font-weight:600;font-size:14px;color:#6a7086;border-bottom:3px solid transparent;margin-bottom:-2px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
+.ja-tabs .ja-tab:hover{color:#0b65ff;}
+.ja-tabs .ja-tab.active{color:#0b65ff;border-bottom-color:#0b65ff;}
+.ja-tab-count{background:#0b65ff;color:#fff;border-radius:10px;padding:0 7px;font-size:11px;line-height:18px;}
+.ja-tab-count:empty{display:none;}
+.ja-chip{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:10px;background:#eef3ff;color:#0b65ff;font-size:11px;font-weight:600;}
+.ja-chip-green{background:#e6f6ea;color:#1d963a;}
+#hiredViaCareersFilterForm.custom-field-scope .custom-field{margin-bottom:0;}
+@media (max-width:767.98px){#hiredViaCareersFilterForm.custom-field-scope .custom-field{margin-bottom:14px;}}
+
 #userScreeningFilterForm.custom-field-scope .custom-field label:not(.error-msg),
 #userApplicationProfileStatusForm.custom-field-scope .custom-field label:not(.error-msg),
 #userApplicationCommunicationLogsModal .custom-field-scope .custom-field label:not(.error-msg){

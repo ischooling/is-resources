@@ -376,6 +376,7 @@ const contentHandlers = {
     'student-video-library': () => initStudentVideoLibrary(),
     'certificate-management': () => initCertificateManagement(),
     'my-certificates': () => initMyCertificates(),
+    'careers-admin': () => initCareersAdmin(),
     'notice-dashboard': () => renderNoticeDashboardContent(),
     'compose-notice': () => renderNoticeComposeContent(),
     'notice-workspace': async () => {
