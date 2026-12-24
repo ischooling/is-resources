@@ -2028,7 +2028,7 @@ function getSchoolCrmSettingInfoDiv() {
 										<button type="button" class="btn btn-outline-secondary" title="Show / hide the key" aria-label="Show the key" onclick="toggleSchoolSettingCrmKey('crmBridgeKey', 'bridge');"><i class="fa fa-eye" id="crmBridgeKeyEye"></i></button>
 									</div>
 								</div>
-								<small class="text-muted" id="crmBridgeKeyHint">Make up any 16+ characters. Paste the same value in the CRM › Settings › Integrations › External calendar › Shared key.</small>
+								<small class="text-muted" id="crmBridgeKeyHint">Make up any 16+ characters. Paste the same value in the CRM › Settings › Integrations › SMS › Bridge key.</small>
 							</div>
 						</div>
 					</div>
@@ -2125,6 +2125,12 @@ function getSchoolCrmSettingInfoDiv() {
 										<label class="custom-control-label" for="SMS_B2B_LEAD_MESSAGES">SMS sends B2B lead and demo messages</label>
 									</div>
 							<small class="text-muted">Off: no lead or demo email / WhatsApp from the SMS. Fee and class mails continue.</small>
+							<div class="custom-control custom-switch mb-2 mt-3">
+										<input type="checkbox" class="custom-control-input crm-switch" id="CRM_LEAD_ASSIGN" onchange="saveSchoolSettingCrmSwitch(this);">
+										<label class="custom-control-label" for="CRM_LEAD_ASSIGN">CRM assigns leads</label>
+									</div>
+							<small class="text-muted d-block">On: the CRM's round-robin gives every new lead its counselor. Off: the SMS's.</small>
+							<button type="button" class="btn btn-sm btn-outline-primary mt-2" onclick="syncSchoolSettingCrmCounselorTime(this);">Sync counselor time</button>
 						</div>
 						<div class="col-md-6">
 							<a href="javascript:void(0)" data-toggle="collapse" data-target="#crmSwitchLog">Switch changes</a>

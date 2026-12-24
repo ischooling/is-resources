@@ -12,7 +12,8 @@ var EMAIL_LOG_DELIVERY_FILTERS = [
 var EMAIL_LOG_SEND_FILTERS = [
 	['SUCCESS', 'Sent'], ['FAILED', 'Refused by provider'], ['EXCEPTION', 'Error while sending'],
 	['CAPTURED', 'Not sent (captured)'], ['QUEUED', 'Queued'], ['INITIATE', 'Not sent (test mode)'],
-	['OPTED_OUT', 'Not sent (everyone switched it off or is unsubscribed)']
+	['OPTED_OUT', 'Not sent (everyone switched it off or is unsubscribed)'],
+	['BY_CRM', 'Skipped: CRM sends'], ['BY_WF', 'Skipped: Workflow sends']
 ];
 var EMAIL_LOG_ROLE_FILTERS = [
 	['STUDENT', 'Student'], ['PARENT', 'Parent'], ['TEACHER', 'Teacher'], ['STAFF', 'Staff'], ['LEAD', 'Lead'],

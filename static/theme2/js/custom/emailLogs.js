@@ -11,7 +11,8 @@ var EMAIL_LOGS_SAVED_KEY = 'emailLogs.savedFilters';
 var EMAIL_LOG_SEND_LABELS = {
 	SUCCESS: ['Sent', 'info'], FAILED: ['Refused by provider', 'bad'], EXCEPTION: ['Error while sending', 'bad'],
 	CAPTURED: ['Not sent (captured)', 'warn'], QUEUED: ['Queued', 'warn'], INITIATE: ['Not sent (test mode)', 'warn'],
-	OPTED_OUT: ['Not sent (everyone switched it off or is unsubscribed)', 'muted']
+	OPTED_OUT: ['Not sent (everyone switched it off or is unsubscribed)', 'muted'],
+	BY_CRM: ['Skipped: CRM sends', 'muted'], BY_WF: ['Skipped: Workflow sends', 'muted']
 };
 var EMAIL_LOG_DELIVERY_LABELS = {
 	PROCESSED: ['Accepted', 'info'], DEFERRED: ['Delayed', 'warn'], DELIVERED: ['Delivered', 'ok'],

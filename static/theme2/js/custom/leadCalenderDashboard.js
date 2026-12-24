@@ -808,7 +808,7 @@
                 ${meeting.startMeetingUrl ? `
                 <input type="text" id="leadCalLiveJoinUrlInput" value="${escapeHtml(meeting.startMeetingUrl)}" style="position:absolute;opacity:0;height:0;width:0;pointer-events:none;" readonly/>
                 <div class="mt-3 d-flex flex-column align-items-center" style="gap:8px;">
-                    <a target="_blank" href="${meeting.startMeetingUrl}" onclick="autodiposeModel('classJoinInSameWindowModal')" class="lead-cal-modal-join-btn" style="background:${meeting.statusColor};display:inline-block;text-decoration:none;">Join School Demo</a>
+                    <a target="_blank" href="${meeting.startMeetingUrl}" onclick="autodiposeModel('classJoinInSameWindowModal')" class="lead-cal-modal-join-btn" style="background:${meeting.statusColor};display:inline-block;text-decoration:none;">${/follow/i.test(String(meeting.meetingFrom || "")) ? "Join Follow-up Meeting" : "Join School Demo"}</a>
                     <b class="leadCalCopyMsg d-block"></b>
                 </div>` : `<p class="text-muted mb-0 mt-3">Meeting link is not available for this demo.</p>`}
                 <button type="button" class="lead-cal-modal-close-btn mt-3" data-dismiss="modal">Close</button>

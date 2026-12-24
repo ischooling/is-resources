@@ -1130,8 +1130,23 @@ var CRM_SWITCH_NAMES = {
 	OTHER_LEAD_SYNC: "Other sources › sync", OTHER_CRM_MESSAGES: "Other sources › CRM sends messages",
 	B2B_LEAD_SYNC: "B2B › sync", B2B_CRM_MESSAGES: "B2B › CRM sends messages",
 	SMS_LEAD_MESSAGES: "SMS sends B2C lead and demo messages",
-	SMS_B2B_LEAD_MESSAGES: "SMS sends B2B lead and demo messages"
+	SMS_B2B_LEAD_MESSAGES: "SMS sends B2B lead and demo messages",
+	CRM_LEAD_ASSIGN: "CRM assigns leads"
 };
+
+/** "Sync counselor time": the CRM takes the counselors' weekly slots, date slots and approved leave from the SMS. */
+async function syncSchoolSettingCrmCounselorTime(btn) {
+	$(btn).prop("disabled", true);
+	var data = await callSchoolSettingCrm('school-setting-crm-counselor-time');
+	$(btn).prop("disabled", false);
+	if (!data || data['status'] != '1') {
+		showMessageTheme2(0, (data && data.message) || 'Could not sync the counselor time', '', true);
+		return;
+	}
+	var msg = "Counselor time synced: " + data.counselors + " counselors, " + data.schedulesChanged + " schedules changed";
+	if (data.notFound && data.notFound.length) msg += ". Not in the CRM: " + data.notFound.join(", ");
+	showMessageTheme2(1, msg, '', true);
+}
 
 /** The CRM switches are kept here; the CRM reads the sync ones. */
 async function getSchoolSettingCrmLeadSync() {
