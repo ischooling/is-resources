@@ -1148,7 +1148,7 @@ function buildMoveStudentRowHtml(student, incRow, isEdit, batchId, batchName, mo
 	return '<tr class="subjectTeacherAssignTime" data-id="' + student.studentId + incRow + '">' +
 		'<td class="text-center">' + firstCell + '</td>' +
 		'<td class="text-center" id="zoomStatus_' + student.userId + '">' + batchEsc(student.zoomStatus) + ' </td>' +
-		'<td class="text-center">' + batchEsc(student.studentName) + ' </td>' +
+		'<td class="text-center">' + batchEsc(student.studentName) + (student.lmsLabel ? ' <span class="badge badge-info">' + batchEsc(student.lmsLabel) + '</span>' : '') + ' </td>' +
 		'<td class="text-center">' + batchEsc(student.studentStringId) + ' </td>' +
 		'<td class="text-center">' + batchEsc(student.studentEmail) + '<br/>' + batchEsc(student.countryTimeZone) + ' </td>' +
 		editCells +
