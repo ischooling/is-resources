@@ -15,6 +15,9 @@ var releaseNoteState = {
 	userDetailAttachments: [],
 	adminDetailPreviewIndex: -1,
 	userDetailPreviewIndex: -1,
+	availableEmployees: [],
+	editorContributors: [],
+	activeAdminTab: "list",
 };
 
 (function () {
@@ -419,12 +422,15 @@ var releaseNoteState = {
 				var mailLabel = mailTriggered ? "Send Again" : "Send Mail";
 				var attachmentCount = rnToInt(item.attachmentCount, 0);
 				var releaseCellHtml = "" + 
-					"<div class='small'>Version: " + rnEsc(item.versionLabel || "N/A") + " | <i class='fa fa-paperclip'></i> (" + attachmentCount + ") | "+ statusBadge +"</div>" +
+					"<div class='small'>Version: " + rnEsc(item.versionLabel || "N/A") + rnReleaseTypeBadge(item.releaseType) + " | <i class='fa fa-paperclip'></i> (" + attachmentCount + ") | "+ statusBadge +"</div>" +
 					"<div class='small'>" + rnEsc(item.title || "") + "</div>";
 					// +"<div class='small'><i class='fa fa-paperclip'></i> (" + attachmentCount + ")</div>";
+				var contributorsArr = Array.isArray(item.contributors) ? item.contributors : [];
+				var contributorsHtml = rnBuildContributorBadgesByCategory(contributorsArr);
 				var impactAndNoteHtml = "" +
 					"<div><b>Impact:</b> " + rnEsc(item.impactModule || "N/A") + "</div>" +
 					"<div class='small'><b>Note:</b>" + rnEsc(rnStripHtml(item.contentPreview || item.summary || "")) + "</div>" +
+					contributorsHtml +
 					"<div class='small'><b>Role:</b>" + rnEsc(item.targetRolesText || "All Roles") + "</div>"
 				var datesCellHtml = "" +
 					"<div class='small'><b>Updated:</b> " + rnEsc(rnResolveUpdatedDate(item)) + "</div>" +
@@ -683,6 +689,7 @@ var releaseNoteState = {
 				"<div class='card mb-3'>" +
 					"<div class='card-body p-3'>" +
 						"<div class='mb-2'><b>Version:</b> " + rnEsc(note.versionLabel || "N/A") + "</div>" +
+						"<div class='mb-2'><b>Release Type:</b> " + rnEsc(rnReleaseTypeLabel(note.releaseType) || "N/A") + "</div>" +
 						"<div class='mb-2'><b>Impact Module:</b> " + rnEsc(note.impactModule || "N/A") + "</div>" +
 						"<div class='mb-2'><b>Target Roles:</b> " + rnEsc(note.targetRolesText || "All Roles") + "</div>" +
 						"<div class='mb-2'><b>Published Date:</b> " + rnEsc(publishedDate) + "</div>" +
@@ -1455,6 +1462,74 @@ var releaseNoteState = {
 		return "<div style='font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.65;color:#1f2937;'>" + wrapper.innerHTML + "</div>";
 	}
 
+	function rnStripContributorBlock(content) {
+		if (!content) { return content; }
+		var s = content.indexOf("<!-- rnc-start -->");
+		var e = content.indexOf("<!-- rnc-end -->");
+		if (s >= 0 && e > s) {
+			return content.substring(0, s) + content.substring(e + "<!-- rnc-end -->".length);
+		}
+		return content;
+	}
+
+	// "HOTFIX" -> "Hotfix"; empty when the note has no release type.
+	function rnReleaseTypeLabel(type) {
+		var text = String(type || "").trim().toLowerCase();
+		return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
+	}
+
+	function rnReleaseTypeBadge(type) {
+		var label = rnReleaseTypeLabel(type);
+		return label ? " <span class='badge badge-secondary'>" + rnEsc(label) + "</span>" : "";
+	}
+
+	// Contributor badges (name + %) grouped by category, one line per category in development order.
+	function rnBuildContributorBadgesByCategory(contributors) {
+		var byCategory = {};
+		(contributors || []).forEach(function (c) {
+			var category = c.contributionCategory || "BACKEND";
+			(byCategory[category] = byCategory[category] || []).push(c);
+		});
+		var lines = Object.keys(byCategory)
+			.sort(function (a, b) { return rnCategoryRank(a) - rnCategoryRank(b); })
+			.map(function (category) {
+				var badges = byCategory[category].map(function (c) {
+					return "<span class='badge badge-light border mr-1'>" + rnEsc(c.name || "") + " <strong>" + (c.contributionPct || 0) + "%</strong></span>";
+				}).join("");
+				return "<div class='small'><b>" + rnEsc(rnCategoryLabel(category)) + ":</b> " + badges + "</div>";
+			});
+		return lines.length ? "<div class='small'><b>Contributors</b></div>" + lines.join("") : "";
+	}
+
+	// Same layout the server writes on save: one line per category, in development order,
+	// and a person who worked in two categories is named in both lines.
+	function rnBuildContributorFooter(contributors) {
+		var namesByCategory = {};
+		(contributors || []).forEach(function (contributor) {
+			var name = String(contributor.name || "").trim();
+			var category = contributor.contributionCategory || "BACKEND";
+			if (!name) { return; }
+			var names = namesByCategory[category] = namesByCategory[category] || [];
+			if (names.indexOf(name) < 0) { names.push(name); }
+		});
+		var lines = Object.keys(namesByCategory)
+			.sort(function (a, b) { return rnCategoryRank(a) - rnCategoryRank(b); })
+			.map(function (category) {
+				return "<div><strong>" + rnEsc(rnCategoryLabel(category)) + ":</strong> " + namesByCategory[category].map(rnEsc).join(", ") + "</div>";
+			});
+		if (!lines.length) {
+			return "";
+		}
+		return "<!-- rnc-start --><div data-rn-contributor-footer='true' contenteditable='false' " +
+			"style='font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.65;color:#1f2937;margin-top:20px;'>" +
+			"<strong>Contributors</strong>" + lines.join("") + "</div><!-- rnc-end -->";
+	}
+
+	function rnSyncContributorsToEditor() {
+		var content = rnStripContributorBlock(rnEditorGetContent());
+		rnEditorSetContent(content + rnBuildContributorFooter(releaseNoteState.editorContributors));
+	}
+
 	function rnEditorSetContent(content) {
 		try {
 			if (releaseNoteState.joditEditor && releaseNoteState.joditEditor.value !== undefined) {
@@ -1564,9 +1639,31 @@ var releaseNoteState = {
 			rnShowToast(0, "Impact module is required before publish.");
 			return false;
 		}
+		if (!isDraft && !String($("#rnReleaseType").val() || "").trim()) {
+			rnShowToast(0, "Release type is required before publish.");
+			return false;
+		}
 		if (!isDraft && targetRoles.length === 0) {
 			rnShowToast(0, "Select at least one target role before publish.");
 			return false;
+		}
+		var contributors = releaseNoteState.editorContributors || [];
+		if (contributors.length > 0) {
+			var categoryTotals = {};
+			for (var ci = 0; ci < contributors.length; ci++) {
+				var category = contributors[ci].contributionCategory || "BACKEND";
+				categoryTotals[category] = (categoryTotals[category] || 0) + (Number(contributors[ci].contributionPct) || 0);
+			}
+			for (var categoryName in categoryTotals) {
+				if ((contributors || []).some(function (c) { return (c.contributionCategory || "BACKEND") === categoryName && rnToInt(c.contributionPct, 0) <= 0; })) {
+					rnShowToast(0, "Every " + categoryName.replace(/_/g, " ") + " contributor must have a contribution greater than 0%.");
+					return false;
+				}
+				if (Math.round(categoryTotals[categoryName]) !== 100) {
+					rnShowToast(0, categoryName.replace(/_/g, " ") + " contributor percentages must total 100%. Current total: " + rnFormatContributionPct(categoryTotals[categoryName]) + "%");
+					return false;
+				}
+			}
 		}
 		return true;
 	}
@@ -1624,8 +1721,12 @@ var releaseNoteState = {
 		payload.impactModules = rnEditorGetImpactModules();
 		payload.targetRoles = rnEditorGetSelectedRoles();
 		payload.summary = String($("#rnSummary").val() || "").trim();
+		payload.releaseType = String($("#rnReleaseType").val() || "").trim();
 		payload.content = rnBuildEmailSafeContent(content);
 		payload.attachments = releaseNoteState.editorAttachments || [];
+		payload.contributors = (releaseNoteState.editorContributors || []).map(function (c) {
+			return { employeeId: c.employeeId, contributionPct: c.contributionPct, contributionCategory: c.contributionCategory || "BACKEND", isManualPct: c.isManualPct === true };
+		});
 		payload.isDraft = isDraft === true;
 		payload.publish = isDraft !== true;
 		payload.status = isDraft ? "DRAFT" : "PUBLISHED";
@@ -1647,6 +1748,12 @@ var releaseNoteState = {
 				}
 
 				var releaseNote = response.releaseNote || {};
+				var savedReleaseType = String(releaseNote.releaseType || releaseNote.release_type || "").trim().toUpperCase();
+				var requestedReleaseType = String(payload.releaseType || "").trim().toUpperCase();
+				if (requestedReleaseType && savedReleaseType !== requestedReleaseType) {
+					rnShowToast(0, "Release type was not saved. Please try again.");
+					return;
+				}
 				if (rnToInt(releaseNote.releaseNoteId, 0) > 0) {
 					releaseNoteState.currentReleaseNoteId = rnToInt(releaseNote.releaseNoteId, 0);
 					$("#rnEditorHeading").text("Edit Release Note");
@@ -1695,8 +1802,20 @@ var releaseNoteState = {
 		rnEditorRenderAttachments();
 	}
 
+	// The theme hides a select's text until its .custom-field wrapper has "has-value" (or is focused).
+	// Setting a value from code does not add that class, so the select looks empty until it is clicked.
+	function rnRefreshSelectField($select) {
+		$select.closest(".custom-field").toggleClass("has-value", String($select.val() || "") !== "");
+	}
+
+	$(document).on("change", "#rnReleaseType, #rnEmpModalContributionCategory", function () {
+		rnRefreshSelectField($(this));
+	});
+
 	function rnEditorReset() {
 		$("#rnVersionLabel").val("");
+		$("#rnReleaseType").val("");
+		rnRefreshSelectField($("#rnReleaseType"));
 		$("#rnTitle").val("");
 		$("#rnImpactModules").val("");
 		$("#rnSummary").val("");
@@ -1705,22 +1824,40 @@ var releaseNoteState = {
 		releaseNoteState.editorAttachments = [];
 		releaseNoteState.editorPreviewIndex = -1;
 		releaseNoteState.editorRoleSearchTerm = "";
+		releaseNoteState.editorContributors = [];
 		rnEditorSetSelectedRoles([]);
 		rnEditorRenderAttachments();
+		rnRenderContributors();
 	}
 
 	function rnEditorFillFromDetail(note) {
 		note = note || {};
 		$("#rnEditorHeading").text("Edit Release Note");
 		$("#rnVersionLabel").val(note.versionLabel || "");
+		var releaseType = String(note.releaseType || note.release_type || note.type || "").trim().toUpperCase();
+		var $releaseType = $("#rnReleaseType");
+		$releaseType.val(releaseType);
+		if ($releaseType.val() !== releaseType) {
+			$releaseType.find("option").each(function () {
+				if (String($(this).text() || "").trim().toUpperCase() === releaseType) {
+					$releaseType.val($(this).val());
+				}
+			});
+		}
+		rnRefreshSelectField($releaseType);
 		$("#rnTitle").val(note.title || "");
 		$("#rnImpactModules").val(note.impactModule || "");
 		$("#rnSummary").val(note.summary || "");
-		rnEditorSetContent(note.content || "");
+		rnEditorSetContent(rnStripContributorBlock(note.content || ""));
 		releaseNoteState.editorAttachments = (note.attachments || []).slice(0);
 		releaseNoteState.editorPreviewIndex = releaseNoteState.editorAttachments.length ? 0 : -1;
+		releaseNoteState.editorContributors = (note.contributors || []).map(function (c) {
+			return { employeeId: c.employeeId, name: c.name, email: c.email || "", profileImage: c.profileImage || "", contributionPct: c.contributionPct, contributionCategory: c.contributionCategory || "BACKEND", isManualPct: c.isManualPct === true };
+		});
 		rnEditorSetSelectedRoles(note.targetRoles || []);
 		rnEditorRenderAttachments();
+		rnRenderContributors();
+		rnSyncContributorsToEditor();
 	}
 
 	function rnEditorLoadDetailForEdit(releaseNoteId) {
@@ -1735,14 +1872,18 @@ var releaseNoteState = {
 		releaseNoteState.editorPreviewIndex = -1;
 		releaseNoteState.editorSelectedRoles = [];
 		releaseNoteState.editorRoleSearchTerm = "";
+		releaseNoteState.editorContributors = [];
 		rnEditorRenderAttachments();
 		rnEditorRenderRoleOptions();
 		rnEditorSetContent("");
 		rnInitJoditEditor();
 		rnLoadRoleOptions();
-		if (rnToInt(releaseNoteState.currentReleaseNoteId, 0) > 0) {
-			rnEditorLoadDetailForEdit(releaseNoteState.currentReleaseNoteId);
-		}
+		rnLoadItEmployees(function () {
+			rnRenderContributorSelect();
+			if (rnToInt(releaseNoteState.currentReleaseNoteId, 0) > 0) {
+				rnEditorLoadDetailForEdit(releaseNoteState.currentReleaseNoteId);
+			}
+		});
 	}
 
 	function rnUserRenderBadge() {
@@ -1771,7 +1912,7 @@ var releaseNoteState = {
 			"<div class='d-flex justify-content-between align-items-start'>" +
 				"<div>" +
 					"<h5 class='mb-1'>" + rnEsc(latest.title || "Untitled Release") + newBadge + "</h5>" +
-					"<div class='text-muted small mb-1'>Version: " + rnEsc(latest.versionLabel || "N/A") + "</div>" +
+					"<div class='text-muted small mb-1'>Version: " + rnEsc(latest.versionLabel || "N/A") + rnReleaseTypeBadge(latest.releaseType) + "</div>" +
 					"<div class='text-muted small mb-2'>Published: " + rnEsc(publishedDate) + "</div>" +
 				"</div>" +
 				"<div>" +
@@ -1800,7 +1941,7 @@ var releaseNoteState = {
 			html.push(
 				"<tr>" +
 					"<td>" + (i + 1) + "</td>" +
-					"<td>" + rnEsc(note.versionLabel || "N/A") + "</td>" +
+					"<td>" + rnEsc(note.versionLabel || "N/A") + rnReleaseTypeBadge(note.releaseType) + "</td>" +
 					"<td>" + rnEsc(note.title || "") + tag + '<div class="small text-muted">' + rnEsc(rnStripHtml(note.contentPreview || "")) + "</div></td>" +
 					"<td>" + rnEsc(note.impactModule || "N/A") + "</td>" +
 					"<td>" + rnEsc(publishedDate) + "</td>" +
@@ -1915,6 +2056,7 @@ var releaseNoteState = {
 				"<div class='card mb-3'>" +
 					"<div class='card-body p-3'>" +
 						"<div class='mb-2'><b>Version:</b> " + rnEsc(note.versionLabel || "N/A") + "</div>" +
+						"<div class='mb-2'><b>Release Type:</b> " + rnEsc(rnReleaseTypeLabel(note.releaseType) || "N/A") + "</div>" +
 						"<div class='mb-2'><b>Impact Module:</b> " + rnEsc(note.impactModule || "N/A") + "</div>" +
 						"<div class='mb-2'><b>Target Roles:</b> " + rnEsc(note.targetRolesText || "All Roles") + "</div>" +
 						"<div class='mb-2'><b>Published Date:</b> " + rnEsc(publishedDate) + "</div>" +
@@ -2074,4 +2216,638 @@ var releaseNoteState = {
 	window.releaseNoteUserPreviewAttachment = function (index) {
 		rnUserPreviewAttachment(index);
 	};
+
+	// ── Tab switching ───────────────────────────────────────────────
+	function rnSwitchAdminTab(tab) {
+		releaseNoteState.activeAdminTab = tab;
+		$("#rnTabList, #rnTabAnalytics, #rnTabEmployees").removeClass("active");
+		$("#rnTabContentList, #rnTabContentAnalytics, #rnTabContentEmployees").hide();
+		$("#rnCreateNoteBtn").toggle(tab === "list");
+
+		if (tab === "list") {
+			$("#rnTabList").addClass("active");
+			$("#rnTabContentList").show();
+		} else if (tab === "analytics") {
+			$("#rnTabAnalytics").addClass("active");
+			$("#rnTabContentAnalytics").show();
+			rnLoadAnalytics();
+		} else if (tab === "employees") {
+			$("#rnTabEmployees").addClass("active");
+			$("#rnTabContentEmployees").show();
+			rnLoadEmployeesTab();
+		}
+	}
+
+	window.rnSwitchAdminTab = rnSwitchAdminTab;
+
+	// ── IT Employee loading ─────────────────────────────────────────
+	function rnLoadItEmployees(callback) {
+		var payload = rnGetRequestBasePayload();
+		$.ajax({
+			type: "POST",
+			contentType: APPLICATION_JSON_VALUE,
+			url: rnApiUrl("employee/list"),
+			data: JSON.stringify(payload),
+			dataType: "json",
+			success: function (rawResponse) {
+				var response = rnNormalizeResponse(rawResponse);
+				if (rnIsSuccess(response)) {
+					releaseNoteState.availableEmployees = response.employees || [];
+				}
+				if (typeof callback === "function") {
+					callback();
+				}
+			},
+			error: function () {
+				if (typeof callback === "function") {
+					callback();
+				}
+			}
+		});
+	}
+
+	function rnRenderContributorSelect() {
+		if (!$("#rnEmpDropdownList").length) { return; }
+		var employees = (releaseNoteState.availableEmployees || []).filter(function (e) {
+			return String(e.isActive || "Y").toUpperCase() === "Y";
+		});
+		releaseNoteState._empDropdownAll = employees;
+		rnRenderEmpDropdownItems(employees);
+	}
+
+	function rnRenderEmpDropdownItems(employees) {
+		var $list = $("#rnEmpDropdownList");
+		if (!$list.length) { return; }
+		if (!employees.length) {
+			$list.html("<div class='px-3 py-2 text-muted small'>No employees found.</div>");
+			return;
+		}
+		var html = employees.map(function (emp) {
+			var avatar = emp.profileImage
+				? "<img src='" + rnEsc(emp.profileImage) + "' class='rounded-circle mr-2' style='width:34px;height:34px;object-fit:cover;flex-shrink:0'>"
+				: "<span class='rounded-circle bg-secondary text-white d-inline-flex align-items-center justify-content-center mr-2' style='width:34px;height:34px;font-size:13px;flex-shrink:0'>" + rnEsc((emp.name || "?")[0].toUpperCase()) + "</span>";
+			return "<div class='rn-emp-item d-flex align-items-center px-2 py-1' " +
+				"style='cursor:pointer;border-bottom:1px solid #f0f0f0' " +
+				"onmouseover=\"this.style.background='#f0f7ff'\" onmouseout=\"this.style.background=''\" " +
+				"onclick='rnSelectEmpDropdown(" + rnToInt(emp.employeeId, 0) + ")'>" +
+				avatar +
+				"<div><div class='small font-weight-bold'>" + rnEsc(emp.name || "") + "</div>" +
+				"<div class='text-muted' style='font-size:11px'>" + rnEsc(emp.email || "") + "</div></div>" +
+				"</div>";
+		}).join("");
+		$list.html(html);
+	}
+
+	function rnToggleEmpDropdown(event) {
+		if (event) { event.stopPropagation(); }
+		var $panel = $("#rnEmpDropdownPanel");
+		if ($panel.is(":visible")) {
+			$panel.hide();
+		} else {
+			$panel.show();
+			$("#rnEmpSearchInput").val("").focus();
+			rnRenderEmpDropdownItems(releaseNoteState._empDropdownAll || []);
+		}
+	}
+
+	function rnFilterEmpDropdown(query) {
+		var q = (query || "").toLowerCase();
+		var all = releaseNoteState._empDropdownAll || [];
+		var filtered = q ? all.filter(function (e) {
+			return (e.name || "").toLowerCase().indexOf(q) >= 0 || (e.email || "").toLowerCase().indexOf(q) >= 0;
+		}) : all;
+		rnRenderEmpDropdownItems(filtered);
+	}
+
+	function rnSelectEmpDropdown(empId) {
+		var emp = (releaseNoteState._empDropdownAll || []).find(function (e) {
+			return rnToInt(e.employeeId, 0) === rnToInt(empId, 0);
+		}) || {};
+		$("#rnContributorEmployeeId").val(empId);
+		var avatar = emp.profileImage
+			? "<img src='" + rnEsc(emp.profileImage) + "' class='rounded-circle mr-2' style='width:28px;height:28px;object-fit:cover'>"
+			: "<span class='rounded-circle bg-secondary text-white d-inline-flex align-items-center justify-content-center mr-2' style='width:28px;height:28px;font-size:12px'>" + rnEsc((emp.name || "?")[0].toUpperCase()) + "</span>";
+		$("#rnEmpTriggerDisplay").html(avatar + "<span class='small font-weight-bold'>" + rnEsc(emp.name || "") + "</span>");
+		$("#rnEmpDropdownPanel").hide();
+	}
+
+	$(document).on("click", function (e) {
+		if (!$(e.target).closest("#rnContributorDropdown").length) {
+			$("#rnEmpDropdownPanel").hide();
+		}
+	});
+
+	// ── Contributors ────────────────────────────────────────────────
+	function rnSplitContributorsEqually(contributors) {
+		if (!contributors || !contributors.length) {
+			return;
+		}
+		var categories = [];
+		contributors.forEach(function (contributor) {
+			var category = contributor.contributionCategory || "BACKEND";
+			contributor.contributionCategory = category;
+			if (categories.indexOf(category) < 0) { categories.push(category); }
+		});
+		categories.forEach(function (category) {
+			var members = contributors.filter(function (contributor) { return contributor.contributionCategory === category; });
+			var locked = members.filter(function (member) { return member.isManualPct === true; });
+			var automatic = members.filter(function (member) { return member.isManualPct !== true; });
+			var lockedTotal = locked.reduce(function (sum, member) { return sum + (rnToInt(member.contributionPct, 0)); }, 0);
+			var remaining = Math.max(0, 100 - lockedTotal);
+			if (!automatic.length) { return; }
+			var memberBase = Math.floor(remaining / automatic.length);
+			var memberRemainder = remaining - (memberBase * automatic.length);
+			automatic.forEach(function (member, memberIndex) {
+				member.contributionPct = memberBase + (memberIndex < memberRemainder ? 1 : 0);
+			});
+		});
+	}
+
+	function rnAddContributor() {
+		var empId = rnToInt($("#rnContributorEmployeeId").val(), 0);
+		if (!empId) {
+			rnShowToast(0, "Please select an employee.");
+			return;
+		}
+		var emp = (releaseNoteState.availableEmployees || []).find(function (e) {
+			return rnToInt(e.employeeId, 0) === empId;
+		}) || {};
+
+		// One person can do several kinds of work (e.g. documentation and testing), so the same
+		// employee may be added again under a different category. Start with the employee's own
+		// category, or the first category they are not yet listed under.
+		var current = releaseNoteState.editorContributors || [];
+		var takenCategories = current.filter(function (c) { return rnToInt(c.employeeId, 0) === empId; })
+			.map(function (c) { return c.contributionCategory || "BACKEND"; });
+		var preferredCategory = emp.contributionCategory || "BACKEND";
+		var category = takenCategories.indexOf(preferredCategory) < 0 ? preferredCategory
+			: (RN_CONTRIBUTOR_CATEGORIES.filter(function (item) { return takenCategories.indexOf(item.value) < 0; })[0] || {}).value;
+		if (!category) {
+			rnShowToast(0, "This employee is already added under every category.");
+			return;
+		}
+		current.push({ employeeId: empId, name: emp.name || ("Employee " + empId), email: emp.email || "", profileImage: emp.profileImage || "", contributionPct: 0, contributionCategory: category, isManualPct: false });
+		rnSplitContributorsEqually(current);
+		releaseNoteState.editorContributors = current;
+		// reset dropdown
+		$("#rnContributorEmployeeId").val("");
+		$("#rnEmpTriggerDisplay").html("<span class='text-muted small'>-- Select Employee --</span>");
+		rnRenderContributors();
+		rnSyncContributorsToEditor();
+	}
+
+	function rnRemoveContributor(index) {
+		var current = releaseNoteState.editorContributors || [];
+		current.splice(index, 1);
+		rnSplitContributorsEqually(current);
+		releaseNoteState.editorContributors = current;
+		rnRenderContributors();
+		rnSyncContributorsToEditor();
+	}
+
+	function rnUpdateContributorPct(index, value) {
+		var contributor = (releaseNoteState.editorContributors || [])[index];
+		if (!contributor) { return; }
+		contributor.contributionPct = Math.max(0, Math.min(100, rnToInt(value, 0)));
+		contributor.isManualPct = true;
+		rnSplitContributorsEqually(releaseNoteState.editorContributors || []);
+		rnRenderContributors();
+		rnSyncContributorsToEditor();
+	}
+
+	function rnFormatContributionPct(value) {
+		return String(Math.round(Number(value) || 0));
+	}
+
+	// Categories in the order the work happens in development:
+	// documentation -> design -> frontend -> backend -> testing -> release.
+	var RN_CONTRIBUTOR_CATEGORIES = [
+		{ value: "DOCUMENTATION", label: "Documentation" },
+		{ value: "UI_UX_DESIGN", label: "UI/UX Design" },
+		{ value: "FRONTEND", label: "Frontend" },
+		{ value: "BACKEND", label: "Backend" },
+		{ value: "TESTING", label: "Testing" },
+		{ value: "RELEASE", label: "Release" }
+	];
+
+	function rnCategoryRank(category) {
+		for (var r = 0; r < RN_CONTRIBUTOR_CATEGORIES.length; r++) {
+			if (RN_CONTRIBUTOR_CATEGORIES[r].value === category) { return r; }
+		}
+		return RN_CONTRIBUTOR_CATEGORIES.length;
+	}
+
+	function rnCategoryLabel(category) {
+		var found = RN_CONTRIBUTOR_CATEGORIES.filter(function (item) { return item.value === category; })[0];
+		return found ? found.label : String(category).replace(/_/g, " ");
+	}
+
+	function rnContributorCategoryOptions(selectedCategory) {
+		var categories = RN_CONTRIBUTOR_CATEGORIES;
+		return categories.map(function (category) {
+			return "<option value='" + category.value + "'" + (category.value === selectedCategory ? " selected" : "") + ">" + category.label + "</option>";
+		}).join("");
+	}
+
+	function rnUpdateContributorCategory(index, category) {
+		var contributor = (releaseNoteState.editorContributors || [])[index];
+		if (!contributor) { return; }
+		var newCategory = category || "BACKEND";
+		var alreadyInCategory = (releaseNoteState.editorContributors || []).some(function (other) {
+			return other !== contributor && rnToInt(other.employeeId, 0) === rnToInt(contributor.employeeId, 0)
+				&& (other.contributionCategory || "BACKEND") === newCategory;
+		});
+		if (alreadyInCategory) {
+			rnShowToast(0, contributor.name + " is already added under " + rnCategoryLabel(newCategory) + ".");
+			rnRenderContributors(); // put the dropdown back to the previous value
+			return;
+		}
+		contributor.contributionCategory = newCategory;
+		contributor.isManualPct = false;
+		rnSplitContributorsEqually(releaseNoteState.editorContributors);
+		rnRenderContributors();
+		rnSyncContributorsToEditor();
+	}
+
+	function rnResetContributorPct(index) {
+		var contributor = (releaseNoteState.editorContributors || [])[index];
+		if (!contributor) { return; }
+		contributor.isManualPct = false;
+		rnSplitContributorsEqually(releaseNoteState.editorContributors || []);
+		rnRenderContributors();
+		rnSyncContributorsToEditor();
+	}
+
+	function rnUpdateContributorTotal() {
+		var totals = {};
+		(releaseNoteState.editorContributors || []).forEach(function (contributor) {
+			var category = contributor.contributionCategory || "BACKEND";
+			totals[category] = (totals[category] || 0) + (Number(contributor.contributionPct) || 0);
+		});
+		var orderedCategories = Object.keys(totals).sort(function (a, b) { return rnCategoryRank(a) - rnCategoryRank(b); });
+		var labels = orderedCategories.map(function (category) {
+			return rnCategoryLabel(category).toUpperCase() + ": " + rnFormatContributionPct(totals[category]) + "%";
+		});
+		$("#rnContributorTotal").text(labels.join(" | ") || "0");
+		var remainingLabels = orderedCategories.map(function (category) {
+			return rnCategoryLabel(category).toUpperCase() + ": " + rnFormatContributionPct(100 - totals[category]) + "%";
+		});
+		var $rem = $("#rnContributorRemaining strong");
+		$rem.text(remainingLabels.join(" | ") || "0%");
+		var invalid = Object.keys(totals).some(function (category) { return totals[category] !== 100; });
+		$("#rnContributorRemaining").toggleClass("text-danger", invalid).toggleClass("text-info", !invalid);
+	}
+
+	function rnRenderContributors() {
+		var $list = $("#rnContributorList");
+		if (!$list.length) {
+			return;
+		}
+		var contributors = releaseNoteState.editorContributors || [];
+		if (!contributors.length) {
+			$list.html("<div class='text-muted small'>No contributors added yet.</div>");
+			rnUpdateContributorTotal();
+			return;
+		}
+		// Group by category in development order. Each row keeps its index in the
+		// original array, because the row's onchange handlers address it by that index.
+		var groups = {};
+		contributors.forEach(function (contributor, index) {
+			var category = contributor.contributionCategory || "BACKEND";
+			(groups[category] = groups[category] || []).push(index);
+		});
+		var html = [];
+		Object.keys(groups).sort(function (a, b) { return rnCategoryRank(a) - rnCategoryRank(b); }).forEach(function (category) {
+			html.push("<div class='small font-weight-bold text-uppercase text-primary border-bottom pb-1 mb-2 mt-3'>" + rnEsc(rnCategoryLabel(category)) + " <span class='text-muted'>(" + groups[category].length + ")</span></div>");
+			groups[category].forEach(function (i) {
+				var c = contributors[i];
+				var avatar = c.profileImage
+					? "<img src='" + rnEsc(c.profileImage) + "' class='rounded-circle mr-2' style='width:32px;height:32px;object-fit:cover;flex-shrink:0'>"
+					: "<span class='rounded-circle bg-secondary text-white d-inline-flex align-items-center justify-content-center mr-2' style='width:32px;height:32px;font-size:13px;flex-shrink:0'>" + rnEsc((c.name || "?")[0].toUpperCase()) + "</span>";
+				html.push(
+					"<div class='d-flex align-items-center mb-2'>" +
+					avatar +
+					"<div class='flex-grow-1 mr-2'>" +
+					"<div class='small font-weight-bold'>" + rnEsc(c.name) + "</div>" +
+					"<div class='text-muted' style='font-size:11px'>" + rnEsc(c.email || "") + "</div>" +
+					"</div>" +
+					"<select class='form-control form-control-sm mr-2' style='width:145px;' onchange='rnContributorCategoryChange(" + i + ", this.value)' title='Employee master category is preselected'>" +
+					rnContributorCategoryOptions(c.contributionCategory || "BACKEND") + "</select>" +
+					"<div class='input-group input-group-sm mr-2' style='width:110px;'>" +
+					"<input type='number' class='form-control form-control-sm text-center' min='0' max='100' value='" + rnEsc(rnFormatContributionPct(c.contributionPct)) + "' onchange='rnContributorPctChange(" + i + ", this.value)' title='Manually editable within this category' />" +
+					"<div class='input-group-append'><span class='input-group-text'>%</span></div>" +
+					"</div>" +
+					(c.isManualPct === true
+						? "<button class='btn btn-sm btn-outline-secondary mr-2' type='button' onclick='rnResetContributorPct(" + i + ")' title='Return to automatic split'>Auto</button>"
+						: "<span class='badge badge-light border mr-2'>Auto</span>") +
+					"<button class='btn btn-sm btn-outline-danger' type='button' onclick='rnRemoveContributorByIndex(" + i + ")'><i class='fa fa-times'></i></button>" +
+					"</div>"
+				);
+			});
+		});
+		var noteId = rnToInt(releaseNoteState.currentReleaseNoteId, 0);
+		if (noteId > 0) {
+			html.push("<div class='mt-3 pt-2 border-top'><button type='button' class='btn btn-sm btn-outline-secondary' onclick='rnLoadContributorHistory()'><i class='fa fa-history mr-1'></i>Contribution History</button><div id='rnContributorHistory' class='mt-2'></div></div>");
+		}
+		$list.html(html.join(""));
+		rnUpdateContributorTotal();
+	}
+
+	function rnLoadContributorHistory() {
+		var noteId = rnToInt(releaseNoteState.currentReleaseNoteId, 0);
+		var $history = $("#rnContributorHistory");
+		if (!noteId || !$history.length) { return; }
+		$history.html("<span class='text-muted small'><i class='fa fa-spinner fa-spin'></i> Loading history...</span>");
+		var payload = rnGetRequestBasePayload();
+		payload.releaseNoteId = noteId;
+		$.ajax({ type: "POST", contentType: APPLICATION_JSON_VALUE, url: rnApiUrl("contributor-history"), data: JSON.stringify(payload), dataType: "json",
+			success: function (rawResponse) {
+				var response = rnNormalizeResponse(rawResponse);
+				if (!rnIsSuccess(response)) { $history.html("<span class='text-danger small'>" + rnEsc(response.message || "Unable to load history.") + "</span>"); return; }
+				var rows = (response.history || []).map(function (item) {
+					var before = (item.oldContributionCategory || "—") + " " + (item.oldContributionPct == null ? "" : item.oldContributionPct + "%");
+					var after = (item.newContributionCategory || "—") + " " + (item.newContributionPct == null ? "" : item.newContributionPct + "%");
+					var employee = rnEsc(item.employeeName || "Unknown employee") + (item.employeeEmail ? "<br><small class='text-muted'>" + rnEsc(item.employeeEmail) + "</small>" : "");
+					return "<tr><td>" + rnEsc(item.action || "") + "</td><td>" + employee + "</td><td>" + rnEsc(before.replace(/_/g, " ")) + "</td><td>" + rnEsc(after.replace(/_/g, " ")) + "</td></tr>";
+				}).join("");
+				$history.html(rows ? "<div class='table-responsive'><table class='table table-sm table-bordered mb-0'><thead><tr><th>Action</th><th>Employee</th><th>Before</th><th>After</th></tr></thead><tbody>" + rows + "</tbody></table></div>" : "<span class='text-muted small'>No saved contribution changes yet.</span>");
+			}, error: function () { $history.html("<span class='text-danger small'>Unable to load history.</span>"); }
+		});
+	}
+
+	window.rnToggleEmpDropdown = rnToggleEmpDropdown;
+	window.rnFilterEmpDropdown = rnFilterEmpDropdown;
+	window.rnSelectEmpDropdown = rnSelectEmpDropdown;
+	window.rnAddContributor = rnAddContributor;
+	window.rnRemoveContributorByIndex = function (index) { rnRemoveContributor(index); };
+	window.rnContributorPctChange = function (index, value) { rnUpdateContributorPct(index, value); };
+	window.rnContributorCategoryChange = function (index, value) { rnUpdateContributorCategory(index, value); };
+	window.rnResetContributorPct = function (index) { rnResetContributorPct(index); };
+	window.rnLoadContributorHistory = rnLoadContributorHistory;
+
+	// ── Analytics ───────────────────────────────────────────────────
+	function rnLoadAnalytics() {
+		var $body = $("#rnAnalyticsBody");
+		if (!$body.length) {
+			return;
+		}
+		$body.html("<div class='text-muted text-center py-3'><i class='fa fa-spinner fa-spin'></i> Loading...</div>");
+
+		var payload = rnGetRequestBasePayload();
+		var fromDate = String($("#rnAnalyticsFrom").val() || "").trim();
+		var toDate = String($("#rnAnalyticsTo").val() || "").trim();
+		if (fromDate) { payload.fromDate = fromDate; }
+		if (toDate) { payload.toDate = toDate; }
+
+		$.ajax({
+			type: "POST",
+			contentType: APPLICATION_JSON_VALUE,
+			url: rnApiUrl("analytics"),
+			data: JSON.stringify(payload),
+			dataType: "json",
+			success: function (rawResponse) {
+				var response = rnNormalizeResponse(rawResponse);
+				if (rnHandleSession(response)) { return; }
+				if (!rnIsSuccess(response)) {
+					$body.html("<div class='text-muted text-center py-3'>" + rnEsc(response.message || "Unable to load analytics") + "</div>");
+					return;
+				}
+				rnRenderAnalytics(response.analytics || []);
+			},
+			error: function () {
+				$body.html("<div class='text-danger text-center py-3'>Failed to load analytics.</div>");
+			}
+		});
+	}
+
+	var TYPE_COLORS = { HOTFIX: "danger", MINOR: "info", MAJOR: "warning", FEATURE: "success", UNTAGGED: "secondary" };
+
+	function rnRenderAnalytics(data) {
+		var $body = $("#rnAnalyticsBody");
+		if (!$body.length) { return; }
+		if (!data.length) {
+			$body.html("<div class='text-muted text-center py-3'>No contribution data yet.</div>");
+			return;
+		}
+
+		var maxPct = Math.max.apply(null, data.map(function (d) { return d.avgContributionPct || 0; })) || 1;
+		var rows = data.map(function (d, i) {
+			var barWidth = Math.round(((d.avgContributionPct || 0) / maxPct) * 100);
+			var byType = d.byType || [];
+			var typeCells = byType.map(function (t) {
+				var rtype = String(t.releaseType || "UNTAGGED").toUpperCase();
+				var color = TYPE_COLORS[rtype] || "secondary";
+				return "<span class='badge badge-" + color + " mr-1' title='Releases: " + rnEsc(t.releaseCount) + ", Avg: " + rnEsc(t.avgContributionPct) + "%'>" +
+					rnEsc(rtype) + " " + rnEsc(t.avgContributionPct) + "%<br><small>" + rnEsc(t.releaseCount) + " release" + (t.releaseCount !== 1 ? "s" : "") + "</small>" +
+					"</span>";
+			}).join("");
+			if (!typeCells) {
+				typeCells = "<span class='text-muted small'>—</span>";
+			}
+			var analyticsAvatar = d.profileImage
+				? "<img src='" + rnEsc(d.profileImage) + "' class='rounded-circle mr-2' style='width:36px;height:36px;object-fit:cover;vertical-align:middle'>"
+				: "<span class='rounded-circle bg-secondary text-white d-inline-flex align-items-center justify-content-center mr-2' style='width:36px;height:36px;font-size:14px;flex-shrink:0'>" + rnEsc((d.name || "?")[0].toUpperCase()) + "</span>";
+			return "<tr>" +
+				"<td class='align-middle'>" + (i + 1) + "</td>" +
+				"<td class='align-middle'><div class='d-flex align-items-center'>" + analyticsAvatar + "<div><strong>" + rnEsc(d.name || "") + "</strong><br><small class='text-muted'>" + rnEsc(d.email || "") + "</small></div></div></td>" +
+				"<td class='align-middle'><span class='badge badge-info'>" + rnEsc(String(d.contributionCategory || "BACKEND").replace(/_/g, " ")) + "</span></td>" +
+				"<td class='text-center align-middle'>" + rnEsc(d.releaseCount || 0) + "</td>" +
+				"<td class='align-middle'>" +
+				"<div class='d-flex align-items-center mb-1'>" +
+				"<div class='progress flex-grow-1 mr-2' style='height:10px;'>" +
+				"<div class='progress-bar bg-primary' style='width:" + barWidth + "%;'></div>" +
+				"</div>" +
+				"<span class='small font-weight-bold'>" + rnEsc(d.avgContributionPct || 0) + "%</span>" +
+				"</div>" +
+				"</td>" +
+				"<td class='text-center align-middle'><small>" + rnEsc(d.minContributionPct || 0) + "% – " + rnEsc(d.maxContributionPct || 0) + "%</small></td>" +
+				"<td class='align-middle'>" + typeCells + "</td>" +
+				"</tr>";
+		}).join("");
+
+		$body.html(
+			"<div class='table-responsive'>" +
+			"<table class='table table-bordered table-sm'>" +
+			"<thead><tr class='bg-primary text-white'><th>#</th><th>Employee</th><th>Category</th><th>Total Releases</th><th>Average %</th><th>Min – Max</th><th>By Release Type</th></tr></thead>" +
+			"<tbody>" + rows + "</tbody>" +
+			"</table></div>"
+		);
+	}
+
+	window.rnLoadAnalytics = rnLoadAnalytics;
+
+	// ── Employee Management Tab ─────────────────────────────────────
+	function rnLoadEmployeesTab() {
+		var $body = $("#rnEmployeesBody");
+		if (!$body.length) { return; }
+		$body.html("<div class='text-muted text-center py-3'><i class='fa fa-spinner fa-spin'></i> Loading...</div>");
+
+		rnLoadItEmployees(function () {
+			rnRenderEmployeesTable();
+		});
+	}
+
+	function rnRenderEmployeesTable() {
+		var $body = $("#rnEmployeesBody");
+		if (!$body.length) { return; }
+		var employees = releaseNoteState.availableEmployees || [];
+		if (!employees.length) {
+			$body.html("<div class='text-muted text-center py-3'>No employees found. Use the seed SQL or Add Employee button.</div>");
+			return;
+		}
+		var rows = employees.map(function (emp, i) {
+			var activeBadge = String(emp.isActive || "Y").toUpperCase() === "Y"
+				? "<span class='badge badge-success'>Active</span>"
+				: "<span class='badge badge-secondary'>Inactive</span>";
+			var empAvatar = emp.profileImage
+				? "<img src='" + rnEsc(emp.profileImage) + "' class='rounded-circle mr-2' style='width:36px;height:36px;object-fit:cover;vertical-align:middle'>"
+				: "<span class='rounded-circle bg-secondary text-white d-inline-flex align-items-center justify-content-center mr-2' style='width:36px;height:36px;font-size:14px;vertical-align:middle'>" + rnEsc((emp.name || "?")[0].toUpperCase()) + "</span>";
+			return "<tr>" +
+				"<td>" + (i + 1) + "</td>" +
+				"<td><div class='d-flex align-items-center'>" + empAvatar + "<div><strong>" + rnEsc(emp.name || "") + "</strong><br><small class='text-muted'>" + rnEsc(emp.email || "") + "</small></div></div></td>" +
+				"<td>" + rnEsc(emp.department || "—") + "</td>" +
+				"<td>" + rnEsc(emp.designation || "—") + "</td>" +
+				"<td>" + rnEsc((emp.contributionCategory || "BACKEND").replace(/_/g, " ")) + "</td>" +
+				"<td>" + activeBadge + "</td>" +
+				"<td style='white-space:nowrap'>" +
+				"<button class='btn btn-sm btn-primary mr-1' onclick='rnOpenEditEmployeeModal(" + emp.employeeId + ")'><i class='fa fa-pencil mr-1'></i>Edit</button>" +
+				(String(emp.isActive || "Y").toUpperCase() === "Y"
+					? "<button class='btn btn-sm btn-outline-warning' onclick='rnConfirmToggleEmployee(" + emp.employeeId + ",\"" + rnEsc(emp.name || "") + "\",\"deactivate\")'><i class='fa fa-ban mr-1'></i>Deactivate</button>"
+					: "<button class='btn btn-sm btn-outline-success' onclick='rnConfirmToggleEmployee(" + emp.employeeId + ",\"" + rnEsc(emp.name || "") + "\",\"activate\")'><i class='fa fa-check mr-1'></i>Activate</button>") +
+				"</td>" +
+				"</tr>";
+		}).join("");
+
+		$body.html(
+			"<div class='table-responsive'>" +
+			"<table class='table table-bordered table-sm'>" +
+			"<thead><tr class='bg-primary text-white'><th>#</th><th>Name / Email</th><th>Department</th><th>Designation</th><th>Category</th><th>Status</th><th>Actions</th></tr></thead>" +
+			"<tbody>" + rows + "</tbody>" +
+			"</table></div>"
+		);
+
+		// Modal must live directly under <body> so Bootstrap backdrop positions correctly
+		$("#rnAddEmployeeModal").remove();
+		if (typeof getReleaseNoteAddEmployeeModalContent === "function") {
+			var $modal = $(getReleaseNoteAddEmployeeModalContent());
+			$("body").append($modal);
+			$modal.on("hidden.bs.modal", function () { $(this).remove(); });
+		}
+	}
+
+	function rnEnsureEmployeeModal() {
+		if (!$("#rnAddEmployeeModal").length && typeof getReleaseNoteAddEmployeeModalContent === "function") {
+			var $m = $(getReleaseNoteAddEmployeeModalContent());
+			$("body").append($m);
+			$m.on("hidden.bs.modal", function () { $(this).remove(); });
+		}
+	}
+
+	function rnOpenAddEmployeeModal() {
+		rnEnsureEmployeeModal();
+		$("#rnEmpModalEmployeeId").val("0");
+		$("#rnEmpModalUserId").val("").prop("disabled", false);
+		$("#rnEmpModalDepartment").val("");
+		$("#rnEmpModalDesignation").val("");
+		$("#rnEmpModalContributionCategory").val("BACKEND");
+		rnRefreshSelectField($("#rnEmpModalContributionCategory"));
+		$("#rnAddEmployeeModal").modal("show");
+	}
+
+	function rnOpenEditEmployeeModal(employeeId) {
+		rnEnsureEmployeeModal();
+		var emp = (releaseNoteState.availableEmployees || []).find(function (e) {
+			return rnToInt(e.employeeId, 0) === rnToInt(employeeId, 0);
+		}) || {};
+		$("#rnEmpModalEmployeeId").val(employeeId);
+		$("#rnEmpModalUserId").val(emp.userId || "").prop("disabled", true);
+		$("#rnEmpModalDepartment").val(emp.department || "");
+		$("#rnEmpModalDesignation").val(emp.designation || "");
+		$("#rnEmpModalContributionCategory").val(emp.contributionCategory || "BACKEND");
+		rnRefreshSelectField($("#rnEmpModalContributionCategory"));
+		$("#rnAddEmployeeModal").modal("show");
+	}
+
+	function rnSubmitSaveEmployee() {
+		var empId = rnToInt($("#rnEmpModalEmployeeId").val(), 0);
+		var payload = rnGetRequestBasePayload();
+		if (empId > 0) {
+			payload.employeeId = empId;
+		} else {
+			payload.userId2 = rnToInt($("#rnEmpModalUserId").val(), 0);
+		}
+		payload.department = String($("#rnEmpModalDepartment").val() || "").trim();
+		payload.designation = String($("#rnEmpModalDesignation").val() || "").trim();
+		payload.contributionCategory = String($("#rnEmpModalContributionCategory").val() || "BACKEND").trim();
+
+		$.ajax({
+			type: "POST",
+			contentType: APPLICATION_JSON_VALUE,
+			url: rnApiUrl("employee/save"),
+			data: JSON.stringify(payload),
+			dataType: "json",
+			success: function (rawResponse) {
+				var response = rnNormalizeResponse(rawResponse);
+				if (rnHandleSession(response)) { return; }
+				if (!rnIsSuccess(response)) {
+					rnShowToast(0, response.message || "Unable to save employee.");
+					return;
+				}
+				$("#rnAddEmployeeModal").modal("hide");
+				rnShowToast(1, response.message || "Employee saved.");
+				rnLoadEmployeesTab();
+			},
+			error: function () { rnShowToast(0, "Failed to save employee."); }
+		});
+	}
+
+	function rnConfirmToggleEmployee(employeeId, name, action) {
+		var msg = "Are you sure you want to " + action + " <strong>" + rnEsc(name) + "</strong>?";
+		var $confirmModal = $(
+			"<div class='modal fade' id='rnToggleConfirmModal' tabindex='-1'>" +
+			"<div class='modal-dialog modal-dialog-centered'>" +
+			"<div class='modal-content'>" +
+			"<div class='modal-header'><h5 class='modal-title'>Confirm " + (action === "deactivate" ? "Deactivate" : "Activate") + "</h5>" +
+			"<button type='button' class='close' data-dismiss='modal'>&times;</button></div>" +
+			"<div class='modal-body'><p>" + msg + "</p></div>" +
+			"<div class='modal-footer'>" +
+			"<button type='button' class='btn btn-secondary' data-dismiss='modal'>Cancel</button>" +
+			"<button type='button' class='btn btn-" + (action === "deactivate" ? "warning" : "success") + "' id='rnToggleConfirmBtn'>" +
+			(action === "deactivate" ? "Yes, Deactivate" : "Yes, Activate") + "</button>" +
+			"</div></div></div></div>"
+		);
+		$("#rnToggleConfirmModal").remove();
+		$("body").append($confirmModal);
+		$confirmModal.on("hidden.bs.modal", function () { $(this).remove(); });
+		$confirmModal.find("#rnToggleConfirmBtn").on("click", function () {
+			$confirmModal.modal("hide");
+			rnToggleEmployee(employeeId);
+		});
+		$confirmModal.modal("show");
+	}
+
+	function rnToggleEmployee(employeeId) {
+		var payload = rnGetRequestBasePayload();
+		payload.employeeId = employeeId;
+		$.ajax({
+			type: "POST",
+			contentType: APPLICATION_JSON_VALUE,
+			url: rnApiUrl("employee/toggle"),
+			data: JSON.stringify(payload),
+			dataType: "json",
+			success: function (rawResponse) {
+				var response = rnNormalizeResponse(rawResponse);
+				if (rnHandleSession(response)) { return; }
+				rnShowToast(rnIsSuccess(response) ? 1 : 0, response.message || "Status updated.");
+				if (rnIsSuccess(response)) { rnLoadEmployeesTab(); }
+			},
+			error: function () { rnShowToast(0, "Failed to update status."); }
+		});
+	}
+
+	window.rnOpenAddEmployeeModal = rnOpenAddEmployeeModal;
+	window.rnOpenEditEmployeeModal = rnOpenEditEmployeeModal;
+	window.rnSubmitSaveEmployee = rnSubmitSaveEmployee;
+	window.rnConfirmToggleEmployee = rnConfirmToggleEmployee;
+	window.rnToggleEmployee = rnToggleEmployee;
 })();

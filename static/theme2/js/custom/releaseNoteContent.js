@@ -15,67 +15,119 @@ function getReleaseNoteAdminListContent(title) {
 					<div class="page-title-icon"><i class="fa fa-bullhorn text-primary"></i></div>
 					<div>${releaseNoteContentEsc(title || "Release Notes (Admin)")}</div>
 				</div>
-				<div class="page-title-actions">
+				<div class="page-title-actions" id="rnAdminPageActions">
 					<button type="button" class="btn btn-outline-primary mr-2" onclick="releaseNoteAdminRefresh()">
 						<i class="fa fa-refresh"></i>&nbsp;Refresh
 					</button>
-					<button type="button" class="btn btn-primary" onclick="releaseNoteAdminOpenEditor(0)">
+					<button type="button" class="btn btn-primary" id="rnCreateNoteBtn" onclick="releaseNoteAdminOpenEditor(0)">
 						<i class="fa fa-plus-circle"></i>&nbsp;Create Release Note
 					</button>
 				</div>
 			</div>
 		</div>
 
-		<div class="row mb-3">
-			<div class="col-md-4 col-sm-6 col-12 mb-2">
-				<div class="card">
-					<div class="card-body py-3">
-						<div class="font-weight-bold">Total</div>
-						<div class="h4 mb-0" id="rnAdminTotalCount">0</div>
+		<ul class="nav nav-tabs mb-3" id="rnAdminTabs">
+			<li class="nav-item">
+				<a class="nav-link active" href="javascript:void(0)" id="rnTabList" onclick="rnSwitchAdminTab('list')">
+					<i class="fa fa-list"></i>&nbsp;Release Notes
+				</a>
+			</li>
+			<li class="nav-item">
+				<a class="nav-link" href="javascript:void(0)" id="rnTabAnalytics" onclick="rnSwitchAdminTab('analytics')">
+					<i class="fa fa-bar-chart"></i>&nbsp;Analytics
+				</a>
+			</li>
+			<li class="nav-item">
+				<a class="nav-link" href="javascript:void(0)" id="rnTabEmployees" onclick="rnSwitchAdminTab('employees')">
+					<i class="fa fa-users"></i>&nbsp;Manage Employees
+				</a>
+			</li>
+		</ul>
+
+		<div id="rnTabContentList">
+			<div class="row mb-3">
+				<div class="col-md-4 col-sm-6 col-12 mb-2">
+					<div class="card">
+						<div class="card-body py-3">
+							<div class="font-weight-bold">Total</div>
+							<div class="h4 mb-0" id="rnAdminTotalCount">0</div>
+						</div>
+					</div>
+				</div>
+				<div class="col-md-4 col-sm-6 col-12 mb-2">
+					<div class="card">
+						<div class="card-body py-3">
+							<div class="font-weight-bold">Draft</div>
+							<div class="h4 mb-0 text-warning" id="rnAdminDraftCount">0</div>
+						</div>
+					</div>
+				</div>
+				<div class="col-md-4 col-sm-6 col-12 mb-2">
+					<div class="card">
+						<div class="card-body py-3">
+							<div class="font-weight-bold">Published</div>
+							<div class="h4 mb-0 text-success" id="rnAdminPublishedCount">0</div>
+						</div>
 					</div>
 				</div>
 			</div>
-			<div class="col-md-4 col-sm-6 col-12 mb-2">
-				<div class="card">
-					<div class="card-body py-3">
-						<div class="font-weight-bold">Draft</div>
-						<div class="h4 mb-0 text-warning" id="rnAdminDraftCount">0</div>
-					</div>
-				</div>
-			</div>
-			<div class="col-md-4 col-sm-6 col-12 mb-2">
-				<div class="card">
-					<div class="card-body py-3">
-						<div class="font-weight-bold">Published</div>
-						<div class="h4 mb-0 text-success" id="rnAdminPublishedCount">0</div>
+
+			<div class="main-card mt-2 mb-3 card">
+				<div class="card-body">
+					<div class="table-responsive">
+						<table id="releaseNoteAdminTable" class="table table-bordered table-striped" style="width:100%">
+							<thead>
+								<tr class="bg-primary text-white">
+									<th>S.No</th>
+									<th>Release Details</th>
+									<th>Impact | Note | Target Roles</th>
+									<th>Dates</th>
+									<th>Action</th>
+								</tr>
+							</thead>
+							<tbody id="rnAdminTableBody">
+								<tr>
+									<td></td>
+									<td></td>
+									<td class="text-center">Loading...</td>
+									<td></td>
+									<td></td>
+								</tr>
+							</tbody>
+						</table>
 					</div>
 				</div>
 			</div>
 		</div>
 
-		<div class="main-card mt-2 mb-3 card">
-			<div class="card-body">
-				<div class="table-responsive">
-					<table id="releaseNoteAdminTable" class="table table-bordered table-striped" style="width:100%">
-						<thead>
-							<tr class="bg-primary text-white">
-								<th>S.No</th>
-								<th>Release Details</th>
-								<th>Impact | Note | Target Roles</th>
-								<th>Dates</th>
-								<th>Action</th>
-							</tr>
-						</thead>
-						<tbody id="rnAdminTableBody">
-							<tr>
-								<td></td>
-								<td></td>
-								<td class="text-center">Loading...</td>
-								<td></td>
-								<td></td>
-							</tr>
-						</tbody>
-					</table>
+		<div id="rnTabContentAnalytics" style="display:none;">
+			<div class="main-card mb-3 card">
+				<div class="card-header d-flex align-items-center justify-content-between flex-wrap">
+					<div class="font-weight-bold">Contribution Analytics</div>
+					<div class="d-flex align-items-center mt-2 mt-md-0">
+						<input type="date" class="form-control form-control-sm mr-2" id="rnAnalyticsFrom" style="width:140px;" />
+						<input type="date" class="form-control form-control-sm mr-2" id="rnAnalyticsTo" style="width:140px;" />
+						<button class="btn btn-sm btn-primary" onclick="rnLoadAnalytics()">
+							<i class="fa fa-filter"></i>&nbsp;Apply
+						</button>
+					</div>
+				</div>
+				<div class="card-body" id="rnAnalyticsBody">
+					<div class="text-muted text-center py-3">Click the tab to load analytics.</div>
+				</div>
+			</div>
+		</div>
+
+		<div id="rnTabContentEmployees" style="display:none;">
+			<div class="main-card mb-3 card">
+				<div class="card-header d-flex justify-content-between align-items-center">
+					<div class="font-weight-bold">Employees</div>
+					<button class="btn btn-sm btn-primary" onclick="rnOpenAddEmployeeModal()">
+						<i class="fa fa-plus"></i>&nbsp;Add Employee
+					</button>
+				</div>
+				<div class="card-body" id="rnEmployeesBody">
+					<div class="text-muted text-center py-3">Loading employees...</div>
 				</div>
 			</div>
 		</div>
@@ -145,13 +197,25 @@ function getReleaseNoteAdminEditorContent(title) {
 			<div class="card-body">
 				<form id="releaseNoteAdminForm" action="javascript:void(0);" class="custom-field-scope">
 					<div class="row">
-						<div class="col-md-4 col-sm-6 col-12">
+						<div class="col-md-3 col-sm-6 col-12">
 							<div class="form-group custom-field">
 								<input type="text" class="form-control" id="rnVersionLabel" maxlength="100" autocomplete="off" placeholder=" ">
 								<label for="rnVersionLabel">Version Label</label>
 							</div>
 						</div>
-						<div class="col-md-8 col-sm-6 col-12">
+						<div class="col-md-3 col-sm-6 col-12">
+							<div class="form-group custom-field">
+								<select class="form-control" id="rnReleaseType">
+									<option value="">-- Select Type --</option>
+									<option value="HOTFIX">Hotfix</option>
+									<option value="MINOR">Minor</option>
+									<option value="MAJOR">Major</option>
+									<option value="FEATURE">Feature</option>
+								</select>
+								<label for="rnReleaseType">Release Type</label>
+							</div>
+						</div>
+						<div class="col-md-6 col-sm-12 col-12">
 							<div class="form-group custom-field">
 								<input type="text" class="form-control" id="rnTitle" maxlength="250" autocomplete="off" placeholder=" ">
 								<label for="rnTitle">Release Title<sup class="text-danger">*</sup></label>
@@ -245,6 +309,44 @@ function getReleaseNoteAdminEditorContent(title) {
 					</div>
 
 					<div class="row mt-3">
+						<div class="col-md-12">
+							<div class="form-group">
+								<label>Contributors</label>
+								<div class="card border-0 shadow-sm">
+									<div class="card-body p-3">
+										<div class="d-flex align-items-center mb-3">
+											<div class="position-relative mr-2" id="rnContributorDropdown" style="min-width:260px;max-width:300px;">
+												<div class="form-control d-flex align-items-center" id="rnEmpTrigger" onclick="rnToggleEmpDropdown(event)" style="cursor:pointer;min-height:38px;padding:4px 10px;">
+													<div id="rnEmpTriggerDisplay" class="d-flex align-items-center flex-grow-1"><span class="text-muted small">-- Select Employee --</span></div>
+													<i class="fa fa-chevron-down ml-2 text-muted"></i>
+												</div>
+												<div id="rnEmpDropdownPanel" class="border rounded bg-white shadow-sm" style="display:none;position:absolute;z-index:9999;top:calc(100% + 2px);left:0;right:0;max-height:300px;">
+													<div class="p-2 border-bottom">
+														<input type="text" class="form-control form-control-sm" id="rnEmpSearchInput" placeholder="Search..." oninput="rnFilterEmpDropdown(this.value)" onclick="event.stopPropagation()">
+													</div>
+													<div id="rnEmpDropdownList" style="overflow-y:auto;max-height:240px;"></div>
+												</div>
+												<input type="hidden" id="rnContributorEmployeeId" value="">
+											</div>
+											<button class="btn btn-sm btn-outline-primary" type="button" onclick="rnAddContributor()">
+												<i class="fa fa-plus"></i>&nbsp;Add
+											</button>
+										</div>
+										<div id="rnContributorList">
+											<div class="text-muted small">No contributors added yet.</div>
+										</div>
+										<div class="mt-2 small">
+											<span class="text-muted">Total: </span>
+											<strong id="rnContributorTotal">0%</strong>
+											<span id="rnContributorRemaining" class="ml-3 text-info">Remaining: <strong>0%</strong></span>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="row mt-3">
 						<div class="col-md-12 text-right">
 							<button class="btn btn-outline-secondary mr-2" type="button" onclick="releaseNoteEditorReset()">
 								<i class="fa fa-undo"></i>&nbsp;Reset
@@ -258,6 +360,54 @@ function getReleaseNoteAdminEditorContent(title) {
 						</div>
 					</div>
 				</form>
+			</div>
+		</div>`;
+}
+
+function getReleaseNoteAddEmployeeModalContent() {
+	return `
+		<div class="modal fade" id="rnAddEmployeeModal" tabindex="-1" role="dialog" aria-hidden="true">
+			<div class="modal-dialog" role="document">
+				<div class="modal-content">
+					<div class="modal-header">
+						<h5 class="modal-title">Add / Edit Employee</h5>
+						<button type="button" class="close" data-dismiss="modal" aria-label="Close">
+							<span aria-hidden="true">&times;</span>
+						</button>
+					</div>
+					<div class="modal-body custom-field-scope">
+						<input type="hidden" id="rnEmpModalEmployeeId" value="0" />
+						<div class="form-group custom-field">
+							<input type="number" class="form-control" id="rnEmpModalUserId" placeholder=" ">
+							<label>User ID (from USER table)</label>
+						</div>
+						<div class="form-group custom-field">
+							<input type="text" class="form-control" id="rnEmpModalDepartment" maxlength="100" placeholder=" ">
+							<label>Department</label>
+						</div>
+						<div class="form-group custom-field">
+							<input type="text" class="form-control" id="rnEmpModalDesignation" maxlength="100" placeholder=" ">
+							<label>Designation</label>
+						</div>
+						<div class="form-group custom-field">
+							<select class="form-control" id="rnEmpModalContributionCategory">
+								<option value="DOCUMENTATION">Documentation</option>
+								<option value="UI_UX_DESIGN">UI/UX Design</option>
+								<option value="FRONTEND">Frontend</option>
+								<option value="BACKEND">Backend</option>
+								<option value="TESTING">Testing</option>
+								<option value="RELEASE">Release</option>
+							</select>
+							<label>Contribution Category</label>
+						</div>
+					</div>
+					<div class="modal-footer">
+						<button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Cancel</button>
+						<button type="button" class="btn btn-primary" onclick="rnSubmitSaveEmployee()">
+							<i class="fa fa-save"></i>&nbsp;Save
+						</button>
+					</div>
+				</div>
 			</div>
 		</div>`;
 }
