@@ -9,7 +9,7 @@ function tlbPanelHtml(data) {
 	var bubbles = data && data.bubbles ? data.bubbles : [];
 	var html = '<div class="p-3 mt-3">'
 		+ '<h5 class="font-weight-bold mb-1">Leave updates</h5>'
-		+ '<p class="text-muted font-12 mb-3">Decisions on your leave requests, and classes given to you as a substitute. '
+		+ '<p class="text-muted font-12 mb-3">Decisions on your leave requests, and classes rescheduled to you. '
 		+ 'Click an update to mark it as seen.</p>';
 	if (!bubbles.length) {
 		html += '<div class="text-center text-muted p-4 border rounded">No new leave updates.</div>';
@@ -20,7 +20,7 @@ function tlbPanelHtml(data) {
 	return html + '</div>';
 }
 
-/** One bubble card. A decision opens the request; a substitute class is only marked as seen. */
+/** One bubble card. A decision opens the request; a rescheduled class is only marked as seen. */
 function tlbBubbleHtml(bubble) {
 	var decision = bubble.kind == 'DECISION';
 	var icon = decision ? 'fa-calendar-check-o' : 'fa-user-plus';

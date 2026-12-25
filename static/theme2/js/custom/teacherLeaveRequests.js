@@ -4,26 +4,33 @@
  * ({schoolId}/dashboard/teacher-leave-requests/..., TeacherLeaveAdminController -> TeacherLeaveAdminUtil);
  * this file only collects the choices, calls the API and draws the answer.
  *
- * The Review panel never sends classes: it sends only the keys of the classes left ticked (cancelKeys), and for
- * group classes given to another teacher the substitute's user id (substitutes: {key: userId}, phase 4B).
- * The server reads the classes again itself, so a class booked or cancelled meanwhile is handled correctly,
- * and it checks every substitute again before approving.
+ * The Review panel never sends classes: it sends only the keys of the classes left ticked (cancelKeys), and for the
+ * group classes that are rescheduled the new teacher, date and time (reschedules: {key: {teacherUserId, date, startTime,
+ * endTime}}, SGT). The server reads the classes again itself, so a class booked or cancelled meanwhile is handled
+ * correctly, and it checks every new time again before approving.
+ *
+ * Reschedule of a group class works like the batch calendar's: "Validate classes" asks the server (the calendar's own
+ * check) and shows "Class Validation Details". Approve stays off until every rescheduled class is available; any change
+ * to one of them needs a new validation. A time outside the teacher's availability is only a warning, as there.
  *
  * Phase 5: the Add panel (lrOpenAdd) works the same way: admin picks the teacher and the dates, the server lists the
- * teacher's future classes, and only the ticks and substitutes are sent back (add). LR.mode says which panel is open
- * ('REVIEW' or 'ADD'), so the shared tick / substitute functions work inside that panel only (lrRoot).
+ * teacher's future classes, and only the ticks and reschedules are sent back (add). LR.mode says which panel is open
+ * ('REVIEW' or 'ADD'), so the shared tick / reschedule functions work inside that panel only (lrRoot).
  */
 
 /* Page state: chip = chosen chip, canDecide = the admin may approve / reject (UPDATE right),
    review = the Review answer on screen, unticked = keys admin unticked (kept when the dates are changed),
    seq = number of the last Review call (older answers are ignored), confirmAction = what Yes runs, busy = a call is running,
-   subs = phase 4B substitute choices by class key: {choice: 'CANCEL' | 'SUBSTITUTE', teachers: [{userId, name}] or null,
-   userId: chosen substitute, checked: true after a green Check, message: text under the list,
-   tone: 'ok' (green), 'bad' (red) or '' (grey) for that text}.
+   moves = group class choices by class key: {choice: 'CANCEL' | 'RESCHEDULE', teacherUserId (0 = not chosen), date, startTime,
+   endTime, message: the answer of the last validation, tone: 'ok' (green) or 'bad' (red: not available, or the warning)},
+   teachers = [{userId, name}] of the batch calendar's teacher list, or null when not read yet (read once),
+   validated = every rescheduled class is available, outside = how many of them are outside the teacher's availability,
+   validateMsg / validateSeq = the text next to "Validate classes" / the newest validation (older answers are ignored).
    Phase 5: mode = 'REVIEW' or 'ADD' (the open panel), canAdd = the ADD right, informedVia = [{code, text}] from the list,
    add = the Add panel: {teacher: {userId, name, email, zone} or null, found: last search answer, classes: last classes answer
    or null, classesError: why the dates cannot be used, proofFile: upload key, timer / searchSeq / classesSeq: newest call only}. */
-var LR = { chip: 'PENDING', canDecide: false, review: null, unticked: {}, seq: 0, confirmAction: null, busy: false, subs: {},
+var LR = { chip: 'PENDING', canDecide: false, review: null, unticked: {}, seq: 0, confirmAction: null, busy: false, moves: {},
+	teachers: null, validated: false, outside: 0, validateMsg: '', validateSeq: 0,
 	mode: 'REVIEW', canAdd: false, informedVia: [], add: null };
 
 /** Calls one admin leave API with a JSON body; gives back a promise of the answer. */
@@ -130,7 +137,7 @@ function lrOpenReview(id) {
 	LR.mode = 'REVIEW';
 	LR.review = null;
 	LR.unticked = {};
-	LR.subs = {};
+	LR.moves = {};
 	$('input[name="lrDecision"]').prop('checked', false);
 	$('#lrDecisionAPPROVE').prop('checked', true);
 	$('#lrNote').val('');
@@ -197,14 +204,13 @@ function lrDrawReview(r, first) {
 	});
 	$('#lrClasses').html(rows || '<tr><td colspan="6" class="text-center">'
 		+ (r.rangeError ? 'Fix the dates to see the classes.' : 'No classes on these dates.') + '</td></tr>');
-	lrRestoreSubs();
+	lrRestoreMoves();
 	$('#lrAnnSubject').text(r.announcementSubject || '');
 	$('#lrAnnText').text(r.announcementText || '');
 	// 65_2_0 BRD 11: the leave announcement goes only to the students and parents of the classes that change
 	$('#lrAnnImportant').text(r.important
 		? 'Goes only to the students and parents of the classes you change. Marked important by the teacher, so they also see it as a pop-up and must acknowledge it. If no class changes, it is not posted.'
 		: 'Goes only to the students and parents of the classes you change (shown in their announcements list and emailed). If no class changes, it is not posted.');
-	$('#lrDecideBtn').prop('disabled', !r.canDecide);
 	lrDecisionChanged();
 	lrTickChanged();
 }
@@ -237,14 +243,24 @@ function lrDecisionChanged() {
 	$('#lrDecideBtn').text(reject ? 'Reject' : (decision === 'APPROVE_WITH_CHANGES' ? 'Approve with changes' : 'Approve'))
 		.toggleClass('btn-danger', reject).toggleClass('btn-primary', !reject);
 	$('#lrWillDo').html(lrWillDoHtml(decision));
+	lrDrawValidation();
 }
 
-/** The open panel (Review or Add): the tick and substitute functions only look inside it. */
+/** The open panel (Review or Add): the tick and reschedule functions only look inside it. */
 function lrRoot() {
 	return $(LR.mode === 'ADD' ? '#lrAddPanel' : '#lrPanel');
 }
 
-/** A tick changed: remember it, count the classes to handle, and fill the Action column. */
+/** A tick was clicked. A rescheduled class that is ticked or unticked needs a new validation. */
+function lrTickClicked(input) {
+	var move = LR.moves[$(input).val()];
+	if (move && move.choice === 'RESCHEDULE') {
+		lrResetValidation();
+	}
+	lrTickChanged();
+}
+
+/** Remembers the ticks, counts the classes to handle, and fills the Action and new time columns. */
 function lrTickChanged() {
 	var root = lrRoot();
 	root.find('.lr-tick').each(function () {
@@ -263,126 +279,229 @@ function lrTickChanged() {
 		}
 		var tick = $(this).find('.lr-tick');
 		var ticked = !(cell.data('can-untick') === 'Y' && !tick.is(':checked'));
-		var sub = LR.subs[$(this).data('key')];
-		var text = !ticked ? 'Teacher takes it (no change)'
-			: (sub && sub.choice === 'SUBSTITUTE' ? 'Substitute takes it (students emailed)' : cell.data('action'));
-		cell.find('.lr-action-text').text(text);
-		cell.find('.lr-sub-box').toggle(ticked);
+		var move = LR.moves[$(this).data('key')];
+		var moved = ticked && !!move && move.choice === 'RESCHEDULE';
+		cell.find('.lr-action-text').text(!ticked ? 'Teacher takes it (no change)'
+			: (moved ? 'Will be rescheduled (students emailed)' : cell.data('action')));
+		cell.find('.lr-choice').toggle(ticked);
+		$(this).find('.lr-move').toggle(moved);
+		$(this).find('.lr-no-move').toggle(!moved);
 	});
+	lrDrawValidation();
 }
 
 /* ================================================================== */
-/* Phase 4B: substitute teacher of a group class                       */
+/* Reschedule of a group class: new teacher, date and time             */
 /* ================================================================== */
 
-/** The saved choice of one class key (made on first use). */
-function lrSub(key) {
-	if (!LR.subs[key]) {
-		LR.subs[key] = { choice: 'CANCEL', teachers: null, userId: 0, checked: false, message: '', tone: '' };
+/** The saved choice of one class key. On first use the date and times are the class's own (SGT). */
+function lrMove(key) {
+	if (!LR.moves[key]) {
+		var answer = LR.mode === 'ADD' ? LR.add.classes : LR.review;
+		var own = $.grep((answer && answer.classes) || [], function (c) { return c.key === key; })[0] || {};
+		LR.moves[key] = { choice: 'CANCEL', teacherUserId: 0, date: own.date || '', startTime: own.startTime || '',
+			endTime: own.endTime || '', message: '', tone: '' };
 	}
-	return LR.subs[key];
+	return LR.moves[key];
 }
 
-/** The Review table was drawn again (dates changed): put each saved substitute choice back on screen. */
-function lrRestoreSubs() {
-	lrRoot().find('.lr-sub-box').each(function () {
+/** The table was drawn again (panel opened or dates changed): put the saved choices back; they need a new validation. */
+function lrRestoreMoves() {
+	lrRoot().find('.lr-choice').each(function () {
 		var key = $(this).data('key');
-		if (LR.subs[key]) {
-			lrDrawSub(key);
+		if (LR.moves[key]) {
+			$(this).val(LR.moves[key].choice);
+			lrDrawMove(key);
 		}
 	});
+	lrResetValidation();
 }
 
-/** "Cancel the class" / "Give to a substitute" changed. The teacher list is read once per class. */
+/** "Cancel class" / "Reschedule" changed. */
 function lrChoiceChanged(select) {
 	var key = $(select).data('key');
-	var sub = lrSub(key);
-	sub.choice = $(select).val();
-	if (sub.choice === 'SUBSTITUTE' && sub.teachers === null) {
-		lrSubMessage(sub, 'Loading teachers...', '');
-		lrDrawSub(key);
-		lrSubCall(false, key, {}).done(function (data) {
-			sub.teachers = data.status == '1' ? (data.teachers || []) : [];
-			lrSubMessage(sub, data.message || (data.status == '1' ? '' : 'The teachers could not be loaded.'),
-				data.status == '1' && sub.teachers.length ? '' : 'bad');
-			lrDrawSub(key);
-		}).fail(function () {
-			sub.teachers = null;
-			lrSubMessage(sub, 'The teachers could not be loaded. Choose again to retry.', 'bad');
-			lrDrawSub(key);
-		});
+	lrMove(key).choice = $(select).val();
+	if (LR.moves[key].choice === 'RESCHEDULE') {
+		lrDrawMove(key);
+		lrLoadTeachers();
 	}
-	lrDrawSub(key);
+	lrResetValidation();
 	lrTickChanged();
 }
 
-/** A substitute was picked: it must be checked again. */
-function lrSubTeacherChanged(select) {
-	var sub = lrSub($(select).data('key'));
-	sub.userId = parseInt($(select).val(), 10) || 0;
-	sub.checked = false;
-	lrSubMessage(sub, sub.userId ? 'Click Check to see if this teacher is free.' : '', '');
-	lrDrawSub($(select).data('key'));
+/** Teacher, date, start or end of one class changed. */
+function lrMoveChanged(input) {
+	var box = $(input).closest('.lr-move');
+	var move = lrMove(box.data('key'));
+	move.teacherUserId = parseInt(box.find('.lr-move-teacher').val(), 10) || 0;
+	move.date = box.find('.lr-move-date').val();
+	move.startTime = box.find('.lr-move-start').val();
+	move.endTime = box.find('.lr-move-end').val();
+	lrResetValidation();
 }
 
-/** Check: asks the server if the picked teacher is free (leave, holiday, another class at that time). */
-function lrCheckSub(button) {
-	var key = $(button).data('key');
-	var sub = lrSub(key);
-	if (!sub.userId) {
-		showMessageTheme2(0, 'Please choose a substitute teacher.', '', true);
+/** Reads the teachers once: the same list as Reschedule on the batch calendar. */
+function lrLoadTeachers() {
+	if (LR.teachers !== null) {
 		return;
 	}
-	var userId = sub.userId;
-	lrSubMessage(sub, 'Checking...', '');
-	lrDrawSub(key);
-	lrSubCall(true, key, { subUserId: userId }).done(function (data) {
-		if (sub.userId !== userId) {
-			return; // another teacher was picked meanwhile
+	LR.teachers = [];
+	getMasterListCached('formId', 'TEACHER_LIST', SCHOOL_ID).then(function (data) {
+		LR.teachers = $.map((data && data.mastersData && data.mastersData.data) || [], function (item) {
+			return { userId: item.key, name: item.value };
+		});
+		if (!LR.teachers.length) {
+			lrTeachersFailed();
+			return;
 		}
-		sub.checked = data.status == '1';
-		lrSubMessage(sub, data.message || '', sub.checked ? 'ok' : 'bad');
-		lrDrawSub(key);
-	}).fail(function () {
-		sub.checked = false;
-		lrSubMessage(sub, 'The check did not work. Please try again.', 'bad');
-		lrDrawSub(key);
+		lrRoot().find('.lr-move').each(function () {
+			var key = $(this).data('key');
+			if (LR.moves[key] && LR.moves[key].choice === 'RESCHEDULE') {
+				lrDrawMove(key);
+			}
+		});
+	}).catch(lrTeachersFailed);
+}
+
+/** The teacher list did not come: choosing "Reschedule" again reads it again. */
+function lrTeachersFailed() {
+	LR.teachers = null;
+	clearMasterCache('TEACHER_LIST');
+	showMessageTheme2(0, 'The teachers could not be loaded. Please choose Reschedule again.', '', true);
+}
+
+/** Draws one class's fields from LR.moves: the teacher list with search, the date picker and the times. */
+function lrDrawMove(key) {
+	var move = lrMove(key);
+	var box = lrRoot().find('.lr-move').filter(function () { return $(this).data('key') === key; });
+	box.find('.lr-move-teacher').html(lrTeacherOptionsContent(LR.teachers)).val(String(move.teacherUserId || 0))
+		.select2({ theme: 'bootstrap4', width: '100%', dropdownParent: lrRoot().find('form') });
+	box.find('.lr-move-date').datepicker('destroy').off('changeDate').val(move.date)
+		.datepicker({ autoclose: true, format: 'yyyy-mm-dd', startDate: '0d' }).on('changeDate', function () { lrMoveChanged(this); });
+	box.find('.lr-move-start').val(move.startTime);
+	box.find('.lr-move-end').val(move.endTime);
+}
+
+/** The ticked group classes that are rescheduled: {key: {teacherUserId, date, startTime, endTime}}. */
+function lrCollectMoves() {
+	var moves = {};
+	lrRoot().find('.lr-tick:checked').each(function () {
+		var move = LR.moves[$(this).val()];
+		if (move && move.choice === 'RESCHEDULE') {
+			moves[$(this).val()] = { teacherUserId: move.teacherUserId, date: move.date, startTime: move.startTime, endTime: move.endTime };
+		}
 	});
+	return moves;
+}
+
+/** Puts the ticked classes and their new times into body. False, with a message, while a moved class is not validated. */
+function lrCollectClasses(body) {
+	body.cancelKeys = lrTickedKeys();
+	body.reschedules = lrCollectMoves();
+	if ($.isEmptyObject(body.reschedules) || LR.validated) {
+		return true;
+	}
+	showMessageTheme2(0, 'Please click Validate classes first.', '', true);
+	return false;
+}
+
+/** Something changed: the last validation does not count any more. */
+function lrResetValidation() {
+	LR.validateSeq++;
+	LR.validated = false;
+	LR.outside = 0;
+	LR.validateMsg = '';
+	$.each(LR.moves, function (key, move) {
+		move.message = '';
+		move.tone = '';
+	});
+	lrDrawValidation();
 }
 
 /**
- * The substitute list (check = false) or the Check (check = true) of one group class. Review panel: by request id;
- * Add panel (phase 5): by teacher and dates, as nothing is saved yet.
+ * Draws the validation state: the "Validate classes" button and its text (only when a class is rescheduled), the text
+ * under each class, and Approve / Add, which stay off until the rescheduled classes are validated.
  */
-function lrSubCall(check, key, extra) {
-	var body = LR.mode === 'ADD'
-		? { teacherUserId: LR.add.teacher ? LR.add.teacher.userId : 0, fromDate: $('#lrAddFrom').val(), toDate: $('#lrAddTo').val() }
-		: { id: LR.review.id };
-	body.key = key;
-	$.extend(body, extra || {});
-	return lrCall((LR.mode === 'ADD' ? 'add-' : '') + (check ? 'check-substitute' : 'substitutes'), body);
-}
-
-/** Draws one class's substitute controls from LR.subs. */
-function lrDrawSub(key) {
-	var sub = lrSub(key);
-	var box = lrRoot().find('.lr-sub-box').filter(function () { return $(this).data('key') === key; });
-	box.find('.lr-choice').val(sub.choice);
-	box.find('.lr-sub-pick').toggle(sub.choice === 'SUBSTITUTE');
-	var options = '<option value="0">Select substitute teacher</option>';
-	$.each(sub.teachers || [], function (i, teacher) {
-		options += '<option value="' + teacher.userId + '">' + lrEscape(teacher.name) + '</option>';
+function lrDrawValidation() {
+	var root = lrRoot();
+	var needed = !$.isEmptyObject(lrCollectMoves());
+	root.find('.lr-validate-bar').toggle(needed);
+	root.find('.lr-validate-msg').text(LR.validateMsg || 'Validate the rescheduled classes before you approve.')
+		.toggleClass('text-success', LR.validated).toggleClass('text-danger', !LR.validated && !!LR.validateMsg)
+		.toggleClass('text-muted', !LR.validateMsg);
+	root.find('.lr-move').each(function () {
+		var move = LR.moves[$(this).data('key')] || {};
+		$(this).find('.lr-move-msg').text(move.message || '').toggleClass('text-success', move.tone === 'ok')
+			.toggleClass('text-danger', move.tone === 'bad');
 	});
-	box.find('.lr-sub-teacher').html(options).val(String(sub.userId || 0));
-	box.find('.lr-sub-msg').text(sub.message || '')
-		.toggleClass('text-success', sub.tone === 'ok').toggleClass('text-danger', sub.tone === 'bad')
-		.toggleClass('text-muted', sub.tone === '');
+	var waiting = LR.busy || (needed && !LR.validated);
+	if (LR.mode === 'ADD') {
+		$('#lrAddSubmitBtn').prop('disabled', waiting);
+	} else {
+		var reject = $('input[name="lrDecision"]:checked').val() === 'REJECT';
+		$('#lrDecideBtn').prop('disabled', LR.busy || !LR.review || !LR.review.canDecide || (waiting && !reject));
+	}
 }
 
-/** Sets the text under the substitute list and its colour (tone 'ok' green, 'bad' red, '' grey). */
-function lrSubMessage(sub, message, tone) {
-	sub.message = message;
-	sub.tone = tone;
+/** "Validate classes": the server checks every rescheduled class; the answer opens "Class Validation Details". */
+function lrValidateClasses() {
+	var add = LR.mode === 'ADD';
+	if (LR.busy || (add ? !LR.add.classes : !LR.review)) {
+		return;
+	}
+	if (!add && LR.review.rangeError) {
+		showMessageTheme2(0, LR.review.rangeError, '', true);
+		return;
+	}
+	var body = add
+		? { teacherUserId: LR.add.teacher ? LR.add.teacher.userId : 0, fromDate: $('#lrAddFrom').val(), toDate: $('#lrAddTo').val() }
+		: { id: LR.review.id, approvedFrom: $('#lrApprovedFrom').val(), approvedTo: $('#lrApprovedTo').val() };
+	body.cancelKeys = lrTickedKeys();
+	body.reschedules = lrCollectMoves();
+	lrResetValidation();
+	var seq = LR.validateSeq;
+	var button = lrRoot().find('.lr-validate-btn').prop('disabled', true).text('Validating...');
+	lrCall(add ? 'add-validate-classes' : 'validate-classes', body).done(function (data) {
+		if (seq !== LR.validateSeq) {
+			return; // a class was changed meanwhile: this answer is old
+		}
+		if (data.status != '1') {
+			lrShowMessage(data);
+			if (data.reload) {
+				lrCloseReview();
+				lrLoadList();
+			}
+			return;
+		}
+		lrShowValidation(data);
+	}).fail(function () {
+		lrShowMessage(null);
+	}).always(function () {
+		button.prop('disabled', false).text('Validate classes');
+	});
+}
+
+/** Keeps the validation answer (LR.moves, LR.validated) and shows it in the pop-up and under each class. */
+function lrShowValidation(data) {
+	LR.validated = data.allAvailable === true;
+	LR.validateMsg = data.message;
+	var rows = '';
+	$.each(data.rows || [], function (i, row) {
+		var move = lrMove(row.key);
+		move.tone = row.available && !row.warning ? 'ok' : 'bad';
+		move.message = !row.available ? row.reason : row.availability + (row.warning ? '. ' + row.warning : '');
+		LR.outside += row.available && row.warning ? 1 : 0;
+		rows += lrValidationRowContent(row, i);
+	});
+	$('#lrValidationMsg').text(data.message).toggleClass('text-success', LR.validated).toggleClass('text-danger', !LR.validated);
+	$('#lrValidationRows').html(rows);
+	$('#lrValidationModal').modal('show');
+	lrDrawValidation();
+}
+
+/** Keys of the ticked classes of the open panel. */
+function lrTickedKeys() {
+	return lrRoot().find('.lr-tick:checked').map(function () { return $(this).val(); }).get();
 }
 
 /** Collects the decision, asks Yes / No, then sends it. */
@@ -408,43 +527,18 @@ function lrSubmitDecision() {
 		}
 		body.approvedFrom = $('#lrApprovedFrom').val();
 		body.approvedTo = $('#lrApprovedTo').val();
-		var picked = lrCollectClasses();
-		if (picked.error) {
-			showMessageTheme2(0, picked.error, '', true);
+		if (!lrCollectClasses(body)) {
 			return;
 		}
-		body.cancelKeys = picked.cancelKeys;
-		body.substitutes = picked.substitutes;
 	}
 	var question = decision === 'REJECT'
 		? 'Reject ' + lrEscape(LR.review.ref) + ' of ' + lrEscape(LR.review.teacherName) + '? The teacher is emailed with your note.'
 		: 'Approve ' + lrEscape(LR.review.ref) + ' of ' + lrEscape(LR.review.teacherName) + ' for <strong>' + lrEscape(LR.review.approvedDatesText)
-			+ '</strong>?<br>' + body.cancelKeys.length + ' class(es) will be rescheduled, cancelled or given to a substitute now. '
-			+ lrAnnounceNote(body.cancelKeys.length) + ' This cannot be undone from this page.';
+			+ '</strong>?<br>' + body.cancelKeys.length + ' class(es) will be rescheduled or cancelled now.'
+			+ lrMovesNoteContent(Object.keys(body.reschedules).length) + ' ' + lrAnnounceNote(body.cancelKeys.length) + ' This cannot be undone from this page.';
 	lrConfirm(question, decision === 'REJECT' ? 'Yes, reject' : 'Yes, approve', function () {
 		lrSendDecision(body);
 	});
-}
-
-/**
- * The ticked classes of the open panel (cancelKeys) and the checked substitutes ({key: userId}); error = a group class
- * set to "Give to a substitute" without a checked teacher.
- */
-function lrCollectClasses() {
-	var picked = { cancelKeys: [], substitutes: {}, error: '' };
-	lrRoot().find('.lr-tick:checked').each(function () { picked.cancelKeys.push($(this).val()); });
-	$.each(picked.cancelKeys, function (i, key) {
-		var sub = LR.subs[key];
-		if (!sub || sub.choice !== 'SUBSTITUTE' || picked.error) {
-			return;
-		}
-		if (!sub.userId || !sub.checked) {
-			picked.error = 'Please choose a substitute and click Check for every group class given to a substitute (or choose "Cancel the class").';
-			return;
-		}
-		picked.substitutes[key] = sub.userId;
-	});
-	return picked;
 }
 
 /** Sends the decision. The button stays off until the answer comes (approve can take a while with many classes). */
@@ -456,6 +550,8 @@ function lrSendDecision(body) {
 		if (data.status == '1' || data.reload) {
 			lrCloseReview();
 			lrLoadList();
+		} else {
+			lrResetValidation(); // for example a new time was booked meanwhile: validate again
 		}
 	}).fail(function () {
 		lrShowMessage(null);
@@ -463,7 +559,6 @@ function lrSendDecision(body) {
 	}).always(function () {
 		LR.busy = false;
 		if (LR.review) {
-			$('#lrDecideBtn').prop('disabled', !LR.review.canDecide);
 			lrDecisionChanged();
 		}
 	});
@@ -480,7 +575,7 @@ function lrOpenAdd() {
 	}
 	LR.mode = 'ADD';
 	LR.unticked = {};
-	LR.subs = {};
+	LR.moves = {};
 	LR.add = { teacher: null, found: [], classes: null, classesError: '', proofFile: '', timer: null, searchSeq: 0, classesSeq: 0 };
 	var options = '<option value="">Select</option>';
 	$.each(LR.informedVia, function (i, option) {
@@ -551,7 +646,7 @@ function lrAddPickTeacher(index) {
 	}
 	LR.add.teacher = teacher;
 	LR.unticked = {};
-	LR.subs = {};
+	LR.moves = {};
 	$('#lrAddTeacherList').hide().html('');
 	$('#lrAddSearch').hide();
 	$('#lrAddSearchMsg').text('');
@@ -563,7 +658,7 @@ function lrAddPickTeacher(index) {
 function lrAddClearTeacher() {
 	LR.add.teacher = null;
 	LR.unticked = {};
-	LR.subs = {};
+	LR.moves = {};
 	$('#lrAddChosen').hide().html('');
 	$('#lrAddSearch').val('').show().focus();
 	lrAddClearClasses('Choose the teacher and the dates.');
@@ -579,6 +674,7 @@ function lrAddClearClasses(message) {
 	$('#lrAddClasses').html('<tr><td colspan="6" class="text-center">' + lrEscape(message) + '</td></tr>');
 	$('#lrAddAnnSubject, #lrAddAnnText, #lrAddDatesText').text('');
 	$('#lrAddPanel .lr-to-handle').text('0');
+	lrResetValidation(); // no classes on the page: hides "Validate classes" and drops an answer still on its way
 }
 
 /** With a teacher and both dates: the server checks the dates and lists the teacher's future classes on them. */
@@ -618,7 +714,7 @@ function lrAddLoadClasses() {
 		if (!$.trim($('#lrAddNote').val())) {
 			$('#lrAddNote').val(data.defaultNote || '');
 		}
-		lrRestoreSubs();
+		lrRestoreMoves();
 		lrTickChanged();
 	}).fail(function () {
 		lrAddClearClasses('The classes could not be loaded. Change a date to try again.');
@@ -702,16 +798,12 @@ function lrAddSubmit() {
 		showMessageTheme2(0, error, '', true);
 		return;
 	}
-	var picked = lrCollectClasses();
-	if (picked.error) {
-		showMessageTheme2(0, picked.error, '', true);
+	if (!lrCollectClasses(body)) {
 		return;
 	}
-	body.cancelKeys = picked.cancelKeys;
-	body.substitutes = picked.substitutes;
 	var question = 'Add leave for <strong>' + lrEscape(LR.add.teacher.name) + '</strong> (' + lrEscape(LR.add.classes.datesText) + ')?<br>'
-		+ 'This is approved immediately: ' + body.cancelKeys.length + ' class(es) will be rescheduled, cancelled or given to a substitute now. '
-		+ lrAnnounceNote(body.cancelKeys.length) + ' This cannot be undone from this page.';
+		+ 'This is approved immediately: ' + body.cancelKeys.length + ' class(es) will be rescheduled or cancelled now.'
+		+ lrMovesNoteContent(Object.keys(body.reschedules).length) + ' ' + lrAnnounceNote(body.cancelKeys.length) + ' This cannot be undone from this page.';
 	lrConfirm(question, 'Yes, add leave', function () {
 		lrAddSend(body);
 	});
@@ -728,13 +820,18 @@ function lrAddSend(body) {
 			LR.chip = 'APPROVED';
 			lrMarkChip();
 			lrLoadList();
+		} else {
+			lrResetValidation();
 		}
 	}).fail(function () {
 		lrShowMessage(null);
 		lrLoadList();
 	}).always(function () {
 		LR.busy = false;
-		$('#lrAddSubmitBtn').prop('disabled', false).text('Add leave and reschedule classes');
+		$('#lrAddSubmitBtn').text('Add leave and reschedule classes');
+		if (LR.add) {
+			lrDrawValidation();
+		}
 	});
 }
 

@@ -8,7 +8,7 @@
 
 /** Opens the page: draws the frame, then teacherLeaveRequests.js loads the list (lrInit). */
 function getTeacherLeaveRequestsContent(title, roleAndModule) {
-	$('#dashboardContentInHTML').html(lrPageHtml(title) + lrReviewPanelHtml() + lrAddPanelHtml() + lrViewModalHtml() + lrConfirmModalHtml());
+	$('#dashboardContentInHTML').html(lrPageHtml(title) + lrReviewPanelHtml() + lrAddPanelHtml() + lrViewModalHtml() + lrValidationModalContent() + lrConfirmModalHtml());
 	lrInit();
 }
 
@@ -127,7 +127,7 @@ function lrReviewPanelHtml() {
 			+ '<div><h5 class="mb-0">Leave request review</h5><small class="text-muted" id="lrPanelSub"></small></div>'
 			+ '<button type="button" class="close" onclick="lrCloseReview()" aria-label="Close"><span aria-hidden="true">&times;</span></button>'
 		+ '</div>'
-		+ '<form class="p-3" onsubmit="return false;">'
+		+ '<form class="p-3" style="position:relative" onsubmit="return false;">'
 			+ '<div class="form-row">'
 				+ '<div class="col-md-6 mb-2"><div class="border rounded p-2 h-100" style="background:#f8f9fa">'
 					+ '<div class="text-muted text-uppercase" style="font-size:11px">Leave requested (teacher\'s timezone)</div>'
@@ -155,9 +155,9 @@ function lrReviewPanelHtml() {
 					// new-theme-style.css floats every .table-responsive left; then the next .form-group (position: relative) lies over
 					// this table and its ticks / selects cannot be clicked. float:none keeps the table inside its own .form-group.
 					+ '<div class="table-responsive" style="float:none"><table class="table table-bordered table-sm mb-1" style="font-size:13px">'
-						+ '<thead><tr><th>Cancel</th><th>Original class (SGT)</th><th>Class</th><th>Type</th><th>Student / batch</th><th>Action</th></tr></thead>'
+						+ '<thead><tr><th>Cancel</th><th>Original class (SGT)</th><th>Type</th><th>Student / batch</th><th>Action</th><th>Teacher &middot; new date &middot; time (SGT)</th></tr></thead>'
 						+ '<tbody id="lrClasses" class="lr-classes"></tbody>'
-					+ '</table></div></div>'
+					+ '</table></div>' + lrValidateBarContent() + '</div>'
 				+ '<div class="form-group"><label class="mb-1">Announcement to students / parents <small class="text-muted">(system text &middot; not editable)</small></label>'
 					+ '<div class="border rounded p-2" style="background:#f8f9fa">'
 						+ '<div><strong>Subject:</strong> <span id="lrAnnSubject"></span></div>'
@@ -188,43 +188,95 @@ function lrDecisionRadioHtml(value, label, hint) {
 /** One class of the Review panel. MYC / Activity has no tick (info only). */
 function lrClassRowHtml(c) {
 	var tick = c.canUntick
-		? '<input type="checkbox" class="lr-tick" value="' + lrEscape(c.key) + '"' + (c.ticked ? ' checked' : '') + ' onchange="lrTickChanged()">'
+		? '<input type="checkbox" class="lr-tick" value="' + lrEscape(c.key) + '"' + (c.ticked ? ' checked' : '') + ' onchange="lrTickClicked(this)">'
 		: '<small class="text-muted">Info</small>';
 	var tags = (c.teacherKeeps ? '<br><span class="badge badge-info">Teacher keeps this class</span>' : '')
 		+ (c.bookedAfter ? '<br><span class="badge badge-light border">Booked after the request</span>' : '')
 		+ (c.started ? '<br><span class="badge badge-warning">Started, not marked yet</span>' : '');
 	return '<tr data-key="' + lrEscape(c.key) + '">'
 		+ '<td class="text-center">' + tick + '</td>'
-		+ '<td style="white-space:nowrap">' + lrEscape(c.day) + '<br><small>' + lrEscape(c.time) + '</small>' + tags + '</td>'
-		+ '<td>' + lrEscape(c.className) + '</td>'
+		+ '<td><strong>' + lrEscape(c.className) + '</strong><br><span style="white-space:nowrap">' + lrEscape(c.day) + '</span><br>'
+			+ '<small style="white-space:nowrap">' + lrEscape(c.time) + '</small>' + tags + '</td>'
 		+ '<td>' + lrEscape(c.typeLabel) + '</td>'
 		+ '<td>' + lrEscape(c.who) + '</td>'
 		+ '<td class="lr-action" data-action="' + lrEscape(c.actionText) + '" data-can-untick="' + (c.canUntick ? 'Y' : 'N') + '">'
+			+ (c.canReschedule ? lrChoiceContent(c.key) : '')
 			+ '<small class="lr-action-text"></small>'
-			+ (c.canSubstitute ? lrSubstituteHtml(c.key) : '')
 		+ '</td>'
+		+ '<td>' + (c.canReschedule ? lrMoveContent(c.key) : '') + '<span class="lr-no-move text-muted">&mdash;</span></td>'
 		+ '</tr>';
 }
 
+/** Action of a group class: cancel it, or reschedule it (then lrMoveContent is filled). The choice is kept in LR.moves. */
+function lrChoiceContent(key) {
+	return '<select class="form-control form-control-sm lr-choice" data-key="' + lrEscape(key) + '" onchange="lrChoiceChanged(this)">'
+		+ '<option value="CANCEL">Cancel class</option><option value="RESCHEDULE">Reschedule</option></select>';
+}
+
 /**
- * Phase 4B: the group class choice "Cancel the class" / "Give to a substitute". With a substitute: the teacher list
- * (filled by lrChoiceChanged) and a Check button. The choices are kept in LR.subs (teacherLeaveRequests.js).
+ * Reschedule of a group class, as on the batch calendar: teacher, date, start and end time (all SGT here). The date and
+ * times start as the class's own (lrMove). The small text below is the answer of "Validate classes" for this class.
  */
-function lrSubstituteHtml(key) {
+function lrMoveContent(key) {
 	var k = lrEscape(key);
-	return '<div class="lr-sub-box mt-1" data-key="' + k + '">'
-		+ '<select class="form-control form-control-sm lr-choice" data-key="' + k + '" onchange="lrChoiceChanged(this)">'
-			+ '<option value="CANCEL">Cancel the class</option>'
-			+ '<option value="SUBSTITUTE">Give to a substitute</option>'
-		+ '</select>'
-		+ '<div class="lr-sub-pick mt-1" style="display:none">'
-			+ '<div class="input-group input-group-sm">'
-				+ '<select class="form-control lr-sub-teacher" data-key="' + k + '" onchange="lrSubTeacherChanged(this)"></select>'
-				+ '<div class="input-group-append"><button type="button" class="btn btn-outline-primary" data-key="' + k + '" onclick="lrCheckSub(this)">Check</button></div>'
-			+ '</div>'
-			+ '<small class="lr-sub-msg d-block"></small>'
+	return '<div class="lr-move" data-key="' + k + '" style="display:none;min-width:230px">'
+		+ '<select class="form-control form-control-sm lr-move-teacher" onchange="lrMoveChanged(this)"></select>'
+		+ '<input type="text" class="form-control form-control-sm mt-1 lr-move-date" placeholder="yyyy-mm-dd" autocomplete="off" onchange="lrMoveChanged(this)">'
+		+ '<div class="d-flex align-items-center mt-1">'
+			+ '<input type="time" class="form-control form-control-sm lr-move-start" onchange="lrMoveChanged(this)" aria-label="Start time (SGT)">'
+			+ '<span class="mx-1">&ndash;</span>'
+			+ '<input type="time" class="form-control form-control-sm lr-move-end" onchange="lrMoveChanged(this)" aria-label="End time (SGT)">'
 		+ '</div>'
+		+ '<small class="lr-move-msg d-block" style="white-space:pre-line"></small>'
 	+ '</div>';
+}
+
+/** The teacher list of a moved group class; "Loading teachers..." until the teachers are read. */
+function lrTeacherOptionsContent(teachers) {
+	var options = '<option value="0">' + (teachers && teachers.length ? 'Select teacher' : 'Loading teachers...') + '</option>';
+	$.each(teachers || [], function (i, teacher) {
+		options += '<option value="' + lrEscape(teacher.userId) + '">' + lrEscape(teacher.name) + '</option>';
+	});
+	return options;
+}
+
+/** "Validate classes" under the class table: shown when a ticked group class is rescheduled (lrDrawValidation). */
+function lrValidateBarContent() {
+	return '<div class="lr-validate-bar mt-2" style="display:none">'
+		+ '<button type="button" class="btn btn-outline-primary btn-sm lr-validate-btn" onclick="lrValidateClasses()">Validate classes</button>'
+		+ '<small class="lr-validate-msg ml-2"></small></div>';
+}
+
+/** The "Class Validation Details" pop-up, with the same columns as on the batch calendar (rows: lrValidationRowContent). */
+function lrValidationModalContent() {
+	return ''
+	+ '<div class="modal fade" id="lrValidationModal" tabindex="-1" role="dialog" aria-hidden="true" style="z-index:1060">'
+		+ '<div class="modal-dialog modal-xl" role="document"><div class="modal-content">'
+			+ '<div class="modal-header"><h5 class="modal-title">Class Validation Details</h5>'
+				+ '<button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>'
+			+ '<div class="modal-body">'
+				+ '<div id="lrValidationMsg" class="mb-2" style="font-weight:600"></div>'
+				+ '<div class="table-responsive" style="float:none"><table class="table table-bordered table-sm mb-0" style="font-size:13px">'
+					+ '<thead><tr><th>S.No.</th><th>Class</th><th>Teacher</th><th>Teacher meeting time</th><th>Availability status</th><th>Reason</th></tr></thead>'
+					+ '<tbody id="lrValidationRows"></tbody>'
+				+ '</table></div>'
+			+ '</div>'
+			+ '<div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button></div>'
+		+ '</div></div>'
+	+ '</div>';
+}
+
+/** One row of "Class Validation Details": red when not available; a time outside the availability shows its warning. */
+function lrValidationRowContent(row, index) {
+	return '<tr' + (row.available ? '' : ' class="table-danger"') + '>'
+		+ '<td>' + (index + 1) + '</td>'
+		+ '<td>' + lrEscape(row.className) + '<br><small>' + lrEscape(row.who) + '</small></td>'
+		+ '<td>' + lrEscape(row.teacherName) + '</td>'
+		+ '<td>' + lrEscape(row.teacherTime) + '</td>'
+		+ '<td>' + lrEscape(row.availability) + '</td>'
+		+ '<td style="white-space:pre-line">' + lrEscape(row.reason)
+			+ (row.warning ? '\n<span class="text-danger">' + lrEscape(row.warning) + '</span>' : '') + '</td>'
+		+ '</tr>';
 }
 
 /** The "On confirm, the system will" list for the chosen decision. */
@@ -237,7 +289,7 @@ function lrWillDoHtml(decision) {
 	return '<strong>On confirm, the system will:</strong><ul class="mb-0 pl-3">'
 		+ '<li>Reschedule the ticked 1:1 classes (back to the student\'s balance) and cancel the ticked Group, PTM and Custom classes, '
 			+ 'with reason "Teacher leave - approved"</li>'
-		+ '<li>Give each group class with a substitute to that teacher at the same date and time (students and the substitute are emailed)</li>'
+		+ '<li>Move each group class set to Reschedule to its new teacher, date and time (students and the teacher are emailed)</li>'
 		+ '<li>Email each student and parent about their class</li>'
 		+ '<li>Block new bookings of the teacher on the approved dates (an unticked class stays as it is)</li>'
 		+ '<li>Email the teacher the decision with every class and its result, and unblock the classes</li>'
@@ -314,7 +366,7 @@ function lrViewHtml(v) {
 
 /**
  * The add panel (BRD 3.4). Filled by teacherLeaveRequests.js: lrOpenAdd, lrAddSearch, lrAddLoadClasses, lrAddSubmit.
- * Its class table uses the same rows, ticks and substitute controls as the Review panel (lrClassRowHtml).
+ * Its class table uses the same rows, ticks and Reschedule fields as the Review panel (lrClassRowHtml).
  */
 function lrAddPanelHtml() {
 	return ''
@@ -324,7 +376,7 @@ function lrAddPanelHtml() {
 			+ '<div><h5 class="mb-0">Add leave on behalf of teacher</h5><small class="text-muted">Times in the class table are SGT</small></div>'
 			+ '<button type="button" class="close" onclick="lrCloseAdd()" aria-label="Close"><span aria-hidden="true">&times;</span></button>'
 		+ '</div>'
-		+ '<form class="p-3" onsubmit="return false;" autocomplete="off">'
+		+ '<form class="p-3" style="position:relative" onsubmit="return false;" autocomplete="off">'
 			+ '<div class="alert alert-info py-2" style="font-size:13px"><strong>Leave added by admin is approved immediately</strong> &mdash; no request '
 				+ 'goes to the teacher. The teacher is emailed, marked unavailable, and the announcement is sent to students and parents.</div>'
 			+ '<div class="form-row">'
@@ -358,9 +410,9 @@ function lrAddPanelHtml() {
 				// new-theme-style.css floats every .table-responsive left; then the next .form-group (position: relative) lies over
 				// this table and its ticks / selects cannot be clicked. float:none keeps the table inside its own .form-group.
 				+ '<div class="table-responsive" style="float:none"><table class="table table-bordered table-sm mb-1" style="font-size:13px">'
-					+ '<thead><tr><th>Cancel</th><th>Original class (SGT)</th><th>Class</th><th>Type</th><th>Student / batch</th><th>Action</th></tr></thead>'
+					+ '<thead><tr><th>Cancel</th><th>Original class (SGT)</th><th>Type</th><th>Student / batch</th><th>Action</th><th>Teacher &middot; new date &middot; time (SGT)</th></tr></thead>'
 					+ '<tbody id="lrAddClasses" class="lr-classes"><tr><td colspan="6" class="text-center">Choose the teacher and the dates.</td></tr></tbody>'
-				+ '</table></div></div>'
+				+ '</table></div>' + lrValidateBarContent() + '</div>'
 			+ '<div class="form-group"><label class="mb-1">Announcement to students / parents <small class="text-muted">(system text &middot; not editable)</small></label>'
 				+ '<div class="border rounded p-2" style="background:#f8f9fa">'
 					+ '<div><strong>Subject:</strong> <span id="lrAddAnnSubject"></span></div>'
@@ -398,11 +450,21 @@ function lrAddWillDoHtml() {
 	return '<strong>On confirm, the system will:</strong><ul class="mb-0 pl-3">'
 		+ '<li>Record an <strong>approved</strong> leave for the teacher, tagged "Added by admin &middot; [how it was informed]"</li>'
 		+ '<li>Reschedule the ticked 1:1 classes and cancel the ticked Group, PTM and Custom classes with reason "Teacher leave - added by admin" '
-			+ '(a started class gets the same status); a group class with a substitute goes to that teacher at the same date and time</li>'
+			+ '(a started class gets the same status); a group class set to Reschedule moves to its new teacher, date and time</li>'
 		+ '<li>Email each student and parent about their class</li>'
 		+ '<li>Block new bookings of the teacher on these dates</li>'
 		+ '<li>Email the teacher "Leave recorded on your behalf" with every class and its result</li>'
 		+ '<li>Publish the announcement on the teacher\'s behalf (email, and pop-up if important)</li></ul>';
+}
+
+/** For the approve / add question: how many group classes move, and the batch calendar's availability warning. */
+function lrMovesNoteContent(count) {
+	if (!count) {
+		return '';
+	}
+	return ' ' + count + (count === 1 ? ' group class moves' : ' group classes move') + ' to the new teacher, date and time.'
+		+ (LR.outside ? ' <span class="text-danger">' + LR.outside + (LR.outside === 1 ? ' of them is' : ' of them are')
+			+ ' not in the teacher\'s availability: a date-specific availability will be created for that date.</span>' : '');
 }
 
 /** Yes / No confirmation before approve, reject and Try again. */
