@@ -23,6 +23,11 @@ var REEL_CARD_LIST_REG = '';    // learning program forced by a split-line click
 var REEL_CARD_FILTERS_READY = false;
 var REEL_COUNTRY_ROWS = [];     // last country-wise breakup rows (for the timezone toggle re-render)
 var REEL_COUNTRY_TZMODE = '';   // '' = all, 'east' = Timezone (+), 'west' = Timezone (-)
+var REEL_ACAD_MODE = 'this';    // "Academic session ending" card: 'this' | 'next' | 'custom' month
+var REEL_ACAD_FROM = '';        // custom From / To months, 'yyyy-mm'
+var REEL_ACAD_TO = '';
+var REEL_CARD_LIST_ACAD = '';
+var REEL_ACAD_DRILL = {};       // month id -> {grade, country} rows already loaded for the open drill-downs   // academic-end range of a clicked card count ('yyyy-mm' or 'yyyy-mm_yyyy-mm')
 
 function renderReEnrollmentList(title, roleAndModule, schoolId, userId, userRole) {
     $('#dashboardContentInHTML').html(getReEnrollmentListContent(title));
@@ -103,7 +108,40 @@ function reEnrollToYmd(v) {
     return d.getFullYear() + '-' + m + '-' + day;
 }
 
+// 'yyyy-mm' of today's month moved by add months
+function reelYm(add) {
+    var d = new Date();
+    d = new Date(d.getFullYear(), d.getMonth() + add, 1);
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+}
+
+// the card's month range as 'yyyy-mm' or 'yyyy-mm_yyyy-mm' (the id its counts carry)
+function reelAcadId() {
+    if (REEL_ACAD_MODE === 'next') { return reelYm(1); }
+    if (REEL_ACAD_MODE === 'custom') {
+        if (!REEL_ACAD_FROM) { REEL_ACAD_FROM = reelYm(0); REEL_ACAD_TO = reelYm(2); }
+        return REEL_ACAD_FROM === REEL_ACAD_TO ? REEL_ACAD_FROM : REEL_ACAD_FROM + '_' + REEL_ACAD_TO;
+    }
+    return reelYm(0);
+}
+
+// 'yyyy-mm' or 'yyyy-mm_yyyy-mm' -> first day of the first month .. last day of the last month
+function reelAcadDates(id) {
+    var p = String(id).split('_');
+    var last = (p[1] || p[0]).split('-');
+    var end = new Date(Number(last[0]), Number(last[1]), 0);   // day 0 of the next month = last day of this one
+    return { from: p[0] + '-01', to: last[0] + '-' + last[1] + '-' + ('0' + end.getDate()).slice(-2) };
+}
+
+// a clicked "Academic session ending" count lists the students whose academic session ends in its month range
+function reelCardApplyAcad(req) {
+    if (!REEL_CARD_LIST_ACAD) { return; }
+    var acad = reelAcadDates(REEL_CARD_LIST_ACAD);
+    req.dateType = 'ACADEMIC_END'; req.startDate = acad.from; req.endDate = acad.to;
+}
+
 function getRequestForReEnrollment(pageNumber) {
+    var acad = reelAcadDates(reelAcadId());
     var req = {
         userId: (typeof USER_ID !== 'undefined' ? USER_ID : 0),
         schoolId: (typeof SCHOOL_ID !== 'undefined' ? SCHOOL_ID : 0),
@@ -123,6 +161,8 @@ function getRequestForReEnrollment(pageNumber) {
         search: ($('#reelSearch').val() || '').trim(),
         parentSearch: ($('#reelParent').val() || '').trim(),
         cardMetric: REEL_CARD_METRIC || '',
+        acadFrom: acad.from,
+        acadTo: acad.to,
         pageNumber: pageNumber || 0,
         pageSize: 25
     };
@@ -298,8 +338,21 @@ function bindReEnrollmentEvents() {
                 : baseMetric === 'positiveNext' ? 'Positive' : 'Pending') + ' · ' + name + tzTag;
         // id can be a CSV of ids (a grade/country name may map to several ids) -> filter by ALL of them
         var ids = String(id).split(',');
-        var preset = (kind === 'grade') ? { grade: ids } : (kind === 'country') ? { country: ids, countryName: name } : { progress: id };
+        var preset = (kind === 'grade') ? { grade: ids } : (kind === 'country' || kind === 'acadCountry') ? { country: ids, countryName: name }
+                : (kind === 'acadEnd') ? { acadEnd: id } : { progress: id };
+        // a count inside a month drill-down keeps that month's academic-end range
+        var $exp = $(this).closest('.reel-acad-exp');
+        if ($exp.length) { preset.acadEnd = $exp.attr('data-acad'); label += ' · ' + ($exp.attr('data-acadname') || ''); }
         reelCardListOpen(metric, '', label, preset);
+    });
+    // "Academic session ending" month / Total row -> open or close its Grade wise + Country wise tables
+    $(document).off('click', '.reel-acad-tog').on('click', '.reel-acad-tog', function () {
+        reelAcadDrillToggle($(this));
+    });
+    // "Academic session ending" month buttons -> reload just that card
+    $(document).off('click', '.reel-acadpill').on('click', '.reel-acadpill', function () {
+        REEL_ACAD_MODE = $(this).attr('data-acadmode') || 'this';
+        reelAcadFetch();
     });
     // Country-wise timezone toggle (All / +East / -West) -> re-render just that table
     $(document).off('click', '.reel-tzpill').on('click', '.reel-tzpill', function () {
@@ -624,13 +677,18 @@ function reEnrollRenderCards(s) {
     var gradeSec = reEnrollBreakupSection('Grade wise', 'Grade', 'grade', s.gradeBreakup);
     var countrySec = reEnrollBreakupSection('Country wise', 'Country', 'country', s.countryBreakup);
     var progressSec = reEnrollBreakupSection('Progress wise', 'Progress', 'progress', s.progressBreakup);
+    var acadSec = reEnrollBreakupSection('Academic session ending', 'Month', 'acadEnd', s.acadEndBreakup);
     if (gradeSec || countrySec) {
         g3 += '<div class="reel-breakrow">' + gradeSec + countrySec + '</div>';
+    }
+    if (acadSec) {
+        g3 += '<div class="reel-breakrow">' + acadSec + '</div>';
     }
     if (progressSec) {
         g3 += '<div class="reel-breakrow">' + progressSec + '</div>';
     }
     $('#reelCards').html(g1 + g2 + g3);
+    reelAcadInitPickers();
 }
 
 // one breakup table (Grade wise / Country wise): Name | Active | Re-enroll (next) | % | Pending
@@ -644,6 +702,12 @@ function reEnrollBreakupSection(title, nameCol, kind, rows) {
     var tzMode = isCountry ? (REEL_COUNTRY_TZMODE || '') : '';
     var suffix = tzMode === 'east' ? 'East' : tzMode === 'west' ? 'West' : '';
     var body = '', tActive = 0, tRe = 0, tPend = 0, tPos = 0;
+    var isAcad = (kind === 'acadEnd');
+    if (isAcad) { REEL_ACAD_DRILL = {}; }
+    // an academic-end month (or the Total) opens its Grade wise / Country wise tables under the row
+    function acadTog(id, name, label) {
+        return ' reel-acad-tog" data-acad="' + id + '" data-acadname="' + reEnrollEsc(name) + '"><span class="reel-acad-chev">▶</span>' + label;
+    }
     for (var i = 0; i < rows.length; i++) {
         var r = rows[i];
         var active, re, pend, pos;
@@ -661,7 +725,7 @@ function reEnrollBreakupSection(title, nameCol, kind, rows) {
             return '<td class="reel-bclick ' + (cls || '') + '" data-bk="' + kind + '" data-id="' + id + '" data-metric="' + metric + '" data-name="' + nm + '">' + val + '</td>';
         }
         body += '<tr class="' + tier + '">'
-            + '<td class="reel-bname">' + reEnrollEsc(r.name || '-') + '</td>'
+            + '<td class="reel-bname' + (isAcad ? acadTog(reEnrollEsc(r.id || ''), r.name || '', reEnrollEsc(r.name || '-')) : '">' + reEnrollEsc(r.name || '-')) + '</td>'
             + bcell(active.toLocaleString(), 'total' + suffix)
             + bcell(re.toLocaleString(), 'reEnrolledNext' + suffix)
             + '<td class="reel-bpct">' + pct.toFixed(1) + '%</td>'
@@ -671,17 +735,22 @@ function reEnrollBreakupSection(title, nameCol, kind, rows) {
     }
     if (!body) { body = '<tr><td colspan="6" class="reel-bempty">No data</td></tr>'; }
     var tPct = tActive > 0 ? (tRe / tActive * 100) : 0;
+    // the academic-end card's totals open the whole month range too
+    function tcell(val, metric) {
+        return isAcad && val > 0 ? '<th class="reel-bclick" data-bk="acadEnd" data-id="' + reelAcadId() + '" data-metric="' + metric + '" data-name="' + reelAcadRangeName() + '">' + val.toLocaleString() + '</th>'
+            : '<th>' + val.toLocaleString() + '</th>';
+    }
     // grand totals sit in their own grey row above the blue heading row
     var totalRow = '<tr class="reel-btotr">'
-        + '<th>Total</th>'
-        + '<th>' + tActive.toLocaleString() + '</th>'
-        + '<th>' + tRe.toLocaleString() + '</th>'
+        + (isAcad && tActive > 0 ? '<th class="' + acadTog(reelAcadId(), reelAcadRangeName(), 'Total').slice(1) + '</th>' : '<th>Total</th>')
+        + tcell(tActive, 'total')
+        + tcell(tRe, 'reEnrolledNext')
         + '<th>' + tPct.toFixed(1) + '%</th>'
-        + '<th>' + tPend.toLocaleString() + '</th>'
-        + '<th>' + tPos.toLocaleString() + '</th>'
+        + tcell(tPend, 'pendingNext')
+        + tcell(tPos, 'positiveNext')
         + '</tr>';
-    var toggle = isCountry ? reEnrollCountryTzToggle(tzMode) : '';
-    return '<div class="reel-breakcol"' + (isCountry ? ' id="reelCountryCol"' : '') + '>'
+    var toggle = isCountry ? reEnrollCountryTzToggle(tzMode) : isAcad ? reelAcadToggle() : '';
+    return '<div class="reel-breakcol"' + (isCountry ? ' id="reelCountryCol"' : isAcad ? ' id="reelAcadCol"' : '') + '>'
         + '<div class="reel-bhead">' + reEnrollEsc(title) + toggle + '</div>'
         + '<div class="reel-bwrap"><table class="reel-btbl"><thead>'
         + totalRow
@@ -690,6 +759,110 @@ function reEnrollBreakupSection(title, nameCol, kind, rows) {
         + '<th title="Pending minus those marked Negative for Re-enrolment">Positive</th>'
         + '</tr></thead><tbody>' + body + '</tbody></table></div>'
         + '</div>';
+}
+
+// "Dec 2026" or "Dec 2026 – Mar 2027" for the card's current range (popup title)
+function reelAcadRangeName() {
+    var m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var nm = function (ym) { var p = ym.split('-'); return m[Number(p[1]) - 1] + ' ' + p[0]; };
+    var p = reelAcadId().split('_');
+    return nm(p[0]) + (p[1] ? ' – ' + nm(p[1]) : '');
+}
+
+// This Month / Next Month / Custom pills (and the From / To month pickers for Custom) in the card header
+function reelAcadToggle() {
+    function pill(mode, label) {
+        return '<a href="javascript:void(0)" class="reel-tzpill reel-acadpill' + (REEL_ACAD_MODE === mode ? ' reel-tzpill-on' : '') + '" data-acadmode="' + mode + '">' + label + '</a>';
+    }
+    var custom = REEL_ACAD_MODE === 'custom'
+        ? '<span class="reel-acadrange">From <input type="text" id="reelAcadFrom" readonly> To <input type="text" id="reelAcadTo" readonly></span>' : '';
+    return '<span class="reel-acadbar">' + custom + pill('this', 'This Month') + pill('next', 'Next Month') + pill('custom', 'Custom') + '</span>';
+}
+
+// month pickers of the Custom range; a picked month reloads the card
+function reelAcadInitPickers() {
+    if (REEL_ACAD_MODE !== 'custom' || !($.fn && $.fn.datepicker)) { return; }
+    function ymDate(ym) { var p = ym.split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, 1); }
+    function bind(sel, key) {
+        $(sel).datepicker({ autoclose: true, format: 'M yyyy', minViewMode: 1, orientation: 'bottom' })
+            .datepicker('update', ymDate(key === 'from' ? REEL_ACAD_FROM : REEL_ACAD_TO))
+            .on('changeDate', function (e) {
+                if (!e.date) { return; }
+                var ym = e.date.getFullYear() + '-' + ('0' + (e.date.getMonth() + 1)).slice(-2);
+                if (key === 'from') { REEL_ACAD_FROM = ym; } else { REEL_ACAD_TO = ym; }
+                if (REEL_ACAD_FROM > REEL_ACAD_TO) { var t = REEL_ACAD_FROM; REEL_ACAD_FROM = REEL_ACAD_TO; REEL_ACAD_TO = t; }
+                reelAcadFetch();
+            });
+    }
+    bind('#reelAcadFrom', 'from');
+    bind('#reelAcadTo', 'to');
+}
+
+// reload only the "Academic session ending" card for the picked months (same page filters)
+function reelAcadFetch() {
+    var req = getRequestForReEnrollment(0);
+    req.acadEndOnly = 1;
+    var fail = function () { $('#reelAcadCol .reel-btbl tbody').html('<tr><td colspan="6" class="reel-bempty">Unable to load data.</td></tr>'); };
+    $('#reelAcadCol .reel-btbl tbody').html('<tr><td colspan="6" class="reel-bempty">Loading…</td></tr>');
+    $.ajax({
+        type: 'POST',
+        contentType: APPLICATION_JSON_VALUE,
+        url: getURLForHTML('dashboard', 're-enrollment-list'),
+        data: JSON.stringify(req),
+        dataType: 'json',
+        cache: false,
+        timeout: 600000,
+        success: function (data) {
+            if (data['status'] == '3') { redirectLoginPage(); return; }
+            if (data['status'] == '0' || data['status'] == '2') { fail(); return; }
+            $('#reelAcadCol').replaceWith(reEnrollBreakupSection('Academic session ending', 'Month', 'acadEnd', data.acadEndBreakup || []));
+            reelAcadInitPickers();
+        },
+        error: fail
+    });
+}
+
+// opens (or closes) the Grade wise + Country wise tables for one academic-end month or the whole range, under its row
+function reelAcadDrillToggle($cell) {
+    var id = $cell.attr('data-acad'), name = $cell.attr('data-acadname') || '';
+    var $row = $cell.closest('tr');
+    var $tbody = $cell.closest('table').children('tbody');   // the outer table's own body, not a drill table's
+    var $open = $tbody.children('.reel-acad-exp').filter(function () { return $(this).attr('data-acad') === id; });
+    if ($open.length) {
+        $open.remove();
+        $cell.find('.reel-acad-chev').text('▶');
+        return;
+    }
+    $cell.find('.reel-acad-chev').text('▼');
+    var $exp = $('<tr class="reel-acad-exp"><td colspan="6"><div class="reel-bempty">Loading…</div></td></tr>').attr('data-acad', id).attr('data-acadname', name);
+    // a month opens under its own row; the Total (in the table head) opens at the top of the body
+    if ($row.parent().is('tbody')) { $row.after($exp); } else { $tbody.prepend($exp); }
+    var show = function (d) {
+        $exp.children('td').html('<div class="reel-breakrow">'
+            + reEnrollBreakupSection('Grade wise · ' + name, 'Grade', 'grade', d.grade)
+            + reEnrollBreakupSection('Country wise · ' + name, 'Country', 'acadCountry', d.country) + '</div>');
+    };
+    if (REEL_ACAD_DRILL[id]) { show(REEL_ACAD_DRILL[id]); return; }
+    var acad = reelAcadDates(id);
+    var req = getRequestForReEnrollment(0);
+    req.acadEndDrill = 1; req.acadFrom = acad.from; req.acadTo = acad.to;
+    var fail = function () { $exp.children('td').html('<div class="reel-bempty">Unable to load data.</div>'); };
+    $.ajax({
+        type: 'POST',
+        contentType: APPLICATION_JSON_VALUE,
+        url: getURLForHTML('dashboard', 're-enrollment-list'),
+        data: JSON.stringify(req),
+        dataType: 'json',
+        cache: false,
+        timeout: 600000,
+        success: function (data) {
+            if (data['status'] == '3') { redirectLoginPage(); return; }
+            if (data['status'] == '0' || data['status'] == '2') { fail(); return; }
+            REEL_ACAD_DRILL[id] = { grade: data.gradeBreakup || [], country: data.countryBreakup || [] };
+            show(REEL_ACAD_DRILL[id]);
+        },
+        error: fail
+    });
 }
 
 // the All / +East / -West pill toggle shown in the Country-wise header
@@ -1003,6 +1176,7 @@ function reelCardListOpen(cm, sess, title, preset, prevSess) {
     REEL_CARD_LIST_SESS = sess || '';
     REEL_CARD_LIST_PREV = prevSess || '';
     REEL_CARD_LIST_REG = (preset && preset.regType) || '';
+    REEL_CARD_LIST_ACAD = (preset && preset.acadEnd) || '';
     REEL_CARD_LIST_TITLE = title || 'Students';
     REEL_CARD_LIST_TOTAL = 0;
     REEL_CARD_SORT_BY = ''; REEL_CARD_SORT_DIR = 'asc'; reelUpdateSortIndicators();
@@ -1096,6 +1270,7 @@ function reelCardListFetch(pageNumber) {
     req.pageSize = parseInt($('#reelCardPageSize').val(), 10) || 25;
     req.exWithdrawn = $('#reelCardExWd').is(':checked') ? 1 : 0;
     if (REEL_CARD_LIST_REG) { req.regType = REEL_CARD_LIST_REG; }
+    reelCardApplyAcad(req);
     req.progress = ($('#reelCardProgress').val() || '');
     req.advPayment = ($('#reelCardAdv').val() || '');
     req.search = (($('#reelCardSearch').val() || '').trim());
@@ -1156,6 +1331,7 @@ function reelCardExport(type) {
     if (cardGrades.length) { req.grade = cardGrades; req.gradeMode = 'in'; }
     req.exWithdrawn = $('#reelCardExWd').is(':checked') ? 1 : 0;
     if (REEL_CARD_LIST_REG) { req.regType = REEL_CARD_LIST_REG; }
+    reelCardApplyAcad(req);
     req.progress = ($('#reelCardProgress').val() || '');
     req.advPayment = ($('#reelCardAdv').val() || '');
     req.search = (($('#reelCardSearch').val() || '').trim());

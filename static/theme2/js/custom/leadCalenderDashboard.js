@@ -793,7 +793,7 @@
     // LIVE join modal — mirrors the teacher dashboard's "Join Class" modal (dashboardCalendarNew.js
     // calendarMeetingLinkValidateTeacher): a hidden input holding startMeetingUrl, a "Copy Class
     // Link" button (reuses the app-wide copyURL()/showCopyMessage() clipboard helpers), and the
-    // actual join link opening startMeetingUrl in a NEW TAB (target="_blank"), same as there.
+    // join button, which opens the meeting in a NEW TAB once the server has a link (startLiveMeeting).
     function openLiveJoinModal(meeting) {
         ensureJoinInSameWindowModalShell();
         $("#classJoinInSameWindowStrip").css("background", meeting.statusColor);
@@ -808,13 +808,65 @@
                 ${meeting.startMeetingUrl ? `
                 <input type="text" id="leadCalLiveJoinUrlInput" value="${escapeHtml(meeting.startMeetingUrl)}" style="position:absolute;opacity:0;height:0;width:0;pointer-events:none;" readonly/>
                 <div class="mt-3 d-flex flex-column align-items-center" style="gap:8px;">
-                    <a target="_blank" href="${meeting.startMeetingUrl}" onclick="autodiposeModel('classJoinInSameWindowModal')" class="lead-cal-modal-join-btn" style="background:${meeting.statusColor};display:inline-block;text-decoration:none;">${/follow/i.test(String(meeting.meetingFrom || "")) ? "Join Follow-up Meeting" : "Join School Demo"}</a>
+                    <button type="button" id="leadCalLiveJoinBtn" class="lead-cal-modal-join-btn" style="background:${meeting.statusColor};">${/follow/i.test(String(meeting.meetingFrom || "")) ? "Join Follow-up Meeting" : "Join School Demo"}</button>
+                    <div id="leadCalLiveJoinMessage" class="text-danger" role="alert" style="font-size:13px;white-space:pre-line;overflow-wrap:anywhere;"></div>
                     <b class="leadCalCopyMsg d-block"></b>
                 </div>` : `<p class="text-muted mb-0 mt-3">Meeting link is not available for this demo.</p>`}
                 <button type="button" class="lead-cal-modal-close-btn mt-3" data-dismiss="modal">Close</button>
             </div>`;
         $("#classJoinInSameWindowBody").html(bodyHtml);
+        $("#leadCalLiveJoinBtn").on("click", function() { startLiveMeeting(meeting.startMeetingUrl); });
         $("#classJoinInSameWindowModal").modal({ backdrop: "static", keyboard: false });
+    }
+
+    // Asks the server for the meeting link first. A tab opens only when there is a link; otherwise
+    // the popup stays open and shows the reason, and the same button tries again.
+    function startLiveMeeting(startMeetingUrl) {
+        var joinButton = $("#leadCalLiveJoinBtn");
+        var messageBox = $("#leadCalLiveJoinMessage");
+
+        function showFailure(message) {
+            messageBox.text(message);
+            joinButton.prop("disabled", false).text("Try again");
+        }
+
+        messageBox.text("");
+        joinButton.prop("disabled", true).text("Starting meeting...");
+        $.ajax({
+            type: "GET",
+            url: startMeetingUrl.replace("/prepare-for-demo?", "/prepare-for-demo-link?"),
+            dataType: "json",
+            cache: false,
+            global: false, // the popup shows the error itself, so no "technical glitch" message on top
+            timeout: 60000,
+            success: function(data) {
+                // The popup was closed (or opened for another meeting) while we waited.
+                if (!joinButton.is(":visible")) { return; }
+                if (data.status === "1") {
+                    openMeetingTab(data.redirectUrl);
+                    return;
+                }
+                showFailure(data.message);
+                if (data.status === "3") { redirectLoginPage(); }
+            },
+            error: function(xhr) {
+                showFailure(getActualErrorMessage(null, xhr, null, "The meeting could not be started. Please try again."));
+            }
+        });
+    }
+
+    // Browsers may block a tab opened after a wait. Then the popup offers the link as a button instead.
+    function openMeetingTab(meetingUrl) {
+        var meetingTab = window.open(meetingUrl, "_blank");
+        if (meetingTab) {
+            meetingTab.opener = null;
+            $("#classJoinInSameWindowModal").modal("hide");
+            return;
+        }
+        var openLink = $("<a>", { href: meetingUrl, target: "_blank", rel: "noopener", text: "Open Meeting", "class": "lead-cal-modal-join-btn" })
+            .css({ background: $("#leadCalLiveJoinBtn").css("background-color"), display: "inline-block", textDecoration: "none" })
+            .on("click", function() { autodiposeModel("classJoinInSameWindowModal"); });
+        $("#leadCalLiveJoinBtn").replaceWith(openLink);
     }
 
     // UPCOMING (before the join window opens): no join action yet, just tell the counselor when
