@@ -1022,28 +1022,25 @@ function getLeadListMasterContent(roleAndModule, objRights){
 	}
 	var html='<div class="app-page-title mb-3 py-2">'
 	+'<div class="page-title-wrapper">'
-	+'		<div class="page-title-heading">'
+	+'		<div class="page-title-heading" style="flex:1 1 0">'
 	+'			<div class="page-title-icon">'
 	+'				<i class="fas fa-university text-primary"></i>'
 	+'			</div>'
 	+'			<div>Lead List </div>'
-	+'			<div class="btn-actions-pane-right">'
+	+'			<div class="btn-actions-pane-right ml-0">'
 	+'				<a href="javascript:void(0)" class="ml-2 btn-transition btn btn-sm b2clead '+b2cnone+' '+(objRights.leadType=='B2C'?'btn-primary':'btn-outline-primary')+'" onclick="getLeadByType(\'B2C\')">B2C</a>'
 	+'				<a href="javascript:void(0)" class="ml-2 btn-transition btn btn-sm b2blead '+b2bnone+' '+(objRights.leadType=='B2B'?'btn-primary':'btn-outline-primary')+'" onclick="getLeadByType(\'B2B\')">B2B</a>'
 	+'			</div>'
 	+'		</div>';
-	html+='	<div class="page-title-actions">';
+	// Centred between two equal sides; shown only when Settings has CONFIGURATION / SHOW_NEW_CRM_SWITCH = true.
+	if(String(getSettingMetaValue(getSettingsByTypeAndKey('CONFIGURATION','SHOW_NEW_CRM_SWITCH',false))).toLowerCase()=='true'){
+		html+='	<div class="text-center px-2"><button type="button" class="btn btn-primary" onclick="openNewCrm()"><i class="fa fa-external-link-alt"></i>&nbsp;New CRM</button></div>';
+	}
+	html+='	<div class="page-title-actions d-lg-flex" style="flex:1 1 0">';
 	html+='	<div class="btn-actions-pane-right text-capitalize d-flex flex-wrap justify-content-center" style="gap:10px">'
 		// +'	<button class=" btn btn-primary" onclick="window.close();"><i class="fa fa-arrow-left"></i>&nbsp;Back</button>'
 		+'	<button class=" btn btn-primary" onclick="openPopup(\'leadAdvanceSearch\',\''+objRights.leadType+'\');"><i class="fa fa-search"></i>&nbsp;Advance Search</button>'
 		+'	<button class=" btn btn-primary" onclick="renderTimzoneConverter()"><i class="fa fa-clock"></i>&nbsp;Time Zone Converter</button>'
-		// Shown only when Settings has CONFIGURATION / SHOW_NEW_CRM_SWITCH = true.
-		+(String(getSettingMetaValue(getSettingsByTypeAndKey('CONFIGURATION','SHOW_NEW_CRM_SWITCH',false))).toLowerCase()=='true'?
-			'	<div class="custom-control custom-switch d-flex align-items-center">'
-			+'		<input type="checkbox" class="custom-control-input" id="newCrmSwitch" '+(localStorage.getItem('newCrmOn')=='1'?'checked':'')+' onchange="toggleNewCrm(this)">'
-			+'		<label class="custom-control-label" for="newCrmSwitch">New CRM</label>'
-			+'	</div>'
-		:'')
 		+'</div>';
 	html+='</div>'
 	+'	</div>'
@@ -1802,10 +1799,7 @@ function showNewDiscardLeadModelFunction(functionName,leadSource,studentName,stu
 	$("#discardLeadModel").modal("show");
 }
 
-// "New CRM" switch on the Lead List: on opens the CRM's lead list in a new tab through the existing sign-on.
-function toggleNewCrm(el){
-	localStorage.setItem('newCrmOn', el.checked?'1':'0');
-	if(el.checked){
-		window.open(BASE_URL+CONTEXT_PATH+SCHOOL_UUID+'/dashboard/crm-sso?next='+encodeURIComponent('/leads'), '_blank', 'noopener');
-	}
+// "New CRM" button on the Lead List: every click opens the CRM's lead list in a new tab through the existing sign-on.
+function openNewCrm(){
+	window.open(BASE_URL+CONTEXT_PATH+SCHOOL_UUID+'/dashboard/crm-sso?next='+encodeURIComponent('/leads'), '_blank', 'noopener');
 }
