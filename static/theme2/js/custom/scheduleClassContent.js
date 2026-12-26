@@ -272,6 +272,25 @@ function secondSubjectRequiredMessage(formId) {
 	return allowed && !picked && choices > 0 ? 'Second Course is required' : '';
 }
 
+/** 'LEAD_DEMO', 'SEGMENT_EXAM' or '': the two Custom classes of the admin's form that are for a lead or an exam (RecurringClass.jsp). */
+function adminBookingKind(formId){
+	var kind = formId == 'recurringClass' ? $('#recurringClass #meetingKind').val() : '';
+	return kind == 'LEAD_DEMO' || kind == 'SEGMENT_EXAM' ? kind : '';
+}
+
+/** What is still missing for one of them, or ''. The rest of the form is checked as for a Custom class. */
+function adminBookingProblem(formId){
+	var kind = adminBookingKind(formId);
+	if(kind == 'LEAD_DEMO'){
+		return !$('#recurringClass #customTeacherId').val() ? 'Please select the teacher.' : /^\s*\d[\d\s]*$/.test($('#recurringClass #leadNo').val()) ? '' : 'Please enter the lead number.';
+	}
+	if(kind == 'SEGMENT_EXAM'){
+		return !$('#recurringClass #studentStandardId').val() ? 'Student Id is required' : !$('#recurringClass #subjectIds').val() ? 'Course Name required'
+			: !$('#recurringClass #teacherId').val() ? 'Please select the teacher.' : !$('#recurringClass #examId').val() ? 'Please select an exam.' : '';
+	}
+	return '';
+}
+
 function getRequestForSubmitMeetingForStudentSessionSlotsNew(formId,moduleId,controllType, requestType){
 	var request = {};
 	var authentication = {};
@@ -371,6 +390,16 @@ function getRequestForSubmitMeetingForStudentSessionSlotsNew(formId,moduleId,con
 		meetingSlotDTO['anotherWeekReason'] = anotherWeekReason();
 	}
 	request['meetingSlotsDTO'] = meetingSlotDTO;
+	var kind = adminBookingKind(formId);
+	if(kind){
+		request['bookingKind'] = kind;
+		if(kind == 'LEAD_DEMO'){
+			request['leadNo'] = $.trim($('#recurringClass #leadNo').val());
+			authentication['userId'] = $('#recurringClass #customTeacherId').val();
+		}else{
+			request['examId'] = $('#recurringClass #examId').val();
+		}
+	}
 	return request;
 }
 
@@ -401,6 +430,12 @@ function meetingSlotModalForValidateScheduleClass(formId,moduleId){
 		var meetingType = $('#'+formId+' #meetingType').val();
 		if(meetingType == null || meetingType == undefined || meetingType == ""){
 			showMessageTheme2(0, "Meeting Type is required");
+			return false;
+		}
+		var bookingProblem = adminBookingProblem(formId);
+		if(bookingProblem){
+			$(".meetingSlotAdd").prop("disabled", false);
+			showMessageTheme2(0, bookingProblem);
 			return false;
 		}
 	}
@@ -506,7 +541,7 @@ function meetingSlotModalForValidateScheduleClass(formId,moduleId){
 			return false;
 		}
 	}
-	if(meetingFor=="CUSTOM"){
+	if(meetingFor=="CUSTOM" && !adminBookingKind(formId)){
 		var customTitleVal = $("#" + formId + " #customTitle").val();
 		if(customTitleVal==undefined || customTitleVal==''){
 			showMessageTheme2(0, "Class Title is required");
@@ -749,7 +784,14 @@ function meetingSlotModalForScheduleClass(formId,moduleId){
 			meetingType = meetingFor;
 		}
 	}
+	var bookingKind = adminBookingKind(formId);
 	if(formId=='recurringClass'){
+		var bookingProblem = adminBookingProblem(formId);
+		if(bookingProblem){
+			$(".meetingSlotAdd").prop("disabled", false);
+			showMessageTheme2(0, bookingProblem);
+			return false;
+		}
 		duration = $('#'+formId+' #classDuration').val();
 		var userNameOrEmail = $('#'+formId+' #studentId').val();
 		if(meetingType!="CUSTOM"){
@@ -875,7 +917,8 @@ function meetingSlotModalForScheduleClass(formId,moduleId){
 						refreshRecurringSecondSubjectField(formId);
 					}
 					$("#recurringClassShowModel").modal('hide');
-					if(meetingType=="CUSTOM"){
+					// The student of an exam joins like any other class, so there is no link to pass on.
+					if(meetingType=="CUSTOM" && bookingKind != 'SEGMENT_EXAM'){
 						$("#meetingLinkInput").val(data.extra);
 						if(!$("#copyMeetingLinkModal").hasClass("show")){
 							$(".meeting-link-copy-btn").html('Copy Link<i class="fa fa-copy ml-2"></i>');

@@ -59,6 +59,8 @@ async function callDashboardPageSchool(moduleId, pageNo, replaceDiv, extraParam,
         // 65_2_0: "Leave Management" is its own teacher menu since 15 Dec 2026; the classic page stays combined, so both links open it
         "teacher-leave-management":{url:"",file:[{role:"",fileName:["teacherAnnouncementLeaveContent.js","teacherAnnouncementLeave.js"]}],funName:function(){},type:"JS",pageReqType:"IN"},
         "teacher-leave-requests":{url:"",file:[{role:"",fileName:["teacherLeaveRequestsContent.js","teacherLeaveRequests.js"]}],funName:function(){},type:"JS",pageReqType:"IN"},
+        "teacher-complaints":{url:"",file:[{role:"",fileName:["teacherComplaintsContent.js","teacherComplaints.js"]}],funName:function(){},type:"JS",pageReqType:"IN"},
+        "teacher-excellence":{url:"",file:[{role:"",fileName:["teacherComplaintsContent.js","teacherComplaints.js","teacherProgramContent.js","teacherProgram.js"]}],funName:function(){},type:"JS",pageReqType:"IN"},
         "recurring-class-list":{url:"recurring-class-content?moduleId="+moduleId,file:[{role:"",fileName:["reuccurringClasses.js","dashboardRecurring.js","masterContent.js","scheduleClassContent.js","scheduleClass.js"]}],type:"JSP",init: function () {getWaringContent1()},pageReqType:"IN"},
         "recurring-class":{url:"recurring-class?moduleId="+moduleId+extraParam,file:[],type:"JSP",init: function () {getWaringContent1()},pageReqType:"IN"},
         "auto-progress-report":{url:"",file:[{role:"",fileName:["bulkStudentProgressListContent.js","bulkStudentProgressList.js","dashboardWeeklyProgress.js"]}, {role:"",fileName:["dashboardExtraActivity.js"]}],funName:function(){},type:"JS",pageReqType:"IN"},
@@ -410,7 +412,7 @@ function openParentDashboardPreviewFromQuery() {
 
 /* ?openPage=<page link> opens that dashboard page on load (e.g. back from a Video Library payment). Only the pages
    listed here may be opened this way. */
-var OPEN_PAGE_FROM_QUERY = ["student-video-library", "my-certificates", "inbox"];
+var OPEN_PAGE_FROM_QUERY = ["student-video-library", "my-certificates", "inbox", "teacher-complaints"];
 function openPageFromQuery() {
     try {
         var page = new URLSearchParams(window.location.search || "").get("openPage");

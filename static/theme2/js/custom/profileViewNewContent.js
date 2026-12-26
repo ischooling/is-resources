@@ -2367,6 +2367,7 @@ function academicInformation(data) {
                                 ${data.standardStatus == 0 ?
                                     `<a href="javascript:void(0)" onclick="callWithSession('${data.studentIdCardDownloadUrl}');" class="btn btn-sm btn-success mr-1">Download Student ID Card</a>` : ``
                                 }
+                                ${mentorHeaderControl(data)}
                                 ${USER_ROLE != "STUDENT" && data.rightToEdit ?
                                     `<a href="javascript:void(0)" class="btn btn-sm btn-primary" onclick="showLearningProgamGradePlatformModal()"><i class="fa fa-edit"></i>&nbsp;Edit</a>` : ``
                                 }
@@ -2392,6 +2393,7 @@ function academicInformation(data) {
                     <div class="col-xl-4 col-lg-6 col-md-6 col-sm-6 col-12">
                         ${studentCourseProviderIdElement()}
                     </div>
+                    ${mentorLineElement(data)}
                     <div class="col-12">
                         ${courseEelement(data)}
                     </div>
@@ -2981,6 +2983,133 @@ function confirmMoveToSqoora() {
         renderStudentProfilePage(PROFILE_VIEW_PAYLOAD);
     }, function () {
         $('#confirmMoveToSqooraBtn').prop('disabled', false);
+    });
+}
+
+/* ---------- Mentor teacher (67_0_0, Teacher Excellency Program): the line and "Add / Change Mentor" ---------- */
+
+// Only for users with the edit right, and only when a teacher is assigned to the student. A batch has one mentor for all: Change Batch Mentor in Manage Group Students.
+function mentorHeaderControl(data) {
+    if (USER_ROLE == "STUDENT" || !data.rightToEdit || !data.mentor || !data.mentor.canChange) {
+        return ``;
+    }
+    return `<a href="javascript:void(0)" class="btn btn-sm text-white mr-1" style="background:#059669;" onclick="openMentorModal();"><i class="fa fa-star"></i>&nbsp;Add / Change Mentor</a>`;
+}
+
+// Under the grade and the LMS platform. School staff only.
+function mentorLineElement(data) {
+    if (USER_ROLE == "STUDENT" || !data.mentor || !data.mentor.mentor) {
+        return ``;
+    }
+    var mentor = data.mentor;
+    return `<div class="col-12 mb-3">
+                <div class="d-flex align-items-center flex-wrap" style="gap:10px;padding:10px 14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;">
+                    <i class="fa fa-star" style="color:#059669;"></i>
+                    <div style="flex:1;min-width:220px;">
+                        <b>Mentor teacher:</b> ${sqooraMoveEscape(mentor.mentor)}
+                        ${mentor.detail ? `<span class="text-muted">· ${sqooraMoveEscape(mentor.detail)}</span>` : ``}
+                    </div>
+                    <span class="badge badge-light border">${sqooraMoveEscape(mentor.chip)}</span>
+                </div>
+            </div>`;
+}
+
+function mentorPayload() {
+    return {
+        studentStandardId: $("#timeStuStandardId").val(),
+        moduleId: PROFILE_RESPONSE_DATA.moduleId,
+        schoolId: SCHOOL_ID
+    };
+}
+
+function openMentorModal() {
+    getDashboardDataBasedUrlAndPayload(true, true, 'get-student-mentor', mentorPayload()).then(function (data) {
+        $('#mentorModal').remove();
+        $('body').append(mentorModal(data.details || {}));
+        $('#mentorModal').modal({ backdrop: 'static', keyboard: false });
+    });
+}
+
+function mentorModal(details) {
+    var program = $('#learningProgram option:selected').text().trim();
+    var student = [details.student, details.grade, program].filter(Boolean).map(sqooraMoveEscape).join(' · ');
+    var rows = (details.teachers || []).map(function (teacher) {
+        return `<tr${teacher.current ? ' style="background:#F0FDF4;"' : ''}>
+                    <td class="text-center"><input type="radio" name="mentorTeacher" id="mentorTeacher${teacher.teacherId}" value="${teacher.teacherId}"${teacher.current ? ' checked' : ''}></td>
+                    <td class="text-left"><label class="mb-0 font-weight-semi-bold" for="mentorTeacher${teacher.teacherId}">${sqooraMoveEscape(teacher.name)}</label>
+                        ${teacher.current ? `<span class="badge badge-success">current</span>` : ``}</td>
+                    <td class="text-left">${sqooraMoveEscape(teacher.courses)}</td>
+                    <td class="text-left text-nowrap">${sqooraMoveEscape(teacher.since)}</td>
+                    <td class="text-center">${teacher.classes}</td>
+                </tr>`;
+    }).join('');
+    var reasons = (details.reasons || []).map(function (reason) {
+        return `<option value="${sqooraMoveEscape(reason.key)}">${sqooraMoveEscape(reason.text)}</option>`;
+    }).join('');
+    return `<div class="modal fade-scale" id="mentorModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" style="max-width:640px;" role="document">
+                <div class="modal-content">
+                    <div class="modal-header py-2 bg-primary">
+                        <h5 class="modal-title text-white">Add / Change Mentor Teacher</h5>
+                        <button type="button" class="close" aria-label="Close" onclick="closeMentorModal();">
+                            <span aria-hidden="true" class="text-white">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3" style="padding:10px 14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;">
+                            <div class="text-muted font-12">Student</div>
+                            <b>${student}</b>${details.firstDay ? ` · Academic year start ${sqooraMoveEscape(details.firstDay)}` : ``}
+                            · current mentor: <b>${details.mentor ? sqooraMoveEscape(details.mentor) : 'not chosen yet'}</b>${details.how ? ` (${sqooraMoveEscape(details.how)})` : ``}
+                        </div>
+                        <div class="text-muted font-12 mb-2">Only teachers currently assigned to this student are listed. Changing the mentor here overrides the student's choice and is written to the change log.</div>
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th style="width:40px;"></th>
+                                        <th class="text-left">Teacher</th>
+                                        <th class="text-left">Course(s)</th>
+                                        <th class="text-left">Assigned since</th>
+                                        <th class="text-center">Classes held</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${rows}</tbody>
+                            </table>
+                        </div>
+                        <div class="form-group mb-1">
+                            <label for="mentorReason">Reason</label>
+                            <select id="mentorReason" class="form-control">${reasons}</select>
+                        </div>
+                        <div class="text-muted font-12">The new mentor earns the 40% mentor share on this student's next re-enrollment. Shares already paid are not reversed.</div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" onclick="closeMentorModal();">Cancel</button>
+                        <button type="button" class="btn btn-primary" onclick="saveMentor();">Save</button>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+}
+
+function closeMentorModal() {
+    // No fade on this dialog: Bootstrap ignores a close while it still fades in, and the grey layer would stay.
+    $('#mentorModal').modal('hide').remove();
+}
+
+// A second click changes nothing: the loader is over the page, and the backend refuses the teacher who is the mentor already.
+function saveMentor() {
+    var teacherId = $('#mentorModal input[name="mentorTeacher"]:checked').val();
+    if (!teacherId) {
+        showMessageTheme2(0, 'Please select a teacher.', '', false);
+        return;
+    }
+    var payload = mentorPayload();
+    payload['teacherId'] = teacherId;
+    payload['reason'] = $('#mentorReason').val();
+    getDashboardDataBasedUrlAndPayload(true, true, 'change-student-mentor', payload).then(function (data) {
+        closeMentorModal();
+        showMessageTheme2(1, data.message, '', false);
+        renderStudentProfilePage(PROFILE_VIEW_PAYLOAD);
     });
 }
 

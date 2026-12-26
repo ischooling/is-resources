@@ -291,6 +291,8 @@ const contentHandlers = {
     // 65_2_0: own teacher menu since 15 Dec 2026; the classic page stays combined (the Next.js dashboard has two pages)
     'teacher-leave-management': () => getTeacherAnnouncementLeaveContent('Announcements & Leave', roleAndModule),
     'teacher-leave-requests': () => getTeacherLeaveRequestsContent('Teacher Leave Requests', roleAndModule),
+    'teacher-complaints': () => getTeacherComplaintsContent('Teacher Complaints'),
+    'teacher-excellence': () => getTeacherProgramContent('Teacher Excellence'),
     'onboarded-teacher-list': () => getOnboardedTeacherContent(),
     'user-feedback': () => getReviewDashboardContent('User Feedback', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
     'question-list': () => getQuestionDashboardContent('Question List', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),

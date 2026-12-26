@@ -31,7 +31,7 @@
    or null, classesError: why the dates cannot be used, proofFile: upload key, timer / searchSeq / classesSeq: newest call only}. */
 var LR = { chip: 'PENDING', canDecide: false, review: null, unticked: {}, seq: 0, confirmAction: null, busy: false, moves: {},
 	teachers: null, validated: false, outside: 0, validateMsg: '', validateSeq: 0,
-	mode: 'REVIEW', canAdd: false, informedVia: [], add: null };
+	mode: 'REVIEW', canAdd: false, informedVia: [], leaveTypes: [], longLeaveTypes: [], add: null };
 
 /** Calls one admin leave API with a JSON body; gives back a promise of the answer. */
 function lrCall(path, body) {
@@ -70,22 +70,24 @@ function lrLoadList() {
 		to: $('#lrTo').val(),
 		search: $.trim($('#lrSearch').val())
 	};
-	$('#lrListTable tbody').html('<tr><td colspan="9" class="text-center">Loading...</td></tr>');
+	$('#lrListTable tbody').html('<tr><td colspan="10" class="text-center">Loading...</td></tr>');
 	lrCall('list', body).done(function (data) {
 		if (data.status != '1') {
-			$('#lrListTable tbody').html('<tr><td colspan="9" class="text-center">' + lrEscape(data.message) + '</td></tr>');
+			$('#lrListTable tbody').html('<tr><td colspan="10" class="text-center">' + lrEscape(data.message) + '</td></tr>');
 			return;
 		}
 		LR.canDecide = !!data.canDecide;
 		LR.canAdd = !!data.canAdd;
 		LR.informedVia = data.informedViaOptions || [];
+		LR.leaveTypes = data.leaveTypeOptions || [];
+		LR.longLeaveTypes = data.longLeaveTypes || [];
 		$('#lrAddBtn').toggle(LR.canAdd);
 		lrDrawTiles(data.tiles || {});
 		var html = '';
 		$.each(data.rows || [], function (i, row) { html += lrRowHtml(row, LR.canDecide); });
-		$('#lrListTable tbody').html(html || '<tr><td colspan="9" class="text-center">No leave requests found.</td></tr>');
+		$('#lrListTable tbody').html(html || '<tr><td colspan="10" class="text-center">No leave requests found.</td></tr>');
 	}).fail(function () {
-		$('#lrListTable tbody').html('<tr><td colspan="9" class="text-center">The list could not be loaded. Please try again.</td></tr>');
+		$('#lrListTable tbody').html('<tr><td colspan="10" class="text-center">The list could not be loaded. Please try again.</td></tr>');
 	});
 }
 
@@ -184,6 +186,7 @@ function lrDrawReview(r, first) {
 	$('#lrRequestedSgt').text('Teacher: ' + r.teacherZone + ' · ' + r.sgtText);
 	$('#lrReasonText').text(r.reason);
 	if (first) {
+		lrFillLeaveTypes('#lrLeaveType', r.leaveType);
 		$('.lr-approved-date').datepicker('destroy');
 		$('#lrApprovedFrom').val(r.approvedFrom);
 		$('#lrApprovedTo').val(r.approvedTo);
@@ -213,6 +216,22 @@ function lrDrawReview(r, first) {
 		: 'Goes only to the students and parents of the classes you change (shown in their announcements list and emailed). If no class changes, it is not posted.');
 	lrDecisionChanged();
 	lrTickChanged();
+}
+
+/** The Leave type choices with the one that is set, "Select" when none is. */
+function lrFillLeaveTypes(select, chosen) {
+	var options = '<option value="">Select</option>';
+	$.each(LR.leaveTypes, function (i, option) {
+		options += '<option value="' + lrEscape(option.code) + '">' + lrEscape(option.text) + '</option>';
+	});
+	$(select).html(options).val(chosen || '');
+	lrLeaveTypeChanged($(select)[0]);
+}
+
+/** Says what long leave does to the teacher's points. */
+function lrLeaveTypeChanged(select) {
+	$('#' + select.id + 'Note').text($.inArray(select.value, LR.longLeaveTypes) >= 0
+		? 'Long leave: in every whole month of it the teacher gets no points and no deductions in the Excellency Program, and hours do not count.' : '');
 }
 
 /** Admin changed an approved date: read the classes of the new dates (only for "Approve with changes"). */
@@ -521,6 +540,11 @@ function lrSubmitDecision() {
 	}
 	var body = { id: LR.review.id, decision: decision, note: note, cancelKeys: [] };
 	if (decision !== 'REJECT') {
+		body.leaveType = $('#lrLeaveType').val();
+		if (!body.leaveType) {
+			showMessageTheme2(0, 'Please choose the type of leave.', '', true);
+			return;
+		}
 		if (LR.review.rangeError) {
 			showMessageTheme2(0, LR.review.rangeError, '', true);
 			return;
@@ -582,6 +606,7 @@ function lrOpenAdd() {
 		options += '<option value="' + lrEscape(option.code) + '">' + lrEscape(option.text) + '</option>';
 	});
 	$('#lrAddInformed').html(options);
+	lrFillLeaveTypes('#lrAddLeaveType', '');
 	$('#lrAddSearch').val('').show();
 	$('#lrAddSearchMsg').text('');
 	$('#lrAddTeacherList').hide().html('');
@@ -779,6 +804,7 @@ function lrAddSubmit() {
 	var body = {
 		teacherUserId: LR.add.teacher ? LR.add.teacher.userId : 0,
 		informedVia: $('#lrAddInformed').val(),
+		leaveType: $('#lrAddLeaveType').val(),
 		fromDate: $('#lrAddFrom').val(),
 		toDate: $('#lrAddTo').val(),
 		reason: $.trim($('#lrAddReason').val()),
@@ -789,10 +815,12 @@ function lrAddSubmit() {
 	};
 	var error = !body.teacherUserId ? 'Please choose a teacher from the list.'
 		: !body.informedVia ? 'Please choose how this leave was informed.'
+		: !body.leaveType ? 'Please choose the type of leave.'
 		: !body.fromDate || !body.toDate ? 'Please choose the leave from and to dates.'
 		: LR.add.classesError ? LR.add.classesError
 		: !LR.add.classes ? 'Please wait until the classes are loaded.'
 		: !body.reason ? 'Please write the reason for the leave.'
+		: $.inArray(body.leaveType, LR.longLeaveTypes) >= 0 && !body.proofText && !body.proofFile ? 'Please add the medical certificate or the HR letter as proof.'
 		: !body.note ? 'Please write a note to the teacher.' : '';
 	if (error) {
 		showMessageTheme2(0, error, '', true);

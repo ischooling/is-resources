@@ -1640,7 +1640,12 @@ function getTeacherList(formId){
 	var subjectId= $("#"+formId+" #subjectIds").val();
 	if(studentId!='' && studentId!=undefined){
 		if(studentId.length>0 && subjectId.length>0){
-			callTeacherBySubject(formId, subjectId, studentId, meetingType, studentEmail);
+			// A Segment Exam can be with the teacher of a batch too, as a PTM.
+			var exam = typeof adminBookingKind === 'function' && adminBookingKind(formId) == 'SEGMENT_EXAM';
+			callTeacherBySubject(formId, subjectId, studentId, exam ? 'PTM' : meetingType, studentEmail);
+			if(exam && typeof loadSegmentExams === 'function'){
+				loadSegmentExams();
+			}
 		}else{
 			if(meetingType != "CUSTOM" || studentEmail != '' ){
 				$("#"+formId+" #teacherId").html("");

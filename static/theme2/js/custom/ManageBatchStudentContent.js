@@ -82,6 +82,11 @@ function buildBatchRowHtml(batch, index, moduleId, added) {
 	actions += '<a href="javascript:void(0);" class="dropdown-item" onclick="return callStudentBatchTransfer(\'formId\',\'' + batchId + '\',\'' + name + '\',\'' + standardId + '\',\'Edit\',' + moduleId + ');"><i class="fa fa-edit"></i>&nbsp;&nbsp;View/Edit Classroom Details</a>';
 	actions += '<a href="javascript:void(0);" class="dropdown-item" onclick="return callBatchExaminationSheetModule(\'formId\',\'' + batchId + '\',\'' + name + '\',\'' + standardId + '\',\'ExamSheet\',' + moduleId + ');"><i class="fa fa-upload"></i>&nbsp;&nbsp;Upload Examination Schedule</a>';
 	actions += '<a href="javascript:void(0);" class="dropdown-item" onclick="getBatchDetails(\'' + batchId + '\',' + moduleId + ')"><i class="fa fa-eye"></i>&nbsp;View Batch Details</a>';
+	// Elementary (standards 11 to 17 and 19) has no batch mentor, there each student's teacher is the mentor.
+	var elementary = (Number(standardId) >= 11 && Number(standardId) <= 17) || Number(standardId) === 19;
+	if (isMain && !elementary) {
+		actions += '<a href="javascript:void(0);" class="dropdown-item" onclick="openBatchMentorModal(\'' + batchId + '\',' + moduleId + ')"><i class="fa fa-star"></i>&nbsp;Change Batch Mentor</a>';
+	}
 	actions += '<a href="javascript:void(0);" class="dropdown-item" id="registrationAction_' + batchId + '" data-enabled="' + batchEsc(batch.enableRegistration) + '" onclick="handleRegistrationAction(\'' + batchId + '\',\'\')"><i class="fas fa-toggle-on"></i>&nbsp;&nbsp;<span class="reg-text"></span></a>';
 
 	var row = "";
@@ -482,6 +487,115 @@ async function getBatchDetails(batchId, moduleId) {
 	$("#inActDate").val(data.disabledDate || '');
 	$("#monthTitle").html(batchEsc(data.monthName) + ' - ' + batchEsc(data.year));
 	calendarDates('calendarWeek', data.firstDateOfMonth, 'Month', data.batchUserId, data.batchId);
+	loadBatchMentor(batchId, moduleId);
+}
+
+/* ---------- Mentor of the batch (67_0_0, Teacher Excellency Program): the line on View Batch Details, and "Change Batch Mentor" in the actions ---------- */
+
+// Stays empty for a batch without students of grade 6 to 12, and without the right to see it.
+function loadBatchMentor(batchId, moduleId) {
+	getDashboardDataBasedUrlAndPayload(false, false, 'get-batch-mentor', { batchId: batchId, moduleId: moduleId }).then(function (data) {
+		$('#batchMentor').html(data.details ? batchMentorLine(data.details) : '');
+	}, function () {
+		$('#batchMentor').html('');
+	});
+}
+
+function batchMentorLine(details) {
+	return '<div class="card mb-2 widget-content card-btm-border border-success p-2"><div class="widget-content-left full">' +
+		'<div class="widget-heading text-success fsize-1"><i class="fa fa-star"></i>&nbsp;Batch Mentor</div>' +
+			'<div class="widget-subheading opacity-10 fsize-1"><b>' + (batchEsc(details.mentor) || 'Not chosen yet') + '</b> <span class="text-muted">· ' + batchEsc(details.how) + '</span></div>' +
+	'</div></div>';
+}
+
+function openBatchMentorModal(batchId, moduleId) {
+	getDashboardDataBasedUrlAndPayload(true, true, 'get-batch-mentor', { batchId: batchId, moduleId: moduleId }).then(function (data) {
+		if (!data.details || !data.details.teachers.length || !data.details.canChange) {
+			showMessageTheme2(0, !data.details ? 'This batch has no students of grade 6 to 12.' : !data.details.teachers.length ? 'This batch has no teacher yet.' : 'You do not have the right to change the mentor.', '', false);
+			return;
+		}
+		$('#batchMentorModal').remove();
+		$('body').append(batchMentorModal(data.details, batchId, moduleId));
+		$('#batchMentorModal').modal({ backdrop: 'static', keyboard: false });
+	});
+}
+
+function batchMentorModal(details, batchId, moduleId) {
+	var rows = details.teachers.map(function (teacher) {
+		return `<tr${teacher.current ? ' style="background:#F0FDF4;"' : ''}>
+					<td class="text-center"><input type="radio" name="batchMentorTeacher" id="batchMentorTeacher${teacher.teacherId}" value="${teacher.teacherId}"${teacher.current ? ' checked' : ''}></td>
+					<td class="text-left"><label class="mb-0 font-weight-semi-bold" for="batchMentorTeacher${teacher.teacherId}">${batchEsc(teacher.name)}</label>
+						${teacher.current ? `<span class="badge badge-success">current</span>` : ``}</td>
+					<td class="text-left">${batchEsc(teacher.courses)}</td>
+					<td class="text-center">${teacher.students} of ${details.students}</td>
+					<td class="text-center">${teacher.votes}</td>
+				</tr>`;
+	}).join('');
+	var reasons = details.reasons.map(function (reason) {
+		return `<option value="${batchEsc(reason.key)}">${batchEsc(reason.text)}</option>`;
+	}).join('');
+	return `<div class="modal fade-scale" id="batchMentorModal" tabindex="-1" aria-hidden="true">
+			<div class="modal-dialog modal-dialog-centered" style="max-width:640px;" role="document">
+				<div class="modal-content">
+					<div class="modal-header py-2 bg-primary">
+						<h5 class="modal-title text-white">Change Batch Mentor</h5>
+						<button type="button" class="close" aria-label="Close" onclick="closeBatchMentorModal();">
+							<span aria-hidden="true" class="text-white">&times;</span>
+						</button>
+					</div>
+					<div class="modal-body">
+						<div class="mb-3" style="padding:10px 14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;">
+							<div class="text-muted font-12">Batch</div>
+							<b>${batchEsc(details.batch)}</b> · current mentor: <b>${batchEsc(details.mentor) || 'not chosen yet'}</b> (${batchEsc(details.how)})
+						</div>
+						<div class="text-muted font-12 mb-2">The teacher you save here is the mentor of the whole batch, whatever the students chose. Their votes stay as they are and do not change it any more.${details.mentor ? `` : ` Students who have not chosen yet are not asked any more.`}</div>
+						<div class="table-responsive">
+							<table class="table table-sm">
+								<thead>
+									<tr>
+										<th style="width:40px;"></th>
+										<th class="text-left">Teacher</th>
+										<th class="text-left">Course(s)</th>
+										<th class="text-center">Students taught</th>
+										<th class="text-center">Votes</th>
+									</tr>
+								</thead>
+								<tbody>${rows}</tbody>
+							</table>
+						</div>
+						<div class="form-group mb-1">
+							<label for="batchMentorReason">Reason</label>
+							<select id="batchMentorReason" class="form-control">${reasons}</select>
+						</div>
+						<div class="text-muted font-12">The new mentor earns the 40% mentor share when a student of this batch re-enrolls. Shares already paid are not reversed. Only the new mentor gets an e-mail.</div>
+					</div>
+					<div class="modal-footer">
+						<button type="button" class="btn btn-secondary" onclick="closeBatchMentorModal();">Cancel</button>
+						<button type="button" class="btn btn-primary" onclick="saveBatchMentor('${batchEsc(batchId)}',${Number(moduleId)});">Save</button>
+					</div>
+				</div>
+			</div>
+		</div>`;
+}
+
+function closeBatchMentorModal() {
+	// No fade on this dialog: Bootstrap ignores a close while it still fades in, and the grey layer would stay.
+	$('#batchMentorModal').modal('hide').remove();
+}
+
+// A second click changes nothing: the loader is over the page, and the backend refuses the teacher who is the mentor already.
+function saveBatchMentor(batchId, moduleId) {
+	var teacherId = $('#batchMentorModal input[name="batchMentorTeacher"]:checked').val();
+	if (!teacherId) {
+		showMessageTheme2(0, 'Please select a teacher.', '', false);
+		return;
+	}
+	var payload = { batchId: batchId, moduleId: moduleId, teacherId: teacherId, reason: $('#batchMentorReason').val() };
+	getDashboardDataBasedUrlAndPayload(true, true, 'change-batch-mentor', payload).then(function (data) {
+		closeBatchMentorModal();
+		showMessageTheme2(1, data.message, '', false);
+		loadBatchMentor(batchId, moduleId);
+	});
 }
 
 // In-window month-title reload (was getBatchMonthDetails → location.reload in the JSP).
@@ -541,6 +655,7 @@ function getBatchReportContentHtml(data) {
 			'<div class="card-header"><h5>' + batchEsc(data.pageTitle) + '</h5></div>' +
 			'<div class="card-body"><div class="row">' +
 				infoTiles +
+				(hasBatchId ? '<div class="col-lg-12 col-xl-12" id="batchMentor"></div>' : '') +
 				'<div class="col-lg-12 col-xl-12"><div class="card mb-2 widget-content card-btm-border border-secondary p-2"><div class="widget-content-wrapper"><div class="widget-content-left">' +
 					'<div class="widget-heading text-secondary fsize-1">Subject List' +
 						'<div class="d-inline-block pull-right">' +

@@ -39,7 +39,7 @@ function lrPageHtml(title) {
 		+ '<div class="table-responsive mt-3">'
 			+ '<table class="table table-bordered table-hover mb-0" id="lrListTable" style="font-size:13px">'
 				+ '<thead><tr>'
-					+ '<th>Ref</th><th>Teacher</th><th>Leave dates</th><th>Classes affected</th><th>Reason</th>'
+					+ '<th>Ref</th><th>Teacher</th><th>Leave dates</th><th>Leave type</th><th>Classes affected</th><th>Reason</th>'
 					+ '<th>Submitted (SGT)</th><th>Status</th><th>Decision</th><th>Action</th>'
 				+ '</tr></thead>'
 				+ '<tbody><tr><td colspan="9" class="text-center">Loading...</td></tr></tbody>'
@@ -101,6 +101,7 @@ function lrRowHtml(row, canDecide) {
 		+ '<td>' + lrEscape(row.teacherName) + '</td>'
 		+ '<td style="white-space:nowrap">' + lrEscape(row.datesText) + '<br><small class="text-muted">Teacher: '
 			+ lrEscape(row.teacherZone) + '</small><br><small class="text-muted">' + lrEscape(row.sgtText) + '</small></td>'
+		+ '<td>' + lrEscape(row.leaveTypeText || '-') + '</td>'
 		+ '<td>' + lrEscape(row.classesText) + '</td>'
 		+ '<td><div style="max-width:220px;max-height:60px;overflow:hidden;white-space:pre-wrap" title="' + lrEscape(row.reason) + '">'
 			+ lrEscape(row.reason) + '</div></td>'
@@ -142,6 +143,7 @@ function lrReviewPanelHtml() {
 				+ lrDecisionRadioHtml('REJECT', 'Reject', 'The teacher is emailed with your note')
 			+ '</div>'
 			+ '<div id="lrApproveBlock">'
+				+ lrLeaveTypeHtml('lrLeaveType')
 				+ '<div class="form-row">'
 					+ '<div class="form-group col-md-4 mb-1"><label>Approved from</label>'
 						+ '<input type="text" id="lrApprovedFrom" class="form-control lr-approved-date" placeholder="yyyy-mm-dd" autocomplete="off" disabled></div>'
@@ -174,6 +176,13 @@ function lrReviewPanelHtml() {
 			+ '</div>'
 		+ '</form>'
 	+ '</div>';
+}
+
+/** The Leave type dropdown of the Review and the Add panel; lrFillLeaveTypes fills it. */
+function lrLeaveTypeHtml(id) {
+	return '<div class="form-group"><label class="mb-1" for="' + id + '">Leave type <span class="text-danger">*</span></label>'
+		+ '<select id="' + id + '" class="form-control" onchange="lrLeaveTypeChanged(this)"></select>'
+		+ '<small class="text-info d-block" id="' + id + 'Note"></small></div>';
 }
 
 function lrDecisionRadioHtml(value, label, hint) {
@@ -343,6 +352,7 @@ function lrViewHtml(v) {
 	+ '<p class="mb-1"><strong>' + (v.sourceText ? 'Leave dates' : 'Leave requested') + ':</strong> ' + lrEscape(v.datesText)
 		+ ' (teacher: ' + lrEscape(v.teacherZone) + ')<br><small class="text-muted">' + lrEscape(v.sgtText) + '</small></p>'
 	+ '<p class="mb-1"><strong>' + (v.sourceText ? 'Added' : 'Submitted') + ':</strong> ' + lrEscape(v.submittedAt) + '</p>'
+	+ (v.leaveTypeText ? '<p class="mb-1"><strong>Leave type:</strong> ' + lrEscape(v.leaveTypeText) + '</p>' : '')
 	+ '<p class="mb-1"><strong>Reason' + (v.sourceText ? ' (admin only)' : '') + ':</strong></p>'
 		+ '<div class="border rounded p-2 mb-2" style="white-space:pre-wrap">' + lrEscape(v.reason) + '</div>'
 	// Phase 5: proof / reference of leave added by admin (the file opens in a new tab).
@@ -385,9 +395,10 @@ function lrAddPanelHtml() {
 					+ '<div id="lrAddTeacherList" class="list-group shadow-sm" style="display:none;position:absolute;z-index:5;left:5px;right:5px;max-height:240px;overflow-y:auto"></div>'
 					+ '<small class="text-muted d-block" id="lrAddSearchMsg"></small>'
 					+ '<div id="lrAddChosen" class="border rounded p-2 mt-1" style="display:none;background:#f8f9fa"></div></div>'
-				+ '<div class="form-group col-md-6 mb-2"><label class="mb-1">How was this leave informed? <span class="text-danger">*</span></label>'
+				+ '<div class="form-group col-md-6 mb-2"><label class="mb-1" for="lrAddInformed">How was this leave informed? <span class="text-danger">*</span></label>'
 					+ '<select id="lrAddInformed" class="form-control"></select></div>'
 			+ '</div>'
+			+ lrLeaveTypeHtml('lrAddLeaveType')
 			+ '<div class="form-row">'
 				+ '<div class="form-group col-md-4 mb-1"><label class="mb-1">Leave from <span class="text-danger">*</span></label>'
 					+ '<input type="text" id="lrAddFrom" class="form-control lr-add-date" placeholder="yyyy-mm-dd"></div>'
@@ -399,7 +410,7 @@ function lrAddPanelHtml() {
 			+ '<div class="text-danger mb-2" id="lrAddError" style="display:none;font-size:13px"></div>'
 			+ '<div class="form-group"><label class="mb-1">Reason <span class="text-danger">*</span> <small class="text-muted">(admin only; never emailed)</small></label>'
 				+ '<textarea id="lrAddReason" class="form-control" rows="2" maxlength="2000"></textarea></div>'
-			+ '<div class="form-group"><label class="mb-1">Proof / reference <small class="text-muted">(optional)</small></label>'
+			+ '<div class="form-group"><label class="mb-1">Proof / reference <small class="text-muted">(needed for medical, maternity and paternity leave)</small></label>'
 				+ '<input type="text" id="lrAddProofText" class="form-control mb-1" maxlength="500" placeholder="e.g. call at 9:10 AM, ticket number">'
 				+ '<input type="file" id="lrAddProofFile" class="form-control-file" accept=".pdf,.jpg,.jpeg,.png" onchange="lrAddUpload(this)">'
 				+ '<small class="text-muted d-block">pdf / JPEG / PNG &middot; max 5 MB</small>'
