@@ -2132,9 +2132,14 @@ function getSchoolCrmSettingInfoDiv() {
 							<small class="text-muted d-block">On: the CRM's round-robin gives every new lead its counselor. Off: the SMS's.</small>
 							<button type="button" class="btn btn-sm btn-outline-primary mt-2" onclick="syncSchoolSettingCrmCounselorTime(this);">Sync counselor time</button>
 						</div>
-						<div class="col-md-6">
-							<a href="javascript:void(0)" data-toggle="collapse" data-target="#crmSwitchLog">Switch changes</a>
-							<div class="collapse" id="crmSwitchLog"><ul class="list-unstyled small mt-2 mb-0" id="crmSwitchLogList"></ul></div>
+					</div>
+					<div class="border rounded mt-3 mb-2">
+						<button type="button" class="crm-fold" data-toggle="collapse" data-target="#crmSwitchLog" aria-expanded="false" aria-controls="crmSwitchLog">
+							<b>Switch changes</b><span class="text-muted small ml-auto" id="crmSwitchLogLast"></span><i class="fa fa-chevron-down small text-muted ml-2"></i>
+						</button>
+						<div class="collapse" id="crmSwitchLog">
+							<div class="crm-log-scroll border-top"><table class="crm-log" id="crmSwitchLogList"></table></div>
+							<div class="border-top px-3 py-1" id="crmSwitchLogMore"><button type="button" class="btn btn-link btn-sm p-0" onclick="toggleSchoolSettingCrmLog();"></button></div>
 						</div>
 					</div>
 					<div class="col-12 p-0">
@@ -2142,6 +2147,46 @@ function getSchoolCrmSettingInfoDiv() {
 						<button type="button" class="mt-2 ml-2 btn btn-outline-primary" onclick="testSchoolSettingCrmConnection();">Test connection</button>
 					</div>
 				</form>
+			</div>
+		</div>
+		<style id="schoolSettingCrmCss">
+			.crm-fold{display:flex;align-items:center;width:100%;padding:10px 16px;border:0;background:none;text-align:left}
+			.crm-fold .fa{transition:transform .15s}.crm-fold[aria-expanded="true"] .fa{transform:rotate(180deg)}
+			.crm-log-scroll{max-height:380px;overflow:auto}
+			.crm-log{width:100%}.crm-log td{padding:7px 16px;border-top:1px solid #eef0f2}
+			.crm-log th{position:sticky;top:0;padding:6px 16px;background:#f6f8fa;font-size:13px;font-weight:600}
+			.crm-log .crm-log-time{width:96px;white-space:nowrap}.crm-log .crm-log-state{width:120px}
+			.crm-pill{display:inline-block;min-width:84px;padding:1px 8px;border-radius:12px;font-size:13px;text-align:center;white-space:nowrap;background:#eceff2;color:#495057}
+			.crm-pill.on{background:#e3f5e8;color:#0a6627}
+			#crmTimeMissingList{max-height:200px;overflow:auto}#crmTimeMissingList li{padding:5px 0;border-bottom:1px solid #eef0f2;overflow-wrap:anywhere}
+			@media(max-width:600px){.crm-log td{padding:7px 10px}}
+		</style>
+		<div class="modal fade fade-scale" id="crmTimeSyncModal" tabindex="-1" role="dialog" aria-labelledby="crmTimeSyncTitle">
+			<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable box-shadow-none" role="document">
+				<div class="modal-content">
+					<div class="modal-header py-2 align-items-center">
+						<h5 class="mb-0" id="crmTimeSyncTitle"><i class="fa fa-check-circle mr-2"></i>Counselor time synced</h5>
+						<button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+					</div>
+					<div class="modal-body">
+						<div id="crmTimeSyncCounts"></div>
+						<div class="border rounded mt-3" id="crmTimeMissing">
+							<button type="button" class="crm-fold" data-toggle="collapse" data-target="#crmTimeMissingBody" aria-expanded="false" aria-controls="crmTimeMissingBody">
+								<b>Not in the CRM</b><span class="text-muted small ml-auto" id="crmTimeMissingCount"></span><i class="fa fa-chevron-down small text-muted ml-2"></i>
+							</button>
+							<div class="collapse" id="crmTimeMissingBody">
+								<div class="border-top p-3">
+									<div class="d-flex">
+										<input type="search" class="form-control form-control-sm" id="crmTimeMissingSearch" placeholder="Search email" aria-label="Search email" oninput="filterSchoolSettingCrmMissing();">
+										<button type="button" class="btn btn-sm btn-outline-primary ml-2 text-nowrap" onclick="copySchoolSettingCrmMissing();">Copy emails</button>
+									</div>
+									<ul class="list-unstyled mt-2 mb-0" id="crmTimeMissingList"></ul>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="modal-footer py-2"><button type="button" class="btn btn-primary" data-dismiss="modal">Close</button></div>
+				</div>
 			</div>
 		</div>
 		<div class="modal fade fade-scale" id="crmSyncKeyConfirmModal" tabindex="-1" role="dialog" aria-labelledby="crmSyncKeyConfirmTitle">
@@ -2280,6 +2325,11 @@ function getSchoolWorkflowSettingInfoDiv() {
 				</div>
 				<h6 class="mt-3 mb-1">Leads &amp; demo</h6>
 				<p class="text-muted small mb-2">From the SMS UI and the website (SMS lead API). Needs "Send lead &amp; demo messages from Workflow" above; with it on, an event whose flow is on in Workflow gets no SMS message.</p>
+				<div class="custom-control custom-checkbox mb-1">
+					<input type="checkbox" class="custom-control-input" id="workflowLeadMessagesReplace">
+					<label class="custom-control-label font-weight-bold" for="workflowLeadMessagesReplace">Let Workflow flows replace SMS lead &amp; demo messages</label>
+				</div>
+				<p class="text-muted small mb-2 ml-4">Off: SMS sends every lead and demo message below as before, whatever is on in Workflow (use it if something goes wrong). The events still go to Workflow.</p>
 				<div class="table-responsive">
 					<table class="table table-sm table-bordered mb-2">
 						<thead><tr><th>Event</th><th>SMS sends</th><th>In Workflow</th></tr></thead>

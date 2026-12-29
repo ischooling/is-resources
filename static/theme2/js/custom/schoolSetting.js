@@ -1126,9 +1126,9 @@ function callSchoolSettingCrm(path, body) {
 }
 
 var CRM_SWITCH_NAMES = {
-	FB_LEAD_SYNC: "Facebook Lead Ads › sync", FB_CRM_MESSAGES: "Facebook Lead Ads › CRM sends messages",
-	OTHER_LEAD_SYNC: "Other sources › sync", OTHER_CRM_MESSAGES: "Other sources › CRM sends messages",
-	B2B_LEAD_SYNC: "B2B › sync", B2B_CRM_MESSAGES: "B2B › CRM sends messages",
+	FB_LEAD_SYNC: "Facebook Lead Ads › Auto lead & demo sync", FB_CRM_MESSAGES: "Facebook Lead Ads › CRM sends messages",
+	OTHER_LEAD_SYNC: "Other sources › Auto lead & demo sync", OTHER_CRM_MESSAGES: "Other sources › CRM sends messages",
+	B2B_LEAD_SYNC: "B2B › Auto lead & demo sync", B2B_CRM_MESSAGES: "B2B › CRM sends messages",
 	SMS_LEAD_MESSAGES: "SMS sends B2C lead and demo messages",
 	SMS_B2B_LEAD_MESSAGES: "SMS sends B2B lead and demo messages",
 	CRM_LEAD_ASSIGN: "CRM assigns leads"
@@ -1136,16 +1136,39 @@ var CRM_SWITCH_NAMES = {
 
 /** "Sync counselor time": the CRM takes the counselors' weekly slots, date slots and approved leave from the SMS. */
 async function syncSchoolSettingCrmCounselorTime(btn) {
-	$(btn).prop("disabled", true);
+	$(btn).prop("disabled", true).text("Syncing…");
 	var data = await callSchoolSettingCrm('school-setting-crm-counselor-time');
-	$(btn).prop("disabled", false);
+	$(btn).prop("disabled", false).text("Sync counselor time");
 	if (!data || data['status'] != '1') {
 		showMessageTheme2(0, (data && data.message) || 'Could not sync the counselor time', '', true);
 		return;
 	}
-	var msg = "Counselor time synced: " + data.counselors + " counselors, " + data.schedulesChanged + " schedules changed";
-	if (data.notFound && data.notFound.length) msg += ". Not in the CRM: " + data.notFound.join(", ");
-	showMessageTheme2(1, msg, '', true);
+	var counts = $("#crmTimeSyncCounts").empty();
+	[["Counselors synced", data.counselors], ["Schedules changed", data.schedulesChanged], ["Dates with their own hours", data.dateDays],
+		["Leave days", data.leaveDays]].forEach(function (c) {
+		$("<div class='d-flex justify-content-between border-bottom py-2'>").append($("<span>").text(c[0]), $("<b>").text(c[1] || 0)).appendTo(counts);
+	});
+	var missing = data.notFound || [];
+	$("#crmTimeMissing").toggleClass("d-none", !missing.length);
+	$("#crmTimeMissingCount").text(missing.length + (missing.length === 1 ? " user" : " users"));
+	$("#crmTimeMissingSearch").val("");
+	$("#crmTimeMissingBody").removeClass("show");
+	$("#crmTimeMissing .crm-fold").attr("aria-expanded", "false");
+	$("#crmTimeMissingList").empty().append(missing.map(function (email) { return $("<li>").text(email); }));
+	$("#crmTimeSyncModal").modal("show");
+}
+
+function filterSchoolSettingCrmMissing() {
+	var q = $.trim($("#crmTimeMissingSearch").val()).toLowerCase();
+	$("#crmTimeMissingList li").each(function () {
+		$(this).toggleClass("d-none", $(this).text().toLowerCase().indexOf(q) < 0);
+	});
+}
+
+/** Copies the emails the search leaves in the list. */
+function copySchoolSettingCrmMissing() {
+	copySchoolSettingCrmText($("#crmTimeMissingList li:not(.d-none)").map(function () { return $(this).text(); }).get().join("\n"),
+		'Emails copied', 'Copy is not available here; select the emails and copy them by hand', "#crmTimeSyncModal");
 }
 
 /** The CRM switches are kept here; the CRM reads the sync ones. */
@@ -1176,13 +1199,50 @@ function renderSchoolSettingCrmSwitches(data) {
 		// sync off but the CRM sends the messages: nobody messages these leads
 		$("#" + s + "_LEAD_SYNC_warn").toggleClass("d-none", !(sw[s + "_LEAD_SYNC"] === false && sw[s + "_CRM_MESSAGES"] === true));
 	});
-	var list = $("#crmSwitchLogList").empty();
-	((ok && data.log) || []).slice().reverse().forEach(function (e) {
-		var from = e.from === true ? "on" : e.from === false ? "off" : "-";
-		$("<li>").text(new Date(e.at).toLocaleString() + " · " + e.by + " · " + (CRM_SWITCH_NAMES[e.key] || e.key)
-			+ ": " + from + " → " + (e.to ? "on" : "off")).appendTo(list);
+	$("#crmSwitchLogList").data("log", ((ok && data.log) || []).slice().reverse());
+	drawSchoolSettingCrmLog();
+}
+
+/** Switch changes by day, newest first: the latest few until "Show all". */
+function drawSchoolSettingCrmLog() {
+	var latest = 7;
+	var table = $("#crmSwitchLogList").empty();
+	var log = table.data("log") || [];
+	var all = table.data("all") === true;
+	var lastDay = null;
+	log.slice(0, all ? log.length : latest).forEach(function (e) {
+		var when = schoolSettingCrmWhen(e.at);
+		if (when.day !== lastDay) {
+			$("<tr>").append($("<th colspan='4'>").text(when.day)).appendTo(table);
+			lastDay = when.day;
+		}
+		var name = (CRM_SWITCH_NAMES[e.key] || e.key).split(" › ");
+		var label = $("<td>").text(name.pop());
+		if (name.length) label.prepend($("<span class='text-muted'>").text(name[0] + " › "));
+		$("<tr>").append($("<td class='crm-log-time text-muted'>").text(when.time), label,
+			$("<td class='crm-log-state'>").append($("<span class='crm-pill'>").toggleClass("on", e.to === true).text(e.to ? "Turned on" : "Turned off")),
+			$("<td class='text-muted text-right d-none d-sm-table-cell'>").text(e.by)).appendTo(table);
 	});
-	if (!list.children().length) $("<li class='text-muted'>").text("No changes yet").appendTo(list);
+	if (!log.length) $("<tr>").append($("<td class='text-muted'>").text("No changes yet")).appendTo(table);
+	var last = log.length ? schoolSettingCrmWhen(log[0].at) : null;
+	$("#crmSwitchLogLast").text(last ? "Last: " + last.day + " " + last.time : "");
+	$("#crmSwitchLogMore").toggleClass("d-none", log.length <= latest).find("button").text(all ? "Show less" : "Show all " + log.length);
+}
+
+function toggleSchoolSettingCrmLog() {
+	var table = $("#crmSwitchLogList");
+	table.data("all", table.data("all") !== true);
+	drawSchoolSettingCrmLog();
+}
+
+/** {day: "Sun, 27 Dec 2026", time: "7:33 PM"} in the viewer's own time. */
+function schoolSettingCrmWhen(at) {
+	var d = new Date(at);
+	var part = function (o) { return d.toLocaleString("en-US", o); };
+	return {
+		day: part({ weekday: "short" }) + ", " + d.getDate() + " " + part({ month: "short" }) + " " + d.getFullYear(),
+		time: part({ hour: "numeric", minute: "2-digit" })
+	};
 }
 
 /** The eye: shows the typed key, or the saved one (read from the server), and hides it again. */
@@ -1239,19 +1299,24 @@ async function makeSchoolSettingCrmSyncKey() {
 async function copySchoolSettingCrmSyncKey() {
 	var key = $.trim($("#crmSyncKey").val() || "") || await revealSchoolSettingCrmKey('sync');
 	if (!key) return;
+	copySchoolSettingCrmText(key, 'Key copied', 'Copy is not available here; use the eye and copy the key by hand', 'body');
+}
+
+/** {@code holder}: where the copy box goes; an open popup keeps the focus inside itself. */
+function copySchoolSettingCrmText(text, done, failed, holder) {
 	if (navigator.clipboard) {
-		navigator.clipboard.writeText(key).then(function () {
-			showMessageTheme2(1, 'Key copied', '', true);
+		navigator.clipboard.writeText(text).then(function () {
+			showMessageTheme2(1, done, '', true);
 		});
 		return;
 	}
 	// plain http pages have no navigator.clipboard; the old copy command still works there
-	var box = $('<textarea readonly style="position:fixed;top:0;left:0;opacity:0"></textarea>').val(key).appendTo('body');
+	var box = $('<textarea readonly style="position:fixed;top:0;left:0;opacity:0"></textarea>').val(text).appendTo(holder);
 	box[0].select();
 	var copied = false;
 	try { copied = document.execCommand('copy'); } catch (e) { }
 	box.remove();
-	showMessageTheme2(copied ? 1 : 0, copied ? 'Key copied' : 'Copy is not available here; use the eye and copy the key by hand', '', true);
+	showMessageTheme2(copied ? 1 : 0, copied ? done : failed, '', true);
 }
 
 function renderSchoolSettingCrmFields(details) {
@@ -1770,12 +1835,16 @@ function renderSchoolSettingWorkflowMessages(details) {
 	});
 	$("#workflowMessagesRows").html(rows || '<tr><td colspan="3" class="text-muted">No events</td></tr>');
 	var leadRows = "";
+	var leadOn = settings.leadFlowsReplace === true;
+	$("#workflowLeadMessagesReplace").prop("checked", leadOn);
 	$.each(settings.leadEvents || [], function (index, row) {
 		var status = !settings.leadsOn
 			? '<span class="badge badge-secondary">Switch off</span> <small class="text-muted">SMS sends</small>'
-			: row.flowOn
-				? '<span class="badge badge-success">Flow on</span> <small class="text-muted">Workflow sends</small>'
-				: '<span class="badge badge-secondary">No flow on</span> <small class="text-muted">SMS sends</small>';
+			: !row.flowOn
+				? '<span class="badge badge-secondary">No flow on</span> <small class="text-muted">SMS sends</small>'
+				: leadOn
+					? '<span class="badge badge-success">Flow on</span> <small class="text-muted">Workflow sends</small>'
+					: '<span class="badge badge-warning">Flow on</span> <small class="text-muted">SMS sends too (switch above is off)</small>';
 		leadRows += "<tr><td><code>" + workflowMessagesText(row.event) + "</code></td><td>" + workflowMessagesText(row.smsMessages) + "</td><td>" + status + "</td></tr>";
 	});
 	if (settings.leadsProblem) {
@@ -1788,7 +1857,7 @@ async function saveSchoolSettingWorkflowMessagesData() {
 	var data = await callCommonAjax({
 		method: "POST",
 		url: getURLForHTML('dashboard', 'save-school-setting-workflow-messages-data'),
-		body: { flowsReplace: $("#workflowMessagesReplace").is(":checked") },
+		body: { flowsReplace: $("#workflowMessagesReplace").is(":checked"), leadFlowsReplace: $("#workflowLeadMessagesReplace").is(":checked") },
 		dataType: "json",
 		global: true,
 		showMessage: false,

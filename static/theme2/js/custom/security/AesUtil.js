@@ -22,24 +22,3 @@ AesUtil.prototype.decrypt = function (salt, iv, passPhrase, cipherText) {
      var decrypted = CryptoJS.AES.decrypt(cipherParams, key, { iv: CryptoJS.enc.Hex.parse(iv) });
      return decrypted.toString(CryptoJS.enc.Utf8);
 }
-
-function getSecreteKey() {
-	var KEYS = {};
-	$.ajax({
-		type : "GET",
-		contentType : APPLICATION_JSON_VALUE,
-		url: BASE_URL + CONTEXT_PATH +SCHOOL_UUID+ '/api/v1/token',
-		dataType: 'json',
-		async: false,
-		global: false,
-		success: function (data) {
-			KEYS = data;
-		},
-          error: function(e){
-               if (checkonlineOfflineStatus()) {
-                    return;
-               }
-          }
-	});
-	return KEYS;
-}
