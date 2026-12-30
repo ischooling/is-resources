@@ -31,12 +31,66 @@ function webNoticePanelShellHtml() {
           '</div>' +
         '</div>' +
       '</div>' +
+      '<div id="webIsNoticeListHost" style="display:none;">' +
+        '<div style="font-size:0.68rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#8a8f9e;margin:4px 0 8px;">Notifications</div>' +
+        '<div id="webIsNoticeItems" style="max-height:420px;overflow-y:auto;border-radius:10px;border:1px solid #eef0f4;" onscroll="onIsNoticeScroll(this)"></div>' +
+        '<div id="webIsNoticeSpinner" style="display:none;text-align:center;padding:8px 0;"><span style="color:#8a8f9e;font-size:0.78rem;">Loading…</span></div>' +
+      '</div>' +
       '<div id="webNoticeListHost">' +
         '<div class="text-muted small py-4 text-center">Loading…</div>' +
       '</div>' +
       '<div class="text-center mt-3" id="webNoticeViewAllWrap" style="display:none;">' +
         '<button type="button" class="btn btn-outline-primary btn-sm" onclick="openMyNoticesFromWebPanel()">View all</button>' +
       '</div>' +
+    '</div>'
+  );
+}
+
+function _esc(str) {
+  return String(str || "").replace(/[&<>"]/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+  });
+}
+
+function _stripHtml(html) {
+  if (!html) return "";
+  var d = document.createElement("div");
+  d.innerHTML = html;
+  return (d.textContent || d.innerText || "").replace(/\s+/g, " ").trim();
+}
+
+function _fmtDate(val) {
+  if (!val) return "";
+  try {
+    var d = new Date(val);
+    if (isNaN(d)) return "";
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " " +
+           d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  } catch (e) { return ""; }
+}
+
+function webIsNoticeItemHtml(item) {
+  var unread = !item.seen;
+  var title = _esc(item.title || "(no heading)");
+  var preview = _esc(_stripHtml(item.body).substring(0, 130));
+  if (preview.length === 130) preview += "…";
+  var date = _esc(_fmtDate(item.createdAt || item.singaporeDate));
+  var notifId = _esc(item.notificationId || item.id);
+  var bg = unread ? "background:#f0f5ff;" : "background:#fff;";
+  var dot = unread
+    ? '<span style="flex-shrink:0;width:8px;height:8px;border-radius:50%;background:#0070f3;margin-top:5px;"></span>'
+    : '<span style="flex-shrink:0;width:8px;height:8px;"></span>';
+  return (
+    '<div data-is-notif-id="' + notifId + '" onclick="markIsNoticeSeenInPanel(this)" ' +
+      'style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-bottom:1px solid #eef0f4;cursor:pointer;transition:background .15s;' + bg + '"' +
+      ' onmouseenter="this.style.background=\'' + (unread ? "#e6eeff" : "#f9fafb") + '\'" ' +
+      ' onmouseleave="this.style.background=\'' + (unread ? "#f0f5ff" : "#fff") + '\'">' +
+      '<div style="flex:1;min-width:0;">' +
+        '<div style="font-size:.82rem;font-weight:600;color:#1a1d23;line-height:1.3;margin-bottom:3px;word-break:break-word;">' + title + '</div>' +
+        (preview ? '<div style="font-size:.76rem;color:#6b7280;line-height:1.4;margin-bottom:5px;word-break:break-word;">' + preview + '</div>' : '') +
+        (date ? '<div style="font-size:.7rem;color:#9ca3af;">' + date + '</div>' : '') +
+      '</div>' +
+      dot +
     '</div>'
   );
 }

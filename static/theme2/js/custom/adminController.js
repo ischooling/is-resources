@@ -285,6 +285,7 @@ const contentHandlers = {
     're-enrollment-list': () => renderReEnrollmentList('Re-Enrollment List', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
     'teacher-reenrollment-info': () => renderTeacherReEnrollmentInfo(),
     'custom-payment-request': () => renderAdminCustomPaymentRequests(),
+    'login-activity': () => renderAdminLoginActivity(),
     'attendance-report': () => renderAttendanceReport(),
     'teacher-recurring-classes-list': () => getRecurringClassesContentTeacher('My Recurring Classes', roleAndModule, SCHOOL_ID, USER_ID, USER_ROLE),
     'teacher-announcements-leave': () => getTeacherAnnouncementLeaveContent('Announcements & Leave', roleAndModule),

@@ -72,8 +72,18 @@
     return ctx + path;
   }
 
+  /* Off: this browser gives up its push subscription, whoever it was registered for. Saving "off" removes the tokens on the server. */
   window.unregisterWebFcmToken = function () {
-    return postNoticeApi("web-notification/fcm/unregister", { deviceId: getWebFcmDeviceId() });
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) return Promise.resolve();
+    return navigator.serviceWorker.getRegistrations().then(function (registrations) {
+      return Promise.all(registrations.map(function (registration) {
+        return registration.pushManager.getSubscription().then(function (subscription) {
+          return subscription && subscription.unsubscribe();
+        });
+      }));
+    }).catch(function (err) {
+      console.warn("unregisterWebFcmToken", err);
+    });
   };
 
   window.registerWebFcmTokenIfEnabled = function () {
@@ -83,7 +93,8 @@
     if (window.WEB_NOTIFICATION_STATE && WEB_NOTIFICATION_STATE.effectiveEnabled === false) {
       return $.Deferred().resolve(null).promise();
     }
-    if (!("Notification" in window) || !("serviceWorker" in navigator)) {
+    /* The browser is asked from a click only (noticeWebPanel.js: the bell and the "Turn on notifications" bubble). */
+    if (!("Notification" in window) || !("serviceWorker" in navigator) || Notification.permission !== "granted") {
       return $.Deferred().resolve(null).promise();
     }
 
@@ -105,18 +116,13 @@
         }
         var swPath = resolveServiceWorkerPath(config);
         return navigator.serviceWorker.register(swPath).then(function (registration) {
-          return Notification.requestPermission().then(function (perm) {
-            if (perm !== "granted") {
-              return null;
-            }
-            var messaging = firebase.messaging();
-            messaging.useServiceWorker(registration);
-            var tokenOpts = { serviceWorkerRegistration: registration };
-            if (config.vapidKey) {
-              tokenOpts.vapidKey = config.vapidKey;
-            }
-            return messaging.getToken(tokenOpts);
-          });
+          var messaging = firebase.messaging();
+          // Not useServiceWorker(): Firebase allows it once per page, so turning the bell off and on again never registered.
+          var tokenOpts = { serviceWorkerRegistration: registration };
+          if (config.vapidKey) {
+            tokenOpts.vapidKey = config.vapidKey;
+          }
+          return messaging.getToken(tokenOpts);
         });
       })
       .then(function (token) {

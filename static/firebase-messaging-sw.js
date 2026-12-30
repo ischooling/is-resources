@@ -1,29 +1,21 @@
-importScripts("https://www.gstatic.com/firebasejs/8.4.1/firebase-app.js");
-importScripts("https://www.gstatic.com/firebasejs/8.4.1/firebase-messaging.js");
+// Shows the school's web push notifications. The message is read straight from the push event, without the Firebase scripts: they
+// would otherwise show nothing while the dashboard is the tab in front.
+self.addEventListener("install", () => self.skipWaiting()); // an updated worker takes over at once
 
-firebase.initializeApp({
-  apiKey: "AIzaSyANAvb0x8pM8rc0zKru8fq0CNFiIOttqoc",
-  authDomain: "international-schooling-app.firebaseapp.com",
-  projectId: "international-schooling-app",
-  storageBucket: "international-schooling-app.appspot.com",
-  messagingSenderId: "718684029735",
-  appId: "1:718684029735:web:b7969be0689423ccae1f02"
+self.addEventListener("push", (event) => {
+  const { notification = {}, data = {} } = event.data?.json() ?? {};
+  event.waitUntil(
+    self.registration.showNotification(notification.title || data.title || "New notification", {
+      body: notification.body || data.body || "",
+      icon: "/static/theme2/images/favicon.ico",
+    }),
+  );
 });
 
-const messaging = firebase.messaging();
-
-messaging.setBackgroundMessageHandler(function (payload) {
-  const data = payload.data || {};
-  const title = (payload.notification && payload.notification.title) || data.title || "School notice";
-  const body = (payload.notification && payload.notification.body) || data.body || "";
-  return self.registration.showNotification(title, {
-    body: body,
-    icon: "/static/theme2/images/favicon.ico",
-    data: data
-  });
-});
-
-self.addEventListener("notificationclick", function (event) {
+// Back to the dashboard tab when one is open, else a new one.
+self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(clients.openWindow("/"));
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((tabs) => (tabs.length ? tabs[0].focus() : self.clients.openWindow("/"))),
+  );
 });

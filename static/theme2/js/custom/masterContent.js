@@ -4162,10 +4162,8 @@ function getAnnouncementAndNewsContent() {
       if (!showOnlyReleaseNote) {
         html +=
         `<button type="button" class="custom-btn-open-options btn btn-primary" id="webNoticeBtn"
-          onclick="openRightSideBar('notice_side_wrapper');loadWebNoticePanel();"
-          data-toggle="tooltip" data-placement="left" title="Web notifications">
+          onclick="toggleWebNoticePref(this)" aria-label="Web notifications">
           <i class="fa fa-bell fa-w-16"></i>
-          <span class="counts-badge badge badge-pill badge-danger ml-0 mr-2 d-none" id="webNoticeBadge"></span>
         </button>`;
       }
       if(!showOnlyReleaseNote && USER_ROLE != "DIRECTOR"){
@@ -4361,7 +4359,7 @@ function updateNotificationBadge(el) {
 // Watch the notification badges so their visibility stays in sync with the count,
 // which is set asynchronously from several other scripts.
 function initNotificationBadgeObservers() {
-  var ids = ["chatUnseenCoutn", "announcementBadge", "newsBadge", "schoolDiaryBadge", "webNoticeBadge"];
+  var ids = ["chatUnseenCoutn", "announcementBadge", "newsBadge", "schoolDiaryBadge"];
   ids.forEach(function (id) {
     var el = document.getElementById(id);
     if (!el || el.dataset.badgeObserved === "true") return;

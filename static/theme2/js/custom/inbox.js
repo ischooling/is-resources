@@ -51,6 +51,13 @@ function initInbox(options) {
 	$('#ibList').on('click', '.ib-item__open', function () {
 		openInboxItem(this.getAttribute('data-channel'), this.getAttribute('data-id'), this.getAttribute('data-child'));
 	});
+	$('#ibList').on('click', '.ib-school-open', function () {
+		openSchoolNotification(this.getAttribute('data-id'));
+	});
+	$('#ibList').on('click', '#ibSchoolOlder', function () {
+		this.disabled = true;
+		loadSchoolNotifications(INBOX_STATE.request, this.getAttribute('data-before'));
+	});
 	$('#ibList').on('click', '.ib-star', function () {
 		var button = this;
 		inboxPost('star', { channel: button.getAttribute('data-channel'), id: button.getAttribute('data-id') }, function (data) {
@@ -181,6 +188,7 @@ function loadInbox(page) {
 	// The newest request wins: an answer to an older one (filters changed meanwhile) is dropped.
 	var requestNo = ++INBOX_STATE.request;
 	$('#ibSummary').text('Loading…');
+	var showIsNotifs = (INBOX_STATE.channel === 'NOTIFICATION' || INBOX_STATE.channel === 'ALL') && page === 1;
 	inboxPost('list', request, function (data) {
 		if (requestNo !== INBOX_STATE.request) {
 			return;
@@ -204,6 +212,9 @@ function loadInbox(page) {
 		}
 		$('#ibSummary').text(summary);
 		setInboxPager(data);
+		if (showIsNotifs) {
+			loadSchoolNotifications(requestNo, null);
+		}
 	});
 }
 
@@ -1300,4 +1311,133 @@ function inboxMessageExtrasHtml(email) {
 			+ '"><i class="fa fa-reply" aria-hidden="true"></i>&nbsp;Reply</button></p>';
 	}
 	return html;
+}
+
+/* ---------- app notifications (omni-spring), listed above the school's own on page 1 ---------- */
+
+var INBOX_SCHOOL_PAGE = 20;
+var INBOX_SCHOOL_ITEMS = {};
+
+/* These notifications have no category, child, attachment or star, so those filters leave none of them. */
+function schoolNotificationsApply() {
+	return !$('#ibCategory').val() && !$('#ibChild').val() && !$('#ibAttachments').is(':checked') && !$('#ibStarred').is(':checked');
+}
+
+function schoolNotificationTime(item) {
+	return Date.parse(item.createdAt) || 0;
+}
+
+function schoolNotificationText(html) {
+	return ibPlainText(String(html || '').replace(/<(style|script|title)\b[\s\S]*?<\/\1>/gi, ''));
+}
+
+/* The feed has no filters of its own: read state, dates and search are applied to each page it returns. */
+function schoolNotificationMatches(item) {
+	var read = $('#ibRead').val();
+	if ((read === 'UNREAD' && item.seen) || (read === 'READ' && !item.seen)) {
+		return false;
+	}
+	var day = ibIstDate((Date.now() - schoolNotificationTime(item)) / 86400000);
+	var from = $('#ibFrom').val();
+	var to = $('#ibTo').val();
+	if ((from && day < from) || (to && day > to)) {
+		return false;
+	}
+	var search = $.trim($('#ibSearch').val()).toLowerCase();
+	return !search || [item.title, item.subtitle, schoolNotificationText(item.body)].join(' ').toLowerCase().indexOf(search) !== -1;
+}
+
+function loadSchoolNotifications(requestNo, beforeId) {
+	if (!schoolNotificationsApply()) {
+		return;
+	}
+	var request = { limit: INBOX_SCHOOL_PAGE };
+	if (beforeId) {
+		request.beforeId = parseInt(beforeId, 10);
+	}
+	$.ajax({
+		type: 'POST',
+		contentType: APPLICATION_JSON_VALUE,
+		url: getURLForNotice('web-notification/is-feed'),
+		data: JSON.stringify(request),
+		dataType: 'json',
+		success: function (data) {
+			if (requestNo !== INBOX_STATE.request) {
+				return;
+			}
+			var items = (data && data.items) || [];
+			if (!beforeId) {
+				INBOX_SCHOOL_ITEMS = {};
+			}
+			items.forEach(function (item) {
+				INBOX_SCHOOL_ITEMS[item.id] = item;
+			});
+			var shown = items.filter(schoolNotificationMatches);
+			var html = shown.map(schoolNotificationHtml).join('');
+			if (items.length === INBOX_SCHOOL_PAGE) {
+				html += '<li class="py-2 text-center" id="ibSchoolMore"><button type="button" class="btn btn-sm btn-link" id="ibSchoolOlder" data-before="'
+					+ ibEscape(items[items.length - 1].id) + '">Show older notifications</button></li>';
+			}
+			if (beforeId) {
+				$('#ibSchoolMore').replaceWith(html);
+			} else {
+				$('#ibList').prepend(html);
+			}
+			if (shown.length && INBOX_STATE.total === 0) {
+				$('#ibSummary').text('');
+			}
+		},
+		error: function () {
+			if (requestNo === INBOX_STATE.request) {
+				$('#ibSchoolOlder').prop('disabled', false);
+				$('#ibSummary').text('Some notifications could not be loaded. Please try again.');
+			}
+		}
+	});
+}
+
+function schoolNotificationHtml(item) {
+	var preview = item.subtitle || schoolNotificationText(item.body).replace(/\s+/g, ' ').slice(0, 160);
+	return '<li class="ib-item' + (item.seen ? '' : ' ib-item--unread') + '">'
+		+ '<span class="ib-icon"><i class="fa fa-bell" aria-hidden="true"></i><span class="sr-only">Notification</span></span>'
+		+ '<button type="button" class="ib-item__open ib-school-open" data-id="' + ibEscape(item.id) + '">'
+		+ (item.seen ? '' : '<span class="sr-only">Unread: </span>')
+		+ '<span class="ib-item__title">' + ibEscape(item.title || 'Notification') + '</span>'
+		+ '<span class="ib-item__meta">School</span>'
+		+ (preview ? '<span class="ib-item__preview">' + ibEscape(preview) + '</span>' : '')
+		+ '</button>'
+		+ '<span class="ib-item__side"><span>' + ibEscape(ibTime(schoolNotificationTime(item))) + '</span></span>'
+		+ '</li>';
+}
+
+function openSchoolNotification(id) {
+	var item = INBOX_SCHOOL_ITEMS[id];
+	if (!item) {
+		return;
+	}
+	$('#ibReaderTitle').text(item.title || 'Notification');
+	var html = '<p class="mb-2 text-muted">' + ibEscape(ibTime(schoolNotificationTime(item))) + '</p>'
+		+ (item.subtitle ? '<p class="mb-2">' + ibEscape(item.subtitle) + '</p>' : '');
+	if (/<[a-z][\s\S]*>/i.test(item.body || '')) {
+		// Not sanitised by the server, so it is shown in a sandbox: its links open, its scripts do not run.
+		html += '<iframe class="ib-frame" title="Notification" sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc="'
+			+ ibEscape('<base target="_blank">' + item.body) + '"></iframe>';
+	} else {
+		html += '<div class="ib-text">' + ibEscape(item.body || '') + '</div>';
+	}
+	$('#ibReaderBody').html(html);
+	document.getElementById('ibReader').showModal();
+	if (!item.seen && item.notificationId) {
+		$.ajax({
+			type: 'POST',
+			contentType: APPLICATION_JSON_VALUE,
+			url: getURLForNotice('web-notification/is-seen'),
+			data: JSON.stringify({ notificationId: item.notificationId }),
+			dataType: 'json',
+			success: function () {
+				item.seen = true;
+				$('.ib-school-open[data-id="' + item.id + '"]').closest('.ib-item').removeClass('ib-item--unread');
+			}
+		});
+	}
 }
