@@ -1131,7 +1131,8 @@ var CRM_SWITCH_NAMES = {
 	B2B_LEAD_SYNC: "B2B › Auto lead & demo sync", B2B_CRM_MESSAGES: "B2B › CRM sends messages",
 	SMS_LEAD_MESSAGES: "SMS sends B2C lead and demo messages",
 	SMS_B2B_LEAD_MESSAGES: "SMS sends B2B lead and demo messages",
-	CRM_LEAD_ASSIGN: "CRM assigns leads"
+	CRM_LEAD_ASSIGN: "CRM assigns leads",
+	LEAD_LIST_NEW_CRM: "B2C Lead List opens the new CRM screen"
 };
 
 /** "Sync counselor time": the CRM takes the counselors' weekly slots, date slots and approved leave from the SMS. */

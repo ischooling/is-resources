@@ -2181,7 +2181,7 @@ function teacherBalanceTilesHtml(t, title, factor) {
 	var schoolAdded = x(t.schoolAddedUsed) + (t.schoolAddedLimit != null ? ' <em>of ' + x(t.schoolAddedLimit) + '</em>' : '');
 	return '<div class="tb-box">' + (title ? '<div class="tb-title">' + escapeTeacherText(title) + ' · balance before this booking</div>' : '')
 		+ '<div class="tb-tiles">'
-		+ tile('tb-c', x(t.complimentary), 'Complimentary', 'left this week')
+		+ tile('tb-c', x(t.complimentary), 'Complimentary', t.weekLabel ? 'left, ' + escapeTeacherText(t.weekLabel) : 'left this week')
 		+ tile('tb-r', x(t.rescheduled), 'Rescheduled', 'open')
 		+ tile('tb-e', x(t.extra), 'Extra', 'left')
 		+ tile('tb-a', schoolAdded, 'School-added', 'this year')
@@ -2281,7 +2281,33 @@ function hideTeacherBalanceTiles() {
 	return (standardId >= 11 && standardId <= 17) || standardId === 19;
 }
 
+// The class dates on the form, so the tiles count the week of a one-day class, or the weeks from start to end of a recurring one.
+// Empty while no date is picked: the server then shows today's week.
+function balanceTilesDates(allowAdmin) {
+	var teacherType = $('#classroomSessionFilter #meetingFor').val();
+	var form = teacherType || !allowAdmin ? '#classroomSessionFilter ' : '#recurringClass ';
+	var recurring = (teacherType || $('#recurringClass #meetingType').val()) == 'RM';
+	var day = function (field) {
+		var picked = new Date($(form + field).val() || '');
+		return isNaN(picked.getTime()) ? '' : moment(picked).format('YYYY-MM-DD');
+	};
+	if (recurring) {
+		return { startDate: day('#classStartDate'), endDate: day('#classEndDate') };
+	}
+	var hour = $(form + '#startTimeHours').val();
+	var minute = $(form + '#startTimeMins').val();
+	return {
+		startDate: day('#meetingDate'),
+		startTime: hour && minute ? hour + ':' + minute : '',
+		timezoneId: $(form + '#countryTimezoneFromId').val() || '' // admin form; the server uses a teacher's own zone
+	};
+}
+
+var BALANCE_TILES_ASKED = {};
+
 function loadTeacherBalanceTiles(target, studentStandardId, subjectId, allowAdmin) {
+	// only the last request may draw: a slow answer for the date before would show the wrong week
+	var asked = BALANCE_TILES_ASKED[target] = {};
 	if (hideTeacherBalanceTiles()) {
 		$(target).html('');
 		return;
@@ -2301,10 +2327,13 @@ function loadTeacherBalanceTiles(target, studentStandardId, subjectId, allowAdmi
 		type: 'POST',
 		contentType: APPLICATION_JSON_VALUE,
 		url: getURLForHTML('dashboard', 'booking-balance-tiles'),
-		data: JSON.stringify({ userId: USER_ID, studentStandardId: studentStandardId, subjectId: subjectId }),
+		data: JSON.stringify($.extend({ userId: USER_ID, studentStandardId: studentStandardId, subjectId: subjectId }, balanceTilesDates(allowAdmin))),
 		dataType: 'json',
 		global: false,
 		success: function (response) {
+			if (BALANCE_TILES_ASKED[target] !== asked) {
+				return;
+			}
 			var student = $('#classroomSessionFilter #studentName option:selected').text().split(' (')[0] || (allowAdmin ? $.trim($('#recurringClass #studentName').val() || '') : '');
 			var course = $('#classroomSessionFilter #subjectIds option:selected').text().split(' (')[0] || (allowAdmin ? $('#recurringClass #subjectIds option:selected').text().split(' (')[0] : '');
 			var title = student && course ? student + ' · ' + tilesCourseWithSecond(course, allowAdmin) : '';
@@ -2352,7 +2381,17 @@ $(document).on('change', '#classroomSessionFilter #secondSubjectId', function ()
 var TEACHER_TILES_TIMER = null;
 $(document).on('change', '#classroomSessionFilter #meetingFor, #classroomSessionFilter #standardId', function () {
 	clearInterval(TEACHER_TILES_TIMER);
+	BALANCE_TILES_ASKED['#teacherFormBalanceTiles'] = {};
 	$('#teacherFormBalanceTiles').html('');
+});
+// Teacher form: a new class date or time shows the balance of its week(s).
+$(document).on('change', '#classroomSessionFilter #meetingDate, #classroomSessionFilter #startTimeHours, #classroomSessionFilter #startTimeMins, '
+	+ '#classroomSessionFilter #classStartDate, #classroomSessionFilter #classEndDate', function () {
+	var studentStandardId = $('#classroomSessionFilter #studentName').val();
+	var subjectId = $('#classroomSessionFilter #subjectIds').val();
+	if (studentStandardId && subjectId) {
+		loadTeacherBalanceTiles('#teacherFormBalanceTiles', studentStandardId, subjectId);
+	}
 });
 $(document).on('change', '#classroomSessionFilter #subjectIds, #classroomSessionFilter #studentName', function () {
 	clearInterval(TEACHER_TILES_TIMER);

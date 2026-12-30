@@ -2132,6 +2132,17 @@ function getSchoolCrmSettingInfoDiv() {
 							<small class="text-muted d-block">On: the CRM's round-robin gives every new lead its counselor. Off: the SMS's.</small>
 							<button type="button" class="btn btn-sm btn-outline-primary mt-2" onclick="syncSchoolSettingCrmCounselorTime(this);">Sync counselor time</button>
 						</div>
+						<div class="col-md-6">
+							<div class="custom-control custom-switch mb-2">
+										<input type="checkbox" class="custom-control-input crm-switch" id="LEAD_LIST_NEW_CRM" onchange="saveSchoolSettingCrmSwitch(this);">
+										<label class="custom-control-label" for="LEAD_LIST_NEW_CRM">B2C Lead List opens the new CRM screen</label>
+									</div>
+							<small class="text-muted d-block">On: B2C leads open in the new CRM. The B2B Lead List stays here. Off: both lists are here.</small>
+						</div>
+					</div>
+					<div class="col-12 p-0 mt-2">
+						<button type="button" class="mt-2 btn btn-success" onclick="saveSchoolSettingCrmData();">Save</button>
+						<button type="button" class="mt-2 ml-2 btn btn-outline-primary" onclick="testSchoolSettingCrmConnection();">Test connection</button>
 					</div>
 					<div class="border rounded mt-3 mb-2">
 						<button type="button" class="crm-fold" data-toggle="collapse" data-target="#crmSwitchLog" aria-expanded="false" aria-controls="crmSwitchLog">
@@ -2141,10 +2152,6 @@ function getSchoolCrmSettingInfoDiv() {
 							<div class="crm-log-scroll border-top"><table class="crm-log" id="crmSwitchLogList"></table></div>
 							<div class="border-top px-3 py-1" id="crmSwitchLogMore"><button type="button" class="btn btn-link btn-sm p-0" onclick="toggleSchoolSettingCrmLog();"></button></div>
 						</div>
-					</div>
-					<div class="col-12 p-0">
-						<button type="button" class="mt-2 btn btn-success" onclick="saveSchoolSettingCrmData();">Save</button>
-						<button type="button" class="mt-2 ml-2 btn btn-outline-primary" onclick="testSchoolSettingCrmConnection();">Test connection</button>
 					</div>
 				</form>
 			</div>

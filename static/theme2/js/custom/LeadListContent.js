@@ -19,6 +19,15 @@ async function renderCounselorLeadListDashboard(title, roleAndModule, SCHOOL_ID,
 		objRights.b2cStatus = true
 	}
 	LEAD_CATEGORY=objRights.leadType;
+	if(isLeadListInNewCrm(objRights)){
+		if(!objRights.b2bStatus){
+			// a counselor with leads of both types gets only the asked type's button: without B2B's they could not leave this screen
+			var b2bRight= await getLeadListData(roleAndModule.moduleId, 'LEAD','list','','','0','','0', USER_ID, 'B2B');
+			objRights.b2bStatus = !!(b2bRight && b2bRight.objectRights && b2bRight.objectRights.b2bStatus);
+		}
+		$('#dashboardContentInHTML').html(getNewCrmScreenContent(objRights));
+		return;
+	}
 	HASHTAGLIST = await getTggingMasterListPromise('');
     var html= await getLeadListMasterContent(roleAndModule, objRights);
     $('#dashboardContentInHTML').html(html);
@@ -551,6 +560,10 @@ async function renderCounselorLeadListDashboard(title, roleAndModule, SCHOOL_ID,
 
 
 async function renderAdminLeadListDashboardSchool(title, roleAndModule, schoolId, userId, role, jsobjectRights){
+	if(isLeadListInNewCrm(JSON.parse(jsobjectRights))){
+		$('body').html('<div class="p-3">'+getNewCrmScreenContent()+'</div>');
+		return;
+	}
 	$('body').html(getLoaderContent());
 	//var objRight= await getLeadListData(roleAndModule.moduleId, 'LEAD','list','','','0','','0', USER_ID, LEAD_CATEGORY);
 	ROLE_MODULE=roleAndModule;
@@ -1005,7 +1018,7 @@ function getLeadPingPopupContent(pingdata, objRights){
 	return html;
 }
 
-function getLeadListMasterContent(roleAndModule, objRights){
+function getLeadListHeadingContent(objRights){
 	var b2clead=objRights.b2cStatus;
 	var b2blead=objRights.b2bStatus;
 	var b2cnone='d-none';
@@ -1020,8 +1033,7 @@ function getLeadListMasterContent(roleAndModule, objRights){
 	}else{
 		b2bnone='d-none';
 	}
-	var html='<div class="app-page-title mb-3 py-2">'
-	+'<div class="page-title-wrapper">'
+	return ''
 	+'		<div class="page-title-heading" style="flex:1 1 0">'
 	+'			<div class="page-title-icon">'
 	+'				<i class="fas fa-university text-primary"></i>'
@@ -1032,6 +1044,12 @@ function getLeadListMasterContent(roleAndModule, objRights){
 	+'				<a href="javascript:void(0)" class="ml-2 btn-transition btn btn-sm b2blead '+b2bnone+' '+(objRights.leadType=='B2B'?'btn-primary':'btn-outline-primary')+'" onclick="getLeadByType(\'B2B\')">B2B</a>'
 	+'			</div>'
 	+'		</div>';
+}
+
+function getLeadListMasterContent(roleAndModule, objRights){
+	var html='<div class="app-page-title mb-3 py-2">'
+	+'<div class="page-title-wrapper">'
+	+getLeadListHeadingContent(objRights);
 	// Centred between two equal sides; shown only when Settings has CONFIGURATION / SHOW_NEW_CRM_SWITCH = true.
 	if(String(getSettingMetaValue(getSettingsByTypeAndKey('CONFIGURATION','SHOW_NEW_CRM_SWITCH',false))).toLowerCase()=='true'){
 		html+='	<div class="text-center px-2"><button type="button" class="btn btn-primary" onclick="openNewCrm()"><i class="fa fa-external-link-alt"></i>&nbsp;New CRM</button></div>';
@@ -1799,7 +1817,42 @@ function showNewDiscardLeadModelFunction(functionName,leadSource,studentName,stu
 	$("#discardLeadModel").modal("show");
 }
 
-// "New CRM" button on the Lead List: every click opens the CRM's lead list in a new tab through the existing sign-on.
-function openNewCrm(){
-	window.open(BASE_URL+CONTEXT_PATH+SCHOOL_UUID+'/dashboard/crm-sso?next='+encodeURIComponent('/leads'), '_blank', 'noopener');
+// Opens the CRM in a new tab through the existing sign-on: its lead list ("New CRM" button), or the page given.
+function openNewCrm(page){
+	window.open(BASE_URL+CONTEXT_PATH+SCHOOL_UUID+'/dashboard/crm-sso?next='+encodeURIComponent(page || '/leads'), '_blank', 'noopener');
+}
+
+// School Settings › Integration › CRM › "B2C Lead List opens the new CRM screen". B2B leads and partners keep the
+// Lead List; so does everyone when the setting cannot be read.
+function isLeadListInNewCrm(objRights){
+	return objRights.leadType!='B2B' && USER_ROLE!='B2B_PARTNER' && getSettingMetaValue(getSettingsByTypeAndKey('CRM','LEAD_LIST_NEW_CRM',false))==='Y';
+}
+
+// Shown instead of the B2C leads, which are then not loaded at all. With objRights: the B2C / B2B buttons above it.
+function getNewCrmScreenContent(objRights){
+	var row='<div class="ncrm-row"><u></u><s></s><em></em></div>';
+	return '<style>'
+		+'.ncrm{display:flex;min-height:calc(100vh - 170px);background:#fff;border:1px solid #dbe4f0;border-radius:8px;overflow:hidden}'
+		+'.ncrm-text{flex:1.05 1 0;padding:56px 48px;align-self:center;min-width:0}'
+		+'.ncrm-text h1{font-size:32px;line-height:1.2;font-weight:700;margin:0 0 14px;color:#12263f;text-wrap:balance}'
+		+'.ncrm-text p{font-size:16px;margin:0 0 28px;color:#4a5a6e;max-width:42ch}'
+		+'.ncrm-text .btn{padding:14px 26px;font-size:16px;font-weight:600}'
+		+'.ncrm-text small{display:block;margin-top:14px;color:#66758a;font-size:13px}'
+		+'.ncrm-pic{flex:1 1 0;background:#0b4ea2;padding:48px 0 0 40px;display:flex;min-width:0}'
+		+'.ncrm-win{flex:1;background:#fff;border-radius:10px 0 0 0;padding:20px 0 0 20px;min-width:0}'
+		+'.ncrm-kpi{display:flex}.ncrm-kpi span{flex:1;height:58px;border-radius:6px;background:#eaf2fd;margin-right:10px}.ncrm-kpi span:last-child{margin-right:0}'
+		+'.ncrm-row{display:flex;align-items:center;margin-top:18px}.ncrm-row u{width:26px;height:26px;border-radius:50%;background:#cfe0f7}'
+		+'.ncrm-row s{flex:1;height:8px;border-radius:4px;background:#dfe7f1;margin:0 10px}.ncrm-row em{width:60px;height:18px;border-radius:9px 0 0 9px;background:#d5efdf}'
+		+'@media(max-width:991px){.ncrm-pic{display:none}.ncrm-text{padding:36px 24px}.ncrm-text h1{font-size:26px}}'
+	+'</style>'
+	+(objRights ? '<div class="app-page-title mb-3 py-2"><div class="page-title-wrapper">'+getLeadListHeadingContent(objRights)+'</div></div>' : '')
+	+'<div class="ncrm">'
+		+'<div class="ncrm-text">'
+			+'<h1>Your B2C leads are now in the new CRM</h1>'
+			+'<p>Leads, follow-ups and demos are waiting for you there. Everything you did here for B2C, you now do in the new CRM.</p>'
+			+'<button type="button" class="btn btn-primary" onclick="openNewCrm(\'/\')">Open the new CRM</button>'
+			+'<small>You are signed in automatically. No password needed.</small>'
+		+'</div>'
+		+'<div class="ncrm-pic" aria-hidden="true"><div class="ncrm-win"><div class="ncrm-kpi"><span></span><span></span><span></span></div>'+row+row+row+row+'</div></div>'
+	+'</div>';
 }
