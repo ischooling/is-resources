@@ -378,6 +378,7 @@ const contentHandlers = {
     'video-library-management': () => initVideoLibraryManagement(),
     'student-video-library': () => initStudentVideoLibrary(),
     'certificate-management': () => initCertificateManagement(),
+    'student-services-admin': () => initAdminStudentServices(),
     'my-certificates': () => initMyCertificates(),
     'careers-admin': () => initCareersAdmin(),
     'notice-dashboard': () => renderNoticeDashboardContent(),
@@ -642,6 +643,11 @@ function initStudentVideoLibrary() {
 function initCertificateManagement() {
     $('#dashboardContentInHTML').html(getCertificateManagementPageContent('Manage Certificates'));
     certificateManagementOnLoad();
+}
+
+function initAdminStudentServices() {
+    $('#dashboardContentInHTML').html(getAdminStudentServicesPageContent('Student Services'));
+    adminStudentServicesOnLoad();
 }
 
 function initMyCertificates() {

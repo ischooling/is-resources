@@ -55,7 +55,7 @@ function studentAcademicYearExtentionEscapeHtml(value){
 }
 
 function getStudentAcademicYearExtentionProceedContent(data){
-    var extentionCostText = "USD " + studentAcademicYearExtentionEscapeHtml(data.extentionCost || "50");
+    var extentionCostText = "USD " + studentAcademicYearExtentionEscapeHtml(data.extentionCost || "100");
     var descHtml = "";
     if(data.showNotEligible){
         descHtml = `<div><strong class="font-weight-semi-bold text-primary">${studentAcademicYearExtentionEscapeHtml(data.notEligibleMessage)}</strong></div>`;

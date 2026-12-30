@@ -80,7 +80,7 @@ function studentAcademicYearExtentionBuildProceedData(apiResponse, subjectId){
         extension2CanTakeStatus: subject.extension2CanTakeStatus || details.extension2CanTakeStatus || "YES",
         extension1Status: details.extension1Status || subject.extension1Status || "Yes",
         extensionCount: subject.extensionCount || 0,
-        extentionCost: subject.extentionCost || "50",
+        extentionCost: subject.extentionCost || "100",
         studentStandardId: subject.studentStandardId || "",
         message: apiResponse && apiResponse.message ? apiResponse.message : ""
     };

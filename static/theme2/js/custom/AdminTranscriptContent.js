@@ -703,7 +703,7 @@ function atxOpenDocs(ssId) {
       var ok = missing.indexOf(item) === -1;
       html += '<div class="atx-ck-row">'
         + '<i class="fa ' + (ok ? 'fa-check-circle atx-ck-ok' : 'fa-times-circle atx-ck-miss') + '" aria-hidden="true"></i>'
-        + '<span>' + atxEsc(item) + '<span class="sr-only"> ' + (ok ? '(complete)' : '(missing)') + '</span></span></div>';
+        + '<span>' + atxEsc(item) + (d.proofOptional && item === 'Last academic proof' ? ' (optional)' : '') + '<span class="sr-only"> ' + (ok ? '(complete)' : '(missing)') + '</span></span></div>';
     });
     // Emails the student + parent the list of still-pending profile items (same reminder as the teacher dashboard).
     var _lastRemind = d.lastRemindDate || null;
