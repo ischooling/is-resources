@@ -97,6 +97,8 @@ function assLoadRequests(change) {
     }).then(function (response) {
         if (loadNo !== assRequestState.loadNo) { return; }
         $.extend(assRequestState, response.details, { error: '' });
+        // for a Director, or an admin whose email is in the setting; the server refuses the others too
+        $('#assSettingsOpen, #assLimitsOpen, #assSignPicturesOpen').prop('hidden', !assRequestState.hasSettings);
         $('#assRequestCards').html(assRequestCardsContent(response.details.counts, assRequestState.superAdmin));
         $('#assRequestPills').html(assRequestPillsContent(response.details.counts, assRequestState.filter, assRequestState.superAdmin, assRequestState.canChange));
         assRenderRequests();

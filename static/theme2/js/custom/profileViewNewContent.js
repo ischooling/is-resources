@@ -3356,6 +3356,21 @@ function studentDocumentVerificationSection() {
     return html;
 }
 
+/* Where a document stands with the school, below it: filled by loadProfileDocumentStatus. type: a StudentDocumentType */
+function profileDocumentStatusElement(type) {
+    return `<div class="mt-1" data-document-status="${type}"></div>`;
+}
+
+/* standing: StudentDocumentDTO. The same words as on the student's own profile. Nothing for a document nobody uploaded. */
+function profileDocumentStatusContent(standing) {
+    if (standing.state == "MISSING") { return ""; }
+    if (standing.state == "IN_VERIFICATION") { return '<span class="badge badge-primary">In Review</span>'; }
+    if (standing.state == "REJECTED") {
+        return '<span class="badge badge-danger">Sent back</span> <small class="text-muted">' + escapeHtml(standing.rejectReason || "") + '</small>';
+    }
+    return '<span class="badge badge-success">Verified</span>';
+}
+
 function ageProofElement(data) {
 
     var html =
@@ -3387,6 +3402,7 @@ function ageProofElement(data) {
                 <i class="fa fa-upload"></i>&nbsp;Upload</span>
             </div>
         </div>
+        ${profileDocumentStatusElement('AGE_PROOF')}
     </div>`;
     return html;
 }
@@ -3422,6 +3438,7 @@ function addressProofElement(data) {
             </div>
               
         </div>
+        ${profileDocumentStatusElement('ADDRESS_PROOF')}
     </div>`;
     return html;
 }
@@ -3457,6 +3474,7 @@ function parentPassportProofElement(data) {
             </div>
               
         </div>
+        ${profileDocumentStatusElement('PARENT_PASSPORT')}
     </div>`;
     return html;
 }
@@ -3494,6 +3512,7 @@ function lastAcademicProofElement(data) {
             </div>
                
         </div>
+        ${profileDocumentStatusElement('ACADEMIC_PROOF')}
     </div>`;
     return html;
 }

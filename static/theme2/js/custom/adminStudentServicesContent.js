@@ -132,7 +132,7 @@ function assStyleContent() {
         .ass-drawer .ass-leg-form input,.ass-drawer .ass-leg-form select{display:block;width:100%;margin-top:4px;}
 
         /* Assign Admins */
-        .ass-drawer.ass-settings{width:min(1150px,calc(100vw - 28px));}
+        .ass-drawer.ass-settings{width:min(1240px,calc(100vw - 28px));}
         .ass-settings th{background:var(--ass-blue);color:#fff;font-size:12.5px;letter-spacing:0;text-transform:none;text-align:center;border:1px solid #4d6be0;}
         .ass-settings td{text-align:center;vertical-align:middle;border:1px solid #eef1f6;padding:12px 10px;}
         .ass-settings tbody tr:nth-child(even) td{background:#f8faff;}
@@ -147,12 +147,49 @@ function assStyleContent() {
         .ass-settings .ass-toggle:disabled{opacity:.75;}
         .ass-settings .ass-full{color:var(--ass-red);}
         .ass-settings .ass-room{color:var(--ass-green);}
+        .ass-settings td.ass-types{min-width:340px;padding:10px 14px;}
+        .ass-settings .ass-type{display:grid;grid-template-columns:1fr 74px 44px;align-items:center;gap:10px;min-height:28px;font-size:13px;font-weight:600;text-align:left;}
+        .ass-settings .ass-pick{margin-bottom:4px;text-align:left;}
+        .ass-settings .ass-pick summary{display:flex;align-items:center;justify-content:space-between;height:34px;margin:0;padding:0 12px;border:1px solid var(--ass-line);border-radius:10px;background:#fff;font-size:13px;font-weight:600;list-style:none;}
+        .ass-settings .ass-pick summary::-webkit-details-marker{display:none;}
+        .ass-settings .ass-pick summary::after{content:"";width:7px;height:7px;margin-top:-4px;border:solid var(--ass-mut);border-width:0 2px 2px 0;transform:rotate(45deg);}
+        .ass-settings .ass-pick-list{margin-top:4px;padding:6px;border:1px solid var(--ass-line);border-radius:10px;background:#fff;}
+        .ass-settings .ass-pick-list label{display:flex;align-items:center;gap:9px;margin:0;padding:6px 8px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;}
+        .ass-settings .ass-pick-list label:hover{background:var(--ass-blue-soft);}
+        .ass-settings .ass-pick-list input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--ass-blue);}
+        .ass-settings .ass-type input[type=number]{width:74px;height:23px;padding:0 4px;border-radius:7px;font-size:12px;}
+        .ass-settings .ass-type b{font-size:12.5px;text-align:right;}
 
         /* Extension limits */
         .ass-drawer.ass-limits{width:min(640px,calc(100vw - 28px));}
         .ass-drawer.ass-limits .ass-table-wrap table{min-width:0;}
         .ass-limits form input[type=number]{width:100px;}
         #assExtensionSearch input{min-width:min(300px,100%);}
+
+        /* Sign & stamp: the school's two pictures, and the document they are put on */
+        .ass-drawer.ass-sign-pictures{width:min(640px,calc(100vw - 28px));}
+        .ass-sign-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;}
+        .ass-sign-card{padding:0 16px 16px;border:1px solid var(--ass-line);border-radius:14px;background:#fff;}
+        .ass-sign-picture{display:flex;align-items:center;justify-content:center;height:150px;margin-bottom:12px;padding:10px;border:1px dashed #d5dbe8;border-radius:10px;}
+        .ass-sign-picture img{max-width:100%;max-height:100%;}
+        .ass-sign-back{z-index:1041;}
+        .ass-drawer.ass-sign{display:flex;flex-direction:column;width:min(1100px,calc(100vw - 28px));height:calc(100vh - 28px);overflow:hidden;}
+        .ass-sign-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px;margin-top:12px;}
+        .ass-sign-area{display:flex;align-items:center;justify-content:center;min-height:0;padding:12px;overflow:hidden;border-radius:12px;background:#dfe4ee;}
+        .ass-sign-page{position:relative;flex:none;isolation:isolate;background:#fff;box-shadow:0 2px 14px rgba(15,23,42,.18);user-select:none;-webkit-user-select:none;}
+        .ass-sign-page canvas{display:block;width:100%;height:100%;}
+        .ass-sign-mark{position:absolute;cursor:move;touch-action:none;outline:1px dashed #94a3b8;outline-offset:2px;}
+        .ass-sign-mark img{display:block;width:100%;pointer-events:none;}
+        /* like the server draws it: white paper around a signature does not cover the text (only the picture's parent can blend with the page) */
+        .ass-sign-mark{mix-blend-mode:multiply;}
+        .ass-sign-mark.ass-sign-selected,.ass-sign-mark:focus-visible{outline:2px solid var(--ass-blue);}
+        .ass-sign-side{min-height:0;overflow-y:auto;}
+        .ass-sign-side .ass-facts{margin-top:0;font-size:13px;}
+        .ass-sign-pages{display:flex;flex-wrap:wrap;gap:6px;max-height:150px;padding:2px;overflow-y:auto;}
+        .ass-sign-pages button{min-width:34px;height:34px;padding:0 6px;border:1px solid var(--ass-line);border-radius:9px;background:#fff;color:var(--ass-ink);font-size:13px;font-weight:600;}
+        .ass-sign-pages .ass-sign-marked{border-color:var(--ass-green);background:#e0f8ef;}
+        .ass-sign-pages [aria-pressed="true"]{box-shadow:0 0 0 2px var(--ass-blue);}
+        .ass-scope .btn.ass-sign-save{position:sticky;bottom:0;width:100%;margin-top:14px;}
 
         /* Withdraw from School: the decision, the full detail and the agreement */
         .ass-scope .btn.ass-btn-purple{background:#7c3aed;border:1px solid #7c3aed;color:#fff;}
@@ -183,15 +220,8 @@ function assStyleContent() {
         .ass-drawer .ass-signatures{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px;margin-top:18px;}
         .ass-drawer .ass-signature{margin:6px 0;padding:14px 0 5px;border-bottom:1px solid var(--ass-line);font:italic 20px Georgia,serif;color:var(--ass-ink);}
 
-        /* Email Templates & Log */
+        /* Email Log */
         .ass-scope .ass-note{max-width:1200px;margin:12px 0 22px;padding:14px 18px;border:1px solid var(--ass-blue-line);border-radius:14px;background:var(--ass-blue-soft);color:#1e2f6b;}
-        .ass-scope .ass-mail-group{font-size:17px;font-weight:800;color:var(--ass-ink);margin:24px 0 12px;}
-        .ass-scope .ass-mail{max-width:1200px;margin-bottom:16px;padding:20px 24px;border:1px solid var(--ass-line);border-radius:16px;background:#fff;box-shadow:var(--ass-shadow);}
-        .ass-scope .ass-mail-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;}
-        .ass-scope .ass-mail-head h4{font-size:16px;font-weight:700;color:var(--ass-ink);margin:0 0 2px;}
-        .ass-scope .ass-mail-to{border:1px solid var(--ass-blue-line);border-radius:999px;padding:5px 13px;background:var(--ass-blue-soft);color:var(--ass-blue-dark);font-size:12px;font-weight:700;}
-        .ass-scope .ass-mail-subject{margin:12px 0;overflow-wrap:anywhere;}
-        .ass-scope .ass-mail summary{display:inline-block;cursor:pointer;border-radius:7px;padding:4px 11px;background:var(--ass-blue-soft);color:var(--ass-blue-dark);font-size:11px;font-weight:700;letter-spacing:.03em;}
         .ass-scope .ass-letter{margin-top:8px;padding:6px 22px 14px;border:1px solid var(--ass-line);border-top:4px solid #1f9d55;border-radius:12px;overflow-wrap:anywhere;}
         .ass-scope .ass-letter > div{margin:10px 0 0 !important;}
         .ass-scope .ass-mail-log td{overflow-wrap:anywhere;}
@@ -203,9 +233,10 @@ function assStyleContent() {
             .ass-scope .ass-cards{grid-template-columns:1fr 1fr;gap:10px;}
             .ass-scope .ass-card{padding:12px 14px;}
             .ass-scope .ass-table-wrap table{min-width:760px;}
-            .ass-scope .ass-mail{padding:16px;}
             .ass-scope .ass-letter{padding:4px 12px 12px;}
             .ass-drawer{padding:18px 16px 22px;border-radius:20px;}
+            .ass-sign-body{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:12px;}
+            .ass-sign-side{max-height:38vh;}
             .ass-withdrawal-add{padding-top:0;}
             .ass-withdrawal-add .ass-drawer-head{margin:0 -16px;padding:12px 16px;}
             .ass-drawer-close{width:44px;height:44px;}
@@ -225,13 +256,14 @@ function getAdminStudentServicesPageContent(title) {
                 <h1 class="ass-title">${title} Requests</h1>
                 <p class="ass-sub">Review, action and track every student request. Each action updates the student's journey and emails the student &amp; parent.</p>
             </div>
-            <button type="button" id="assSettingsOpen" class="btn btn-light">Assignment settings</button>
-            <button type="button" id="assLimitsOpen" class="btn btn-light">Extension limits</button>
+            <button type="button" id="assSettingsOpen" class="btn btn-light" hidden>Assignment settings</button>
+            <button type="button" id="assLimitsOpen" class="btn btn-light" hidden>Extension limits</button>
+            <button type="button" id="assSignPicturesOpen" class="btn btn-light" hidden>Sign &amp; stamp</button>
         </div>
         <div class="ass-tabs" role="tablist">
             <button type="button" class="ass-tab" role="tab" data-ass-tab="requests" aria-controls="assTab-requests" aria-selected="true">Requests</button>
             <button type="button" class="ass-tab" role="tab" data-ass-tab="documents" aria-controls="assTab-documents" aria-selected="false">Document Verification · <span id="assDocumentCount">0</span></button>
-            <button type="button" class="ass-tab" role="tab" data-ass-tab="mails" aria-controls="assTab-mails" aria-selected="false">Email Templates &amp; Log <span id="assMailCount"></span></button>
+            <button type="button" class="ass-tab" role="tab" data-ass-tab="mails" aria-controls="assTab-mails" aria-selected="false">Email Log <span id="assMailCount"></span></button>
             <button type="button" class="ass-tab" role="tab" data-ass-tab="extensions" aria-controls="assTab-extensions" aria-selected="false">Extension Log <span id="assExtensionCount"></span></button>
         </div>
         <div id="assTab-requests" role="tabpanel">${assRequestsPageContent()}</div>
@@ -244,6 +276,8 @@ function getAdminStudentServicesPageContent(title) {
         <div id="assTab-extensions" role="tabpanel" style="display:none">${assExtensionLogPageContent()}</div>
         <div id="assSettings"></div>
         <div id="assLimits"></div>
+        <div id="assSignPictures"></div>
+        <div id="assSign"></div>
         <div id="assWithdrawal"></div>
     </div>`;
 }

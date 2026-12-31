@@ -3,8 +3,8 @@
  * Logic of the admin's Student Services page. Markup is in adminStudentServicesContent.js.
  * Here: the tabs, the calls to the server and the Document Verification tab. The Requests tab is in
  * adminStudentServicesRequests.js, the assignment settings in adminStudentServicesAssignment.js, the
- * Extension limits and the Extension Log tab in adminStudentServicesDueDate.js, the
- * Email Templates & Log tab in adminStudentServicesMails.js.
+ * Extension limits and the Extension Log tab in adminStudentServicesDueDate.js, "Sign & stamp" in adminStudentServicesSign.js, the
+ * Email Log tab in adminStudentServicesMails.js.
  */
 
 // the files load side by side: this one may run first
@@ -46,6 +46,7 @@ function adminStudentServicesOnLoad() {
     assRequestsOnLoad();
     assAssignmentOnLoad();
     assLimitsOnLoad();
+    assSignOnLoad();
     assExtensionLogOnLoad();
     assWithdrawalOnLoad();
     assMailsOnLoad();

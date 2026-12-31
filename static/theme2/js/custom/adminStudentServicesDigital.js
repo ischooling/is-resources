@@ -1,6 +1,7 @@
 /*
  * adminStudentServicesDigital.js
- * What an admin does with a digital document request: open the student's files, upload the signed copies, complete.
+ * What an admin does with a digital document request: open the student's files, sign them on the screen (adminStudentServicesSign.js) or
+ * upload the signed copies, complete.
  * And with a transcript request: show the transcript to the student, or decline.
  * Markup is in adminStudentServicesDigitalContent.js; how a service joins the drawer: adminStudentServicesRequests.js.
  */
@@ -29,6 +30,9 @@ assRequestServices.DIGITAL_DOCUMENT = {
             form.append('document', $document.val());
             files.forEach(function (file) { form.append('files', file); });
             assShowChange(assPostForm('requests/upload-files', form));
+        },
+        sign: function ($button, detail) {
+            assOpenSign(detail, Number($button.attr('data-id')));
         },
         remove: function ($button) {
             assChangeRequest('requests/remove-file', { fileId: Number($button.attr('data-id')) });

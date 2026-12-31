@@ -1,7 +1,6 @@
 /*
  * adminStudentServicesMails.js
- * Logic of the "Email Templates & Log" tab. Log: the Student Services mails that were really made, with what became of them.
- * Templates: a fixed list of every mail Student Services sends, with samples. Nothing is sent from here.
+ * Logic of the "Email Log" tab: the Student Services mails that were really made, with what became of them. Nothing is sent from here.
  * Markup is in adminStudentServicesMailsContent.js.
  */
 
@@ -18,25 +17,13 @@ var assMailLogState = {
 function assMailsOnLoad() {
     $.extend(assMailLogState, { search: '', page: 0 });
     $('#assTab-mails').off()
-        .on('click', '[data-ass-mail-view]', function () { assShowMailView($(this).attr('data-ass-mail-view')); })
-        .on('click', '[data-ass-mails="reload"]', assLoadMails)
         .on('submit', '#assMailSearch', function (event) {
             event.preventDefault();
             assLoadMailLog({ search: this.search.value.trim(), page: 0 });
         })
         .on('reset', '#assMailSearch', function () { assLoadMailLog({ search: '', page: 0 }); })
         .on('click', '[data-ass-mail-log]', function () { assOnMailLogAction($(this).attr('data-ass-mail-log'), $(this)); });
-    assLoadMailLog({});
-    return assLoadMails();
-}
-
-/* view: "log" or "templates" */
-function assShowMailView(view) {
-    $('[data-ass-mail-view]').each(function () {
-        $(this).attr('aria-pressed', $(this).attr('data-ass-mail-view') === view);
-    });
-    $('#assMailLogView').toggle(view === 'log');
-    $('#assMailTemplatesView').toggle(view === 'templates');
+    return assLoadMailLog({});
 }
 
 function assOnMailLogAction(action, $button) {
@@ -54,6 +41,7 @@ function assLoadMailLog(change) {
         if (loadNo !== assMailLogState.loadNo) { return; }
         $.extend(assMailLogState, response.details, { error: '' });
         $('#assMailLog').html(assMailLogContent(assMailLogState));
+        if (!assMailLogState.search) { $('#assMailCount').text('· ' + assMailLogState.total); }
     }).catch(function (error) {
         if (loadNo !== assMailLogState.loadNo) { return; }
         assMailLogState.error = error.message;
@@ -77,14 +65,5 @@ function assToggleLoggedLetter(id, $button) {
         showMessageTheme2(0, error.message);
     }).then(function () {
         $button.prop('disabled', false);
-    });
-}
-
-function assLoadMails() {
-    return assPost('mails/templates').then(function (response) {
-        $('#assMailCount').text('· ' + response.details.length);
-        $('#assMails').html(assMailTemplatesContent(response.details));
-    }).catch(function (error) {
-        $('#assMails').html(assMailsErrorContent(error.message));
     });
 }

@@ -2096,6 +2096,7 @@ async function profileViewPageLoadEvent(data) {
     if ($("#studentDocumentVerificationWrapper").length > 0) {
         loadProfileStudentDocumentVerification();
     }
+    loadProfileDocumentStatus();
 
 }
 
@@ -2829,6 +2830,7 @@ function saveDocs(userId, studentStandardId, docType, element_Id) {
                 if ($("#studentDocumentVerificationWrapper").length > 0) {
                     loadProfileStudentDocumentVerification();
                 }
+                loadProfileDocumentStatus();
                 if(USER_ROLE == "STUDENT"){
                     var eleIdsToRemove = STUDENT_UPLOAD_DOCUMENTS.map(item => item.eleID);
 
@@ -3196,6 +3198,26 @@ function getProfileStudentDocumentEncodedPayload() {
     } catch (e) {
         return "";
     }
+}
+
+/* "In Review", "Verified" or "Sent back" below each document. When it cannot be read the page stays as it is, without them. */
+function loadProfileDocumentStatus() {
+    if ($("[data-document-status]").length < 1) {
+        return;
+    }
+    $.ajax({
+        type: "POST",
+        contentType: APPLICATION_JSON_VALUE,
+        url: getURLForHTML('dashboard', 'profile-document-status'),
+        data: JSON.stringify({ userId: PROFILE_RESPONSE_DATA.userId }),
+        dataType: 'json',
+        global: false,
+        success: function (response) {
+            $.each(response.status == "SUCCESS" ? response.details : [], function (index, standing) {
+                $('[data-document-status="' + standing.documentType + '"]').html(profileDocumentStatusContent(standing));
+            });
+        }
+    });
 }
 
 async function loadProfileStudentDocumentVerification() {
@@ -3858,7 +3880,7 @@ function removeUploadImage(src, inputId, thumbId, type, userId, studentStandardI
                 } else {
                     // Do here 
                     showMessageTheme2(1, 'Document(s) removed', '', true);
-
+                    loadProfileDocumentStatus();
                 }
             }
         });
