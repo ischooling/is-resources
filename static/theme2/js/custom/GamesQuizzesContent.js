@@ -324,6 +324,21 @@ var GamesQuizzes = (function () {
 		return isNaN(d.getTime()) ? null : d;
 	}
 
+	function dayText(d) {
+		return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+	}
+
+	function momentText(instant) {
+		return new Date(instant).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+	}
+
+	/** The chosen days as whole UTC days, which is how Quiz counts, so its own reports page shows the same number. */
+	function utcDays(range) {
+		var dayAfter = new Date(range.to + 'T00:00:00Z');
+		dayAfter.setUTCDate(dayAfter.getUTCDate() + 1);
+		return '?from=' + range.from + 'T00:00:00Z&to=' + dayAfter.toISOString();
+	}
+
 	/** This screen's own look, added once. Colours come from the school's theme variables. */
 	function screenStyles() {
 		if (document.getElementById('gq-report-style')) return;
@@ -345,40 +360,59 @@ var GamesQuizzes = (function () {
 			'.gq-f select,.gq-f input{min-height:40px}',
 			'.gq-f-go{display:flex;gap:.5rem;align-items:flex-end;margin-left:auto}',
 			'.gq-f-count{color:#495057;margin:0 .1rem .75rem}',
-			'.gq-r-bar{display:flex;flex-wrap:wrap;gap:.75rem 1rem;align-items:flex-end;padding:1rem;border-radius:16px;background:var(--plc,#eaf2fa);margin-bottom:1.25rem}',
-			'.gq-r-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-right:auto}',
-			'.gq-r-chip{border:1px solid var(--gq-line);background:#fff;color:#000;font-weight:700;border-radius:999px;padding:.4rem .95rem;min-height:40px;cursor:pointer}',
-			'.gq-r-chip:hover{border-color:var(--pc,#007fff)}',
-			'.gq-r-chip[aria-pressed=true]{border-color:var(--pc,#007fff);box-shadow:inset 0 0 0 2px var(--pc,#007fff)}',
-			'.gq-r-dates{display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end}',
+			// The Report tab: quiet surfaces, one accent colour, and the numbers in three groups.
+			'.gq-r{font-size:.925rem;line-height:1.45;color:var(--gq-ink)}',
+			'.gq-r-bar{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;align-items:center;justify-content:space-between;margin-bottom:1rem}',
+			'.gq-r-range{margin:0;font-size:1.05rem;font-weight:700}',
+			'.gq-r-chips{display:flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:10px;background:rgba(0,27,71,.06)}',
+			'.gq-r-chip{border:0;background:none;color:var(--gq-ink);font-weight:600;font-size:.875rem;border-radius:8px;padding:.35rem .9rem;min-height:38px;cursor:pointer}',
+			'.gq-r-chip:hover{background:rgba(255,255,255,.7)}',
+			'.gq-r-chip[aria-pressed=true]{background:#fff;color:#000;box-shadow:0 1px 3px rgba(0,27,71,.22)}',
+			'.gq-r-chip:focus-visible,.gq-r summary:focus-visible,.gq-r-scroll:focus-visible{outline:2px solid var(--pc,#007fff);outline-offset:2px}',
+			'.gq-r-dates{display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;flex-basis:100%}',
+			'.gq-r-dates[hidden]{display:none}',
 			'.gq-r-dates .form-group{margin-bottom:0}',
-			'.gq-r-dates label{font-weight:600;color:var(--gq-ink);margin-bottom:.2rem}',
-			'.gq-r-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem}',
-			'.gq-r-tile{position:relative;background:#fff;border:1px solid var(--gq-line);border-radius:16px;padding:1.2rem 1.1rem 1rem;box-shadow:0 6px 18px rgba(0,27,71,.06);overflow:hidden}',
-			'.gq-r-tile::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--gq-accent,var(--pc,#007fff))}',
-			'.gq-r-num{font-size:2.25rem;font-weight:800;line-height:1.1;color:var(--gq-ink);font-variant-numeric:tabular-nums}',
-			'.gq-r-lab{font-weight:600;color:var(--gq-ink);margin-top:.15rem}',
-			'.gq-r-sub{font-size:.85rem;color:#495057;margin-top:.1rem}',
-			'.gq-r-note{color:#495057;font-size:.85rem;margin:.75rem .1rem 0}',
-			'.gq-r-card{background:#fff;border:1px solid var(--gq-line);border-radius:16px;box-shadow:0 6px 18px rgba(0,27,71,.06);margin-top:1.25rem;overflow:hidden}',
-			'.gq-r-card h3{margin:0;padding:1rem 1.1rem .2rem;font-size:1.1rem;font-weight:700;color:var(--gq-ink)}',
-			'.gq-r-card>p{margin:0;padding:0 1.1rem .8rem;color:#495057;font-size:.9rem}',
+			'.gq-r-dates label{font-weight:600;font-size:.85rem;margin-bottom:.2rem}',
+			'.gq-r-groups{display:grid;grid-template-columns:2fr 3fr 2fr;gap:1rem}',
+			'.gq-r-group{background:#fff;border:1px solid var(--gq-line);border-radius:12px;padding:1rem 0 1.1rem}',
+			'.gq-r-group h3{margin:0 0 .75rem;padding:0 1.15rem;font-size:.85rem;font-weight:600;color:#495057}',
+			'.gq-r-stats{display:flex}',
+			'.gq-r-stat{flex:1 1 0;min-width:0;padding:0 1.15rem}',
+			'.gq-r-stat+.gq-r-stat{border-left:1px solid var(--gq-line)}',
+			'.gq-r-num{font-size:1.75rem;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}',
+			'.gq-r-lab{font-weight:600;margin-top:.1rem}',
+			'.gq-r-sub{font-size:.82rem;color:#495057;margin-top:.15rem;min-height:2.4em}',
+			'.gq-r-about{margin-top:.75rem;font-size:.85rem;color:#495057}',
+			'.gq-r-about summary{display:inline-block;padding:.4rem .15rem;font-weight:600;color:var(--gq-ink);cursor:pointer;text-decoration:underline;text-underline-offset:3px}',
+			'.gq-r-about p{margin:.25rem .15rem 0;max-width:75ch}',
+			'.gq-r-card{background:#fff;border:1px solid var(--gq-line);border-radius:12px;margin-top:1rem;overflow:hidden}',
+			'.gq-r-card h3{margin:0;padding:1rem 1.15rem .1rem;font-size:1rem;font-weight:700}',
+			'.gq-r-card>p{margin:0;padding:0 1.15rem .85rem;color:#495057;font-size:.85rem}',
 			'.gq-r-scroll{overflow-x:auto}',
 			'.gq-r table{width:100%;border-collapse:collapse;margin:0}',
-			'.gq-r thead th{background:var(--plc,#eaf2fa);color:var(--gq-ink);font-weight:700;text-align:left;padding:.65rem 1.1rem;white-space:nowrap;border:0}',
-			'.gq-r tbody th,.gq-r tbody td{padding:.7rem 1.1rem;border-top:1px solid var(--gq-line);font-weight:400;vertical-align:middle;text-align:left}',
-			'.gq-r tbody th{font-weight:600;color:var(--gq-ink)}',
-			'.gq-r tbody tr:hover{background:rgba(0,127,255,.04)}',
+			'.gq-r thead th{background:rgba(0,27,71,.03);color:#495057;font-size:.8rem;font-weight:600;text-align:left;padding:.55rem 1.15rem;white-space:nowrap;border:0;border-block:1px solid var(--gq-line)}',
+			'.gq-r tbody th,.gq-r tbody td{padding:.6rem 1.15rem;border:0;border-top:1px solid var(--gq-line);font-weight:400;vertical-align:middle;text-align:left}',
+			'.gq-r tbody tr:first-child>*{border-top:0}',
+			'.gq-r tbody th{font-weight:600}',
+			'.gq-r tbody tr:hover{background:rgba(0,27,71,.025)}',
 			'.gq-r thead th.gq-r-n,.gq-r tbody td.gq-r-n{text-align:right;font-variant-numeric:tabular-nums}',
-			'.gq-r-pill{display:inline-block;border-radius:999px;padding:.15rem .7rem;font-weight:700;color:#000;background:var(--plc,#eaf2fa);white-space:nowrap}',
+			'.gq-r-pill{display:inline-block;border-radius:6px;padding:.1rem .5rem;font-size:.82rem;font-weight:700;color:#000;background:var(--plc,#eaf2fa);white-space:nowrap}',
 			'.gq-r-pill.gq-r-game{background:var(--flc,#fef5da)}',
 			'.gq-r-small{display:block;font-size:.82rem;color:#495057;font-weight:400}',
-			'.gq-r-meter{display:flex;align-items:center;gap:.6rem;min-width:160px}',
-			'.gq-r-meter span{font-weight:700;color:var(--gq-ink);font-variant-numeric:tabular-nums;min-width:3.4em}',
-			'.gq-r-meter i{flex:1;height:8px;border-radius:999px;background:var(--gq-line);overflow:hidden;display:block}',
-			'.gq-r-meter b{display:block;height:100%;border-radius:999px;background:var(--pgc,var(--pc,#007fff))}',
-			'.gq-r-empty{padding:1.4rem 1.1rem;color:#495057}',
-			'.gq-r-more{margin:1rem 1.1rem}'
+			'.gq-r-meter{display:flex;align-items:center;gap:.6rem;min-width:130px}',
+			'.gq-r-meter span{font-variant-numeric:tabular-nums;min-width:3.2em}',
+			'.gq-r-meter i{flex:1;max-width:110px;height:6px;border-radius:999px;background:var(--gq-line);overflow:hidden;display:block}',
+			'.gq-r-meter b{display:block;height:100%;border-radius:999px;background:var(--pc,#007fff)}',
+			'@media (max-width:1100px){.gq-r-groups{grid-template-columns:1fr 1fr}.gq-r-group:nth-child(2){grid-column:1/-1;grid-row:2}}',
+			// On a phone each table row becomes a small block, every value beside its column name.
+			'@media (max-width:640px){.gq-r-groups{display:block}.gq-r-group+.gq-r-group{margin-top:.75rem}',
+			'.gq-r-stat,.gq-r-group h3{padding-inline:.85rem}.gq-r-chips{width:100%;flex-wrap:nowrap}.gq-r-chip{flex:1 1 auto;min-height:44px;padding-inline:.2rem;font-size:.8rem}',
+			'.gq-r thead{display:none}.gq-r table,.gq-r tbody,.gq-r tr,.gq-r tbody th,.gq-r tbody td{display:block}',
+			'.gq-r tbody tr{padding:.75rem 1.15rem;border-top:1px solid var(--gq-line)}.gq-r tbody th,.gq-r tbody td{border:0;padding:.15rem 0}',
+			'.gq-r tbody td[data-label],.gq-r tbody td.gq-r-n{display:flex;justify-content:space-between;gap:1rem;text-align:right}',
+			'.gq-r tbody td[data-label]::before{content:attr(data-label);color:#495057;text-align:left}.gq-r-meter{justify-content:flex-end}.gq-r-meter i{flex:0 0 70px}}',
+			'.gq-r-empty{padding:1.25rem 1.15rem;color:#495057}',
+			'.gq-r-more{margin:.75rem 1.15rem}'
 		].join('');
 		document.head.appendChild(s);
 	}
@@ -436,6 +470,7 @@ var GamesQuizzes = (function () {
 			var numeric = body.gqColumns[i][1];
 			var td = el(i === 0 ? 'th' : 'td', i === 0 ? { scope: 'row' } : (numeric ? { 'class': 'gq-r-n' } : null));
 			if (c && c.nodeType) td.appendChild(c); else td.textContent = c == null ? '' : String(c);
+			if (i > 0) td.setAttribute('data-label', body.gqColumns[i][0]);
 			tr.appendChild(td);
 		});
 		body.appendChild(tr);
@@ -450,9 +485,82 @@ var GamesQuizzes = (function () {
 	function activityRows(body, rows) {
 		rows.forEach(function (a) {
 			var game = a.source !== 'ASSIGNMENT';
-			reportRow(body, [new Date(a.finishedAt).toLocaleString(), a.quizTitle || '(no title)',
+			reportRow(body, [momentText(a.finishedAt), a.quizTitle || '(no title)',
 				pill(game ? 'Live game' : 'Assignment', game ? 'gq-r-game' : ''), pill(gradeLabel(a.grade)),
 				courseCell(a.course, a.subject), a.students, meter(a.averagePercent)]);
+		});
+	}
+
+	/** The server lists at most this many teachers who shared (TEACHER_LIMIT in QuizzesGamesReportService). */
+	var MOST_SHARERS_LISTED = 200;
+
+	/**
+	 * The Teachers table: who shared quizzes from here, joined with who created them in Quiz. {@code authors} is null
+	 * until Quiz answers; {@code pending} is what the created column says until then.
+	 */
+	function teacherRows(body, sharers, authors, pending) {
+		body.textContent = '';
+		var createdBySub = {};
+		(authors || []).forEach(function (a) { if (a.sub) createdBySub[a.sub] = a.created; });
+		var sharerSubs = {};
+		sharers.forEach(function (r) {
+			if (r.sub) sharerSubs[r.sub] = true;
+			reportRow(body, [r.teacherName || '(name not found)', authors ? createdBySub[r.sub] || 0 : pending, r.shares,
+				r.studentsInvited, r.studentsJoined, meter(r.studentsInvited ? r.studentsJoined * 100 / r.studentsInvited : 0),
+				momentText(r.lastSharedAt)]);
+		});
+		// With a full list, someone missing from it may still have shared, so the row must not say they did not.
+		var listMayBeCut = sharers.length >= MOST_SHARERS_LISTED;
+		var count = listMayBeCut ? '–' : 0;
+		var shared = listMayBeCut ? 'Not in the first ' + MOST_SHARERS_LISTED : 'Nothing shared';
+		(authors || []).forEach(function (a) {
+			if (!sharerSubs[a.sub]) {
+				reportRow(body, [a.name || '(name not found)', a.created, count, count, count, shared, shared]);
+			}
+		});
+		if (!body.rows.length) {
+			emptyRow(body, authors ? 'Nobody created or shared a quiz between these dates.'
+				: 'No teacher shared a quiz from here between these dates.');
+		}
+	}
+
+	/** One number with its name and a line that explains it. */
+	function stat(label, number, below) {
+		var box = el('div', { 'class': 'gq-r-stat' });
+		box.appendChild(el('div', { 'class': 'gq-r-num' }, String(number)));
+		box.appendChild(el('div', { 'class': 'gq-r-lab' }, label));
+		box.appendChild(el('div', { 'class': 'gq-r-sub' }, below));
+		return box;
+	}
+
+	function statGroup(heading, stats) {
+		var group = el('section', { 'class': 'gq-r-group' });
+		group.appendChild(el('h3', null, heading));
+		var row = el('div', { 'class': 'gq-r-stats' });
+		stats.forEach(function (s) { row.appendChild(s); });
+		group.appendChild(row);
+		return group;
+	}
+
+	/** Asks Quiz how many quizzes were created and fills in that number and the Teachers table when it answers. */
+	function showQuizzesCreated(created, teachers, sharers, days) {
+		var number = created.querySelector('.gq-r-num');
+		var below = created.querySelector('.gq-r-sub');
+		number.textContent = '…';
+		below.textContent = 'asking Quiz';
+		teacherRows(teachers, sharers, null, '…');
+		call('report/created' + days).then(function (d) {
+			number.textContent = d.created;
+			below.textContent = d.created ? d.published + ' published, ' + (d.created - d.published) + ' not published yet'
+				: 'nobody created a quiz in these days';
+			teacherRows(teachers, sharers, d.authors);
+		}).catch(function (err) {
+			number.textContent = '–';
+			below.textContent = err.message + ' The rest of the report is complete. ';
+			teacherRows(teachers, sharers, null, '–');
+			var again = el('button', { type: 'button', 'class': 'btn btn-light btn-sm' }, 'Try again');
+			again.addEventListener('click', function () { showQuizzesCreated(created, teachers, sharers, days); });
+			below.appendChild(again);
 		});
 	}
 
@@ -481,6 +589,10 @@ var GamesQuizzes = (function () {
 		panel.appendChild(root);
 
 		var bar = el('form', { 'class': 'gq-r-bar', novalidate: '' });
+		var firstDay = dayInstant(range.from, false);
+		var lastDay = dayInstant(range.to, true);
+		bar.appendChild(el('p', { 'class': 'gq-r-range' }, !firstDay || !lastDay ? 'Choose the dates'
+			: range.from === range.to ? dayText(firstDay) : dayText(firstDay) + ' – ' + dayText(lastDay)));
 		var chips = el('div', { 'class': 'gq-r-chips', role: 'group', 'aria-label': 'Quick date ranges' });
 		REPORT_PRESETS.forEach(function (p) {
 			var chip = el('button', { type: 'button', 'class': 'gq-r-chip', 'aria-pressed': range.preset === p[0] ? 'true' : 'false' }, p[1]);
@@ -500,13 +612,6 @@ var GamesQuizzes = (function () {
 		dates.hidden = range.preset !== 'custom';
 		bar.appendChild(dates);
 		root.appendChild(bar);
-		if (range.preset !== 'custom') {
-			var fromDay = dayInstant(range.from, false);
-			var toDay = dayInstant(range.to, true);
-			root.appendChild(el('p', { 'class': 'gq-r-note', style: 'margin:-.5rem .1rem 1rem' }, fromDay && toDay
-				? (range.from === range.to ? 'Showing ' + fromDay.toLocaleDateString()
-					: 'Showing ' + fromDay.toLocaleDateString() + ' to ' + toDay.toLocaleDateString()) : ''));
-		}
 		var box = el('div', { role: 'status', hidden: '' });
 		root.appendChild(box);
 		var out = el('div');
@@ -533,23 +638,23 @@ var GamesQuizzes = (function () {
 			out.textContent = '';
 			var t = d.totals;
 			var joinRate = t.studentsInvited ? Math.round(t.studentsJoined * 100 / t.studentsInvited) : 0;
-			var tiles = el('div', { 'class': 'gq-r-tiles' });
-			[['Quizzes shared', t.shares, d.teachers.length + (d.teachers.length === 1 ? ' teacher shared' : ' teachers shared'), 'var(--pc,#007fff)'],
-				['Students invited', t.studentsInvited, 'to a shared quiz', 'var(--fc,#2862c5)'],
-				['Students joined', t.studentsJoined, t.studentsInvited ? joinRate + '% of those invited' : 'nobody invited yet', 'var(--success,green)'],
-				['Live games finished', t.games, 'hosted by teachers', 'var(--warning,#f7b924)'],
-				['Assignments finished', t.assignments, 'done by students', 'var(--orange,#fd7e14)'],
-				['Students who played', t.studentsAttended, 'a game or an assignment', 'var(--sc,#001b47)']].forEach(function (x) {
-				var tile = el('div', { 'class': 'gq-r-tile', style: '--gq-accent:' + x[3] });
-				tile.appendChild(el('div', { 'class': 'gq-r-num' }, String(x[1])));
-				tile.appendChild(el('div', { 'class': 'gq-r-lab' }, x[0]));
-				tile.appendChild(el('div', { 'class': 'gq-r-sub' }, x[2]));
-				tiles.appendChild(tile);
-			});
-			out.appendChild(tiles);
-			out.appendChild(el('p', { 'class': 'gq-r-note' },
-				'Counts what teachers shared from here and what Quiz reported back when a game or assignment finished. '
-				+ 'A quiz written in Quiz but never shared or played is not counted; Quiz\'s own School reports page shows those.'));
+			var created = stat('Quizzes created', '…', '');
+			var groups = el('div', { 'class': 'gq-r-groups' });
+			groups.appendChild(statGroup('Quizzes', [created,
+				stat('Quizzes shared', t.shares, 'by ' + d.teachers.length + (d.teachers.length === 1 ? ' teacher' : ' teachers'))]));
+			groups.appendChild(statGroup('Students', [stat('Invited', t.studentsInvited, 'to a shared quiz'),
+				stat('Joined', t.studentsJoined, t.studentsInvited ? joinRate + '% of those invited' : 'nobody invited yet'),
+				stat('Played', t.studentsAttended, 'a game or an assignment')]));
+			groups.appendChild(statGroup('Finished', [stat('Live games', t.games, 'hosted by teachers'),
+				stat('Assignments', t.assignments, 'done by students')]));
+			out.appendChild(groups);
+			var about = el('details', { 'class': 'gq-r-about' });
+			about.appendChild(el('summary', null, 'How these numbers are counted'));
+			about.appendChild(el('p', null, 'Shared, invited and joined count what teachers shared from here. Played, live games and '
+				+ 'assignments are what Quiz reported back when a game or assignment finished.'));
+			about.appendChild(el('p', null, 'Quizzes created comes from Quiz: the ones staff wrote, made with AI or copied, school admins and teachers who have left included, '
+				+ 'but not the practice sets Quiz makes itself. It is counted in UTC days, and falls when a quiz is deleted for good.'));
+			out.appendChild(about);
 
 			var courses = reportTable(out, 'By grade and course',
 				'What was played, grouped by the grade and course each quiz is filed under in Quiz.',
@@ -560,13 +665,9 @@ var GamesQuizzes = (function () {
 					c.students, meter(c.averagePercent)]);
 			});
 
-			var teachers = reportTable(out, 'Shared by teachers', 'Quizzes each teacher shared with students from here, and how many of those students joined.',
-				[['Teacher'], ['Quizzes shared', true], ['Students invited', true], ['Students joined', true], ['Join rate'], ['Last shared']]);
-			if (!d.teachers.length) emptyRow(teachers, 'No teacher shared a quiz from here between these dates.');
-			d.teachers.forEach(function (r) {
-				reportRow(teachers, [r.teacherName || '(name not found)', r.shares, r.studentsInvited, r.studentsJoined,
-					meter(r.studentsInvited ? r.studentsJoined * 100 / r.studentsInvited : 0), new Date(r.lastSharedAt).toLocaleString()]);
-			});
+			var teachers = reportTable(out, 'Teachers', 'Quizzes each person created, what they shared with students from here, and how many of those students joined.',
+				[['Teacher'], ['Quizzes created', true], ['Quizzes shared', true], ['Students invited', true], ['Students joined', true], ['Join rate'], ['Last shared']]);
+			showQuizzesCreated(created, teachers, d.teachers, utcDays(range));
 
 			var activity = reportTable(out, 'Games and assignments finished', 'Each finished live game and assignment, the latest first.',
 				[['Finished'], ['Quiz'], ['Type'], ['Grade'], ['Course'], ['Students', true], ['Average score']]);

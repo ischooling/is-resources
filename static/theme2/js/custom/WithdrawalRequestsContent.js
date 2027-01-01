@@ -324,55 +324,55 @@ function getWithdrawalBankDetailsModalHtml() {
         <div class="row">
           <div class="col-md-6">
             <div class="custom-field">
-              <input type="text" class="form-control form-control-sm" id="wrBankAccountHolder" placeholder=" " maxlength="200">
+              <input type="text" class="form-control form-control-sm" id="wrBankAccountHolder" placeholder=" " maxlength="500">
               <label for="wrBankAccountHolder">Account holder name <span class="text-danger">*</span></label>
             </div>
           </div>
           <div class="col-md-6">
             <div class="custom-field">
-              <input type="text" class="form-control form-control-sm" id="wrBankHolderAddress" placeholder=" " maxlength="300">
+              <input type="text" class="form-control form-control-sm" id="wrBankHolderAddress" placeholder=" " maxlength="500">
               <label for="wrBankHolderAddress">Account holder address <span class="text-danger">*</span></label>
             </div>
           </div>
           <div class="col-md-6">
             <div class="custom-field">
-              <input type="text" class="form-control form-control-sm" id="wrBankPostalCode" placeholder=" " maxlength="20">
+              <input type="text" class="form-control form-control-sm" id="wrBankPostalCode" placeholder=" " maxlength="50">
               <label for="wrBankPostalCode">Postal code <span class="text-danger">*</span></label>
             </div>
           </div>
           <div class="col-md-6">
             <div class="custom-field">
-              <input type="text" class="form-control form-control-sm" id="wrBankPhone" placeholder=" " maxlength="20">
+              <input type="text" class="form-control form-control-sm" id="wrBankPhone" placeholder=" " maxlength="50">
               <label for="wrBankPhone">Phone number <span class="text-danger">*</span></label>
             </div>
           </div>
           <div class="col-md-6">
             <div class="custom-field">
-              <input type="text" class="form-control form-control-sm" id="wrBankAccountNo" placeholder=" " maxlength="50">
+              <input type="text" class="form-control form-control-sm" id="wrBankAccountNo" placeholder=" " maxlength="200">
               <label for="wrBankAccountNo">Account number <span class="text-danger">*</span></label>
             </div>
           </div>
           <div class="col-md-6">
             <div class="custom-field">
-              <input type="text" class="form-control form-control-sm" id="wrBankName" placeholder=" " maxlength="200">
+              <input type="text" class="form-control form-control-sm" id="wrBankName" placeholder=" " maxlength="500">
               <label for="wrBankName">Bank name <span class="text-danger">*</span></label>
             </div>
           </div>
           <div class="col-md-6">
             <div class="custom-field">
-              <input type="text" class="form-control form-control-sm" id="wrBankBranchAddress" placeholder=" " maxlength="300">
+              <input type="text" class="form-control form-control-sm" id="wrBankBranchAddress" placeholder=" " maxlength="1000">
               <label for="wrBankBranchAddress">Bank branch address <span class="text-danger">*</span></label>
             </div>
           </div>
           <div class="col-md-6">
             <div class="custom-field">
-              <input type="text" class="form-control form-control-sm" id="wrBankSwiftCode" placeholder=" " maxlength="20">
+              <input type="text" class="form-control form-control-sm" id="wrBankSwiftCode" placeholder=" " maxlength="200">
               <label for="wrBankSwiftCode">Bank SWIFT code <span class="text-danger">*</span></label>
             </div>
           </div>
           <div class="col-md-12">
             <div class="custom-field mb-0">
-              <input type="text" class="form-control form-control-sm" id="wrBankRoutingNo" placeholder=" " maxlength="50">
+              <input type="text" class="form-control form-control-sm" id="wrBankRoutingNo" placeholder=" " maxlength="200">
               <label for="wrBankRoutingNo">ABA / routing number (if applicable)</label>
             </div>
           </div>
@@ -703,7 +703,8 @@ function buildWithdrawalActionCell(row, canUpdate, canView) {
     var status    = (row.status || '').toUpperCase();
     var requestId = row.requestId;
     var userId    = row.userId;
-    var studentInfo = escapeHtml(row.studentName || '');
+    // The name goes inside onclick='...': a quote in it (O'Brien) must not end the string
+    var studentInfo = escapeHtml((row.studentName || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
     var actions   = '';
 
     // View button — always if viewer
