@@ -231,7 +231,7 @@ function lrFillLeaveTypes(select, chosen) {
 /** Says what long leave does to the teacher's points. */
 function lrLeaveTypeChanged(select) {
 	$('#' + select.id + 'Note').text($.inArray(select.value, LR.longLeaveTypes) >= 0
-		? 'Long leave: in every whole month of it the teacher gets no points and no deductions in the Excellency Program, and hours do not count.' : '');
+		? 'Long leave: in every whole month of it the teacher gets no points and no deductions in the Excellence Program, and hours do not count.' : '');
 }
 
 /** Admin changed an approved date: read the classes of the new dates (only for "Approve with changes"). */
